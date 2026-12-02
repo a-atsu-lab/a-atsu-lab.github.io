@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>データ分析ラボ</title>
+<style>
+:root{
+  --bg:#F3F5F8; --card:#FFFFFF; --ink:#1B2838; --soft:#5F6B7A; --faint:#98A2AF; --rule:#E1E6EC; --rule2:#EEF1F4;
+  --pri:#1F4E9C; --pri-d:#163A75; --pri-l:#E8EFFA;
+  --todo:#C76A00; --todo-l:#FFF3E2; --done:#18794E; --done-l:#E6F4EC;
+  --out:#C8372D; --out-l:#FCEBE9; --miss:#C76A00;
+  --bar:#5B8BC9; --band:#DCE7F5; --line:#C8372D; --dot:#1F4E9C;
+  --neg-strong:#1F4E9C; --neg-weak:#5B8BC9; --none:#8C96A0; --pos-weak:#D07A62; --pos-strong:#B23A2E;
+  --font:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","YuGothic","Meiryo","Noto Sans JP",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65}
+button,select,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* ===== 上部：タイトルとステップ ===== */
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--rule);box-shadow:0 2px 10px rgba(27,40,56,.05)}
+.top-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:22px}
+.brand{font-weight:800;font-size:19px;letter-spacing:.04em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand svg{width:28px;height:28px}
+.stepper{display:flex;align-items:center;flex:1;gap:0;min-width:0}
+.sp{display:flex;align-items:center;gap:9px;background:none;border:0;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;color:var(--soft)}
+.sp:hover:not(:disabled){background:var(--rule2)}
+.sp:disabled{cursor:not-allowed;opacity:.45}
+.sp .n{height:28px;padding:0 11px;border-radius:999px;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.02em;border:2px solid var(--faint);color:var(--soft);background:#fff;flex:none}
+.sp .l{font-weight:700;font-size:14px}
+.sp .b{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--todo-l);color:var(--todo)}
+.sp.cur{color:var(--pri)}
+.sp.cur .n{background:var(--pri);border-color:var(--pri);color:#fff}
+.sp.done .n{background:var(--done);border-color:var(--done);color:#fff}
+.sp.done{color:var(--ink)}
+.sline{flex:1;height:2px;background:var(--rule);min-width:14px;max-width:70px}
+@media(max-width:980px){.sp .l{display:none}.sp.cur .l{display:inline}}
+
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 110px}
+
+/* ===== いまやること ===== */
+.guide{display:flex;gap:16px;align-items:flex-start;background:var(--pri-l);border:1px solid #CBDAF2;border-radius:var(--r);padding:14px 18px;margin-bottom:18px}
+.guide .tag{flex:none;background:var(--pri);color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;margin-top:3px;letter-spacing:.05em}
+.guide h2{margin:0;font-size:20px;line-height:1.45}
+.guide p{margin:3px 0 0;color:var(--soft);font-size:14px}
+
+/* ===== カード ===== */
+.card{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px}
+.card + .card{margin-top:14px}
+.card-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:17px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+#detail .card{border-radius:18px;padding:0 20px 18px}
+#detail .card-h{margin:0 -20px 16px;padding:12px 20px;background:#F7FAFF;border-bottom:1.5px solid var(--pri-l);border-radius:18px 18px 0 0}
+#detail .card-h h3{font-size:19px;font-weight:800}
+#detail .num{width:34px;height:34px;font-size:17px;background:var(--pri)}
+.ref{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.ref span{background:var(--pri-l);color:var(--pri-d);border-radius:10px;padding:5px 12px;font-size:13px;font-weight:700}
+.ref b{font-family:var(--mono);font-size:16px;margin-left:4px}
+.ref span.f{background:var(--out-l);color:#8A2A22}
+.scope{margin-bottom:16px;border:2.5px solid #8CC7BD;border-radius:18px;background:#fff;padding:0 20px 16px}
+.scope .sc-h{display:flex;align-items:center;gap:10px;margin:0 -20px 14px;padding:12px 20px;background:#F4FAF9;border-bottom:1.5px solid #CFE9E3;border-radius:16px 16px 0 0}
+.scope .sc-h h3{margin:0;font-size:19px;font-weight:800}
+.scope .sc-h .num{width:34px;height:34px;font-size:15px;background:#2E8B7A}
+.scope .q{font-size:15.5px;font-weight:700;margin:0 0 4px}
+.scope .q b{color:#2E8B7A}
+.scope .vals{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.scope .vals span{font-size:13px;background:var(--rule2);border-radius:999px;padding:2px 10px;font-weight:700}
+.scope .vals span.main{background:#E3F3EF;color:#1F5E54}
+.scope .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.scope .opts{grid-template-columns:1fr}}
+.scope + .scope{margin-top:0}
+.scope .sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px}
+.scope .sum .ok{color:var(--done);font-weight:800}
+.scope .note3{font-size:12.5px;color:var(--soft);margin-top:8px}
+.filhint{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#F4FAF9;border:1.5px solid #8CC7BD;font-size:13.5px;color:#1F5E54}
+.pick{margin-top:10px;border:2.5px dashed var(--todo);background:#FFFAF3;border-radius:16px;padding:12px 14px}
+.pick.ok{border-style:solid;border-color:#9ED4B6;background:#F6FBF8}
+.pick-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-bottom:10px;color:#7A4300}
+.pick.ok .pick-h{color:var(--done)}
+.pick-h .arw{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--todo);color:#fff;font-size:15px;animation:nudge 1.4s ease-in-out infinite}
+.pick.ok .pick-h .arw{background:var(--done);animation:none}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.card-h .right{margin-left:auto}
+.muted{color:var(--soft);font-size:13px}
+.small{font-size:12.5px;color:var(--soft);line-height:1.6}
+
+/* ===== ボタン ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--rule);background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;transition:background .12s,border-color .12s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-d);color:#fff}
+.btn.ok{background:var(--done);border-color:var(--done);color:#fff}
+.btn.ok:hover{filter:brightness(.92);color:#fff}
+.btn.big{padding:12px 22px;font-size:16px;border-radius:12px}
+.btn.back{border:2px solid var(--pri);color:var(--pri);background:#fff}
+.btn.back:hover{background:var(--pri-l);color:var(--pri-d)}
+.btn.sm{padding:4px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.drop:focus-visible{outline:3px solid #8DB0E8;outline-offset:2px}
+
+/* 下のナビ */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(255,255,255,.96);border-top:1px solid var(--rule);backdrop-filter:blur(6px)}
+.nav-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.nav .msg{flex:1;font-size:14px;color:var(--soft);text-align:right}
+.nav .msg b{color:var(--todo)}
+
+/* ===== STEP 1：読み込み ===== */
+.choose{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:760px){.choose{grid-template-columns:1fr}}
+.drop{border:2.5px dashed #B7C6DC;border-radius:var(--r);background:#fff;padding:34px 20px;text-align:center;cursor:pointer;transition:all .15s}
+.drop:hover,.drop.over{border-color:var(--pri);background:var(--pri-l)}
+.drop .ic{font-size:40px;line-height:1}
+.drop strong{display:block;font-size:18px;margin-top:8px}
+.drop span{font-size:13px;color:var(--soft)}
+.samplebox{border:1.5px solid var(--rule);border-radius:var(--r);background:#fff;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.samplebox strong{font-size:16px}
+input[type=file]{display:none}
+.status{margin-top:12px;font-size:14px}
+.status.error{color:var(--out);font-weight:700}
+.loaded{margin-top:16px}
+.loaded-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.loaded-head .ok{width:34px;height:34px;border-radius:50%;background:var(--done);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;flex:none}
+.loaded-head h3{margin:0;font-size:18px}
+.facts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.fact{background:var(--rule2);border-radius:10px;padding:8px 14px}
+.fact b{font-size:22px;font-family:var(--mono);margin-right:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipro{font-size:12.5px;padding:2px 10px;border-radius:999px;background:#F1F3F6;border:1px solid var(--rule)}
+.chipro.cat{background:#F3EEFB;border-color:#DCCDF2}
+.pvhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.pvhead h4{margin:0;font-size:15px}
+.pvhead .tabs{flex:none}
+.pvhead .tabs button{padding:5px 14px;white-space:nowrap}
+.pv{overflow:auto;height:min(520px,calc(100vh - 260px));min-height:280px;border:1px solid var(--rule);border-radius:10px;margin-top:8px;background:#fff}
+.pv table{border-collapse:separate;border-spacing:0;font-size:12.5px;white-space:nowrap}
+.pv th,.pv td{padding:5px 10px;border-bottom:1px solid var(--rule2);text-align:right}
+.pv thead th{position:sticky;top:0;z-index:2;background:#F7F9FB;color:var(--soft);font-weight:700;border-bottom:1px solid var(--rule)}
+.pv .rn{position:sticky;left:0;z-index:1;background:#F7F9FB;color:var(--faint);font-family:var(--mono);text-align:right;border-right:1px solid var(--rule)}
+.pv .rn{min-width:52px;max-width:52px;width:52px}
+.pv .idc{position:sticky;left:52px;z-index:1;background:#fff;font-weight:700;border-right:1px solid var(--rule)}
+.pv thead th.idc{background:#F7F9FB;z-index:3}
+.pv thead th.rn{z-index:3}
+.pv tbody tr:hover td{background:#F3F7FD}
+.pv td.blank,.pv tbody tr:hover td.blank{background:var(--todo-l)}
+.pv td.ot,.pv tbody tr:hover td.ot{background:var(--out-l);color:var(--out);font-weight:800}
+.lg{display:inline-block;padding:0 8px;border-radius:5px;font-weight:700}
+.lg.m{background:var(--todo-l);color:#7A4300}.lg.o{background:var(--out-l);color:var(--out)}
+.pv th.tx,.pv td.tx{text-align:left}
+.pv td.nt{white-space:normal;min-width:220px;max-width:360px}
+
+/* ===== STEP 2：データを整える ===== */
+.two{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.two>*{min-width:0}
+@media(max-width:920px){.two{grid-template-columns:1fr}}
+.side{position:sticky;top:76px}
+#detail{scroll-margin-top:80px}
+.prog{margin-bottom:12px}
+.prog .t{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.pbar{height:10px;background:var(--rule2);border-radius:999px;overflow:hidden;margin-top:5px}
+.pbar i{display:block;height:100%;background:var(--done);border-radius:999px;transition:width .3s}
+.tabs{display:flex;background:var(--rule2);border-radius:10px;padding:3px;gap:3px}
+.tabs button{flex:1;border:0;background:none;padding:6px 8px;border-radius:8px;font-weight:700;font-size:13px;color:var(--soft);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.collist{margin-top:10px;max-height:calc(100vh - 420px);min-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.ci{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--rule);background:#fff;border-radius:11px;padding:8px 10px;cursor:pointer}
+.ci:hover{border-color:#A9BCD9}
+.ci.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-l)}
+.ci .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;flex:none}
+.ci.todo .ic{background:var(--todo);color:#fff}
+.ci.done .ic{background:var(--done);color:#fff}
+.ci.info .ic{background:#fff;border:2px solid var(--faint);color:var(--soft)}
+.ci.ok .ic{background:var(--rule2);color:var(--faint)}
+.ci .nm{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.35}
+.ci .st{display:block;font-size:11.5px;font-weight:700}
+.ci.todo .st{color:var(--todo)} .ci.done .st{color:var(--done)} .ci.info .st,.ci.ok .st{color:var(--faint)}
+.bds{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.bd{font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;white-space:nowrap}
+.bd.m{background:var(--todo-l);color:var(--todo)}
+.bd.o{background:var(--out-l);color:var(--out)}
+
+.colhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;background:#fff;border:2.5px solid var(--pri);border-radius:18px;padding:14px 20px;box-shadow:0 4px 0 var(--pri-l)}
+.colhead .ch-ic{width:46px;height:46px;border-radius:14px;background:var(--pri-l);display:grid;place-items:center;font-size:24px;flex:none}
+.colhead .ch-k{display:block;font-size:12.5px;font-weight:800;color:var(--pri);letter-spacing:.06em}
+.colhead h2{margin:0;font-size:28px;line-height:1.3;color:var(--ink)}
+.colhead .pill{font-size:13px;padding:4px 12px}
+.colhead .muted{margin-left:auto}
+.pill{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.pill.todo{background:var(--todo-l);color:var(--todo)}
+.pill.done{background:var(--done-l);color:var(--done)}
+.pill.info,.pill.ok{background:var(--rule2);color:var(--soft)}
+.clear{display:flex;align-items:center;gap:8px;color:var(--done);font-weight:700}
+.clear::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--done-l);display:grid;place-items:center;font-size:12px}
+.count{font-size:15px}
+.count b{font-size:22px;font-family:var(--mono);margin:0 2px}
+.count.m b{color:var(--miss)} .count.o b{color:var(--out)}
+.ids{font-size:12.5px;color:var(--soft);margin:4px 0 12px;font-family:var(--mono)}
+
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.impact{margin-top:8px;font-size:13.5px;padding:7px 12px;border-radius:8px;background:var(--out-l);color:#8A2A22}
+.impact.todo{background:var(--todo-l);color:#7A4300;font-weight:700}
+.exb{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:#5F6B7A;padding:0 7px;border-radius:999px;vertical-align:1px}
+.exnote{grid-column:1/-1;font-size:12.5px;color:#8A2A22;background:var(--out-l);border-radius:8px;padding:4px 10px}
+.usebox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#F7F9FB;border:1px solid var(--rule);font-size:13px}
+.usebox b{font-family:var(--mono);font-size:17px}
+.usebox.on{background:var(--out-l);border-color:#F2C6C1}
+@media(max-width:700px){.choices{grid-template-columns:1fr}}
+.choice{border:2px solid var(--rule);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left}
+.choice:hover{border-color:#A9BCD9}
+.choice.on{border-color:var(--pri);background:var(--pri-l)}
+.choice b{display:flex;align-items:center;gap:7px;font-size:14px}
+.choice b::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--faint);flex:none;background:#fff}
+.choice.on b::before{border-color:var(--pri);background:radial-gradient(var(--pri) 0 45%,#fff 50%)}
+.choice span{display:block;font-size:12px;color:var(--soft);margin-top:3px;line-height:1.5}
+.choice .rec{display:inline-block;font-size:10.5px;background:var(--pri);color:#fff;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px}
+
+.cause{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+@media(max-width:700px){.cause{grid-template-columns:1fr}}
+.cause div{background:#F7F9FB;border:1px solid var(--rule);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.55}
+.cause b{display:block;font-size:13px}
+.cause em{font-style:normal;font-weight:800;color:var(--pri)}
+.fence{font-size:13px;color:var(--soft);font-family:var(--mono);margin-top:2px}
+.olist{background:var(--bg);border-radius:16px;max-height:460px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.orow{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 14px;background:#fff;border:1.5px solid var(--rule);border-radius:14px;box-shadow:0 2px 0 rgba(27,40,56,.05)}
+.orow .who{font-size:13px;color:var(--soft);font-weight:700}
+.orow .val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--out)}
+.orow .val .arr{color:var(--soft);font-weight:400;margin:0 4px}
+.orow .val .to{color:var(--done)}
+.orow.dropped .val{color:var(--faint);text-decoration:line-through}
+.orow.fixed{background:#F4FAF6;border-color:#BFE3CF}
+.orow.dropped{background:#F8F9FA}
+.sus{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:var(--todo);padding:0 7px;border-radius:999px;vertical-align:1px}
+.segw{display:flex;align-items:center;gap:8px;background:#FFFAF3;border:2px solid #F3C98C;border-radius:12px;padding:6px 8px 6px 10px}
+.segw .q{font-size:12.5px;font-weight:800;color:#7A4300;white-space:nowrap}
+.seg{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{border:1.5px solid var(--rule);background:#fff;border-radius:9px;padding:6px 13px;font-size:13.5px;font-weight:800;cursor:pointer;color:var(--soft)}
+.seg button:hover{border-color:#A9BCD9;color:var(--ink)}
+.seg button.on[data-a=keep]{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg button.on[data-a=drop]{background:#5F6B7A;border-color:#5F6B7A;color:#fff}
+.seg button.on.fix{background:var(--done);border-color:var(--done);color:#fff}
+.orow .memo,.mrow .memo{grid-column:1/-1;font-size:13px;background:#FFFBEA;border:1px solid #F1E2A6;border-radius:8px;padding:4px 10px;color:#5A4A00}
+.orow .memo b,.mrow .memo b{font-weight:800;margin-right:6px}
+.orow .memo.none,.mrow .memo.none{background:#F7F9FB;border-color:var(--rule2);color:var(--faint)}
+.pbtn{grid-column:1/-1;justify-self:start;border:0;background:none;color:var(--pri);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
+.pbtn:hover{text-decoration:underline}
+.pdata{grid-column:1/-1;overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:#fff}
+.pdata table{border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+.pdata th,.pdata td{padding:5px 10px;text-align:right;border-right:1px solid var(--rule2)}
+.pdata th{background:#F7F9FB;color:var(--soft);font-weight:700;border-bottom:1px solid var(--rule)}
+.pdata td{font-family:var(--mono)}
+.pdata .tx{text-align:left;font-family:var(--font)}
+.pdata td.nt{white-space:normal;min-width:200px}
+.pdata .cur{background:var(--pri-l);color:var(--pri);font-weight:800;box-shadow:inset 0 0 0 2px var(--pri)}
+.pdata th.cur{box-shadow:inset 2px 2px 0 var(--pri),inset -2px 0 0 var(--pri)}
+.pdata td.cur{box-shadow:inset 2px -2px 0 var(--pri),inset -2px 0 0 var(--pri)}
+.pdata td.bl{background:var(--todo-l)}
+.pdata td.ot{color:var(--out);font-weight:700}
+.mlist{background:var(--bg);border-radius:16px;max-height:320px;overflow-y:auto;margin:8px 0 4px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;padding:10px 14px;background:#fff;border:1.5px solid var(--rule);border-radius:14px}
+.mrow .who{font-size:13px;font-weight:700;min-width:70px}
+.mrow .memo{grid-column:auto}
+.olist-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:#F7F9FB;border:1px solid var(--rule);border-radius:10px;padding:8px 12px}
+.tile .k{font-size:12px;color:var(--soft);font-weight:700}
+.tile .v{font-family:var(--mono);font-size:21px;font-weight:700}
+.tile .was{font-size:11.5px;color:var(--soft);font-family:var(--mono)}
+.tile.chg{border-color:#F2C6C1;background:#FFF8F7}
+.tile.chg .v{color:var(--out)}
+.gtabs{display:flex;gap:4px;border-bottom:2px solid var(--rule2);margin-bottom:12px;flex-wrap:wrap;align-items:flex-end}
+.gtabs button{border:0;background:none;padding:7px 14px;font-weight:700;font-size:14px;color:var(--soft);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.gtabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.gtabs .ctl{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding-bottom:6px}
+.gtabs .ctl select{padding:3px 6px;border:1px solid var(--rule);border-radius:6px;font-size:13px}
+.gtabs .ctl input[type=range]{width:110px}
+.legend{font-size:12.5px;color:var(--soft);margin-top:6px}
+.done-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding:14px 18px;border-radius:var(--r);background:var(--done-l);border:1px solid #BFE3CF}
+.done-bar .t{flex:1;font-size:14px}
+.done-bar.is-done{background:#fff;border-color:var(--rule)}
+
+svg{display:block;width:100%;height:auto}
+.axis-line{stroke:#9AA6B2;stroke-width:1}
+.gridline{stroke:#EDF0F3;stroke-width:1}
+.tick{font-family:var(--mono);font-size:11px;fill:var(--soft)}
+.axis-name{font-size:13px;fill:var(--ink);font-weight:700}
+#chart .axis-name{font-size:19px;font-weight:800}
+#chart .tick{font-size:14px}
+#chart .axl{fill:var(--pri);font-style:italic;font-weight:900;font-family:var(--mono)}
+#chart .axend{fill:var(--pri);font-size:20px;font-weight:900;font-style:italic;font-family:var(--mono)}
+.lbl{font-size:12px;fill:var(--ink)}
+.dot{fill:var(--dot);fill-opacity:.55;stroke:#fff;stroke-width:.8}
+.dot:hover{fill-opacity:1;stroke:var(--line);stroke-width:1.4}
+.regline{stroke:var(--line);stroke-width:2.2}
+.predline{stroke:var(--line);stroke-width:1;stroke-dasharray:4 4}
+.predmark{fill:none;stroke:var(--line);stroke-width:2}
+
+table.st{border-collapse:collapse;width:100%;font-size:13.5px}
+table.st th,table.st td{border-bottom:1px solid var(--rule2);padding:6px 10px;text-align:right;font-weight:400}
+table.st th{text-align:left;color:var(--soft)}
+table.st thead th{text-align:right;font-size:12px;font-weight:700}
+table.st thead th:first-child{text-align:left}
+table.st td{font-family:var(--mono)}
+table.st td.chg{color:var(--out);font-weight:700}
+.tbl-wrap{overflow-x:auto}
+
+/* ===== STEP 3：関係 ===== */
+.field{display:block;font-size:13px;font-weight:700;margin:0 0 5px}
+select.big{width:100%;padding:9px 10px;border:1.5px solid var(--rule);border-radius:10px;background:#fff;font-size:15px;font-weight:700}
+.axrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.axrow .ax{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:900;background:var(--rule2);color:var(--soft);font-size:13px;line-height:1.1;text-align:center}
+.axrow select{flex:1}
+.swap{width:100%;margin-bottom:4px}
+.fgroup{margin-top:10px}
+.fgroup-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;cursor:pointer;user-select:none;background:#fff;color:var(--faint)}
+.fchip{position:relative}
+.fchip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.fchip:has(input:focus-visible){outline:3px solid #8DB0E8;outline-offset:2px}
+.fchip::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid var(--faint);flex:none;display:grid;place-items:center;font-size:10px;line-height:1;color:#fff;box-sizing:border-box}
+.fchip:has(input:checked){border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
+.fchip:has(input:checked)::before{content:"✓";background:var(--pri);border-color:var(--pri)}
+.fstatus{font-size:13px;font-weight:700;margin-top:10px;padding:6px 10px;border-radius:8px;background:var(--rule2);color:var(--soft)}
+.fstatus.on{background:var(--out-l);color:var(--out)}
+.checkrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px}
+.checkrow input{width:18px;height:18px;accent-color:var(--pri)}
+.pred{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.pred input{width:100px;padding:7px 9px;border:1.5px solid var(--rule);border-radius:8px;font-family:var(--mono)}
+.pred-out{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--line)}
+.warn{color:var(--out);font-size:12.5px;margin-top:6px;font-weight:700}
+
+.cc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;font-size:13.5px;border:1.5px solid}
+.cc + .cc{margin-top:6px}
+.cc .ax{font-size:11.5px;font-weight:900;padding:1px 8px;border-radius:6px;background:#fff;border:1px solid currentColor}
+.cc .msg{flex:1}
+.cc.warn{border-color:#F3C98C;background:var(--todo-l);color:#7A4300}
+.cc.ok{border-color:#BFE3CF;background:var(--done-l);color:#0F5235}
+.cc.info{border-color:var(--rule);background:#fff;color:var(--soft)}
+.checks{margin-bottom:14px}
+
+.rcard{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
+.rvalue{font-family:var(--mono);font-size:44px;font-weight:700;line-height:1}
+.rlabel{font-size:20px;font-weight:800}
+.rmeta{font-size:13px;color:var(--soft)}
+.scale{position:relative;margin-top:22px}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.cell{border-radius:8px;background:#F1F3F6;padding:9px 4px;text-align:center;font-size:12px;color:var(--soft);font-weight:700;transition:all .2s}
+.cell b{display:block;font-family:var(--mono);font-size:10.5px;font-weight:400;opacity:.75}
+.cell.on{color:#fff}
+.cell.on[data-k=ns]{background:var(--neg-strong)} .cell.on[data-k=nw]{background:var(--neg-weak)} .cell.on[data-k=no]{background:var(--none)}
+.cell.on[data-k=pw]{background:var(--pos-weak)} .cell.on[data-k=ps]{background:var(--pos-strong)}
+.pointer{position:absolute;top:-13px;transform:translateX(-50%);transition:left .25s ease}
+.pointer::after{content:"";display:block;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink)}
+.formula{font-family:var(--mono);font-size:17px;background:#F7F9FB;border-left:4px solid var(--line);border-radius:6px;padding:9px 12px;margin-top:14px;overflow-x:auto;white-space:nowrap}
+.note{font-size:12.5px;color:var(--soft);margin-top:12px;line-height:1.6}
+table.mx{border-collapse:collapse;font-size:12px}
+table.mx th,table.mx td{border:1px solid var(--rule);padding:5px 7px;text-align:center;font-weight:400;white-space:nowrap}
+table.mx th{background:#F7F9FB;font-size:11.5px;color:var(--soft);text-align:left;font-weight:700}
+table.mx thead th{writing-mode:horizontal-tb;text-align:center;vertical-align:bottom;padding:6px 5px;white-space:normal;word-break:break-all;width:88px;min-width:88px;max-width:88px;line-height:1.35;font-size:11.5px}
+table.mx td{min-width:88px}
+table.mx tbody th{white-space:normal;max-width:150px;min-width:120px;line-height:1.35}
+td.v{font-family:var(--mono);cursor:pointer}
+td.v:hover{outline:2px solid var(--ink);outline-offset:-2px}
+td.self{background:#F3F4F6;color:var(--rule)}
+td.cur{outline:2px solid var(--line);outline-offset:-2px}
+.mat-wrap{overflow:auto;max-height:560px;border:1px solid var(--rule);border-radius:8px}
+table.mx thead th{position:sticky;top:0;z-index:2}
+table.mx tbody th{position:sticky;left:0;z-index:1}
+table.mx thead th:first-child{left:0;z-index:3}
+
+.chkbtn{width:100%;margin-top:10px;border:2px solid var(--done);color:var(--done);background:#fff;padding:10px 12px;font-size:14.5px}
+.chkbtn:hover{background:var(--done-l);color:var(--done);border-color:var(--done)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(27,40,56,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-in{background:#fff;border-radius:20px;width:min(1200px,100%);height:min(88vh,900px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.modal-h{display:flex;align-items:center;gap:12px;padding:16px 22px;background:#F6FBF8;border-bottom:1.5px solid #CFE9DA}
+.modal-h h2{margin:0;font-size:21px;flex:1}
+.modal-b{padding:16px 22px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.ckfacts{display:flex;gap:10px;flex-wrap:wrap}
+.ckfacts .fact b{font-size:22px}
+.ckfacts .fact.big{background:var(--done-l);color:var(--done)}
+.cklog{margin:0;padding:10px 14px 10px 30px;background:#F7F9FB;border:1px solid var(--rule);border-radius:12px;font-size:13.5px}
+.cklog li+li{margin-top:3px}
+.ckq{background:#FFFAF3;border:2px dashed var(--todo);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;color:#7A4300}
+.ckq ul{margin:4px 0 0;padding-left:20px;font-weight:400;color:var(--ink)}
+.ckpv{height:auto;flex:1;min-height:260px;margin-top:0}
+.pv td.fx{background:var(--done-l);color:var(--done);font-weight:800}
+.pv td.fl{background:var(--pri-l);color:var(--pri);font-weight:800}
+.pv td.kp{color:var(--out);font-weight:700;box-shadow:inset 0 -2px 0 var(--out)}
+.pv tr.gone td{color:var(--faint);text-decoration:line-through;background:#F4F5F7}
+.pv tr.gone td.rn,.pv tr.gone td.why{text-decoration:none}
+.pv td.b{font-weight:700}
+.pv td.why{white-space:normal;min-width:200px;text-align:left;font-size:12px;color:var(--soft)}
+.pv tr.gone td.why{color:#5F6B7A;font-weight:700}
+.lg.f{background:var(--done-l);color:var(--done)}.lg.b{background:var(--pri-l);color:var(--pri)}.lg.g{background:#F4F5F7;color:var(--faint);text-decoration:line-through}.lg.k{color:var(--out);box-shadow:inset 0 -2px 0 var(--out)}
+/* ===== STEP 3：1画面に収める ===== */
+#st3 .guide.g3{align-items:center;padding:7px 14px;margin-bottom:10px}
+#st3.stage.on ~ *{}
+#st3 .guide.g3 h2{font-size:16px}
+#st3 .guide.g3 .tag{margin-top:0}
+.wrap:has(#st3.on){max-width:1600px}
+.lay3{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+.lay3>*{min-width:0}
+.side3{position:sticky;top:76px;max-height:calc(100vh - 205px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:2px}
+.side3 .card + .card{margin-top:0}
+.sc3{border-radius:18px;padding:0 16px 12px}
+.sc3 .fgroup{margin-top:6px}
+.sc3 .fstatus{margin-top:8px;padding:4px 10px;font-size:12.5px}
+.sc3 .axrow{margin-bottom:6px}
+.sc3 .axrow:last-of-type{margin-bottom:0}
+.sc3 .axrow .ax{width:40px;height:40px}
+.sc3 select.big{padding:6px 9px}
+.sc3 .swap{padding:3px 10px}
+.sc3 .checkrow{margin-top:0}
+.sc3 .checkrow.mini{font-size:12.5px;gap:5px;margin-left:auto;white-space:nowrap}
+.sc3 .checkrow.mini input{width:16px;height:16px}
+.sc3 .card-h,.chart3 .card-h{margin:0 -16px 8px;padding:6px 16px;background:#F7FAFF;border-bottom:1.5px solid var(--pri-l);border-radius:18px 18px 0 0}
+.sc3 .card-h h3{font-size:18px;font-weight:800}
+.sc3 .card-h{flex-wrap:nowrap}
+.sc3 .card-h h3{white-space:nowrap}
+#ftoggle{white-space:nowrap;flex:none}
+.sc3 .card-h .opt{white-space:nowrap;font-size:12px;font-weight:700;color:var(--soft);background:#fff;border:1px solid var(--rule);border-radius:999px;padding:1px 9px}
+#ftoggle{padding:3px 10px}
+.sc3 .num{width:32px;height:32px;font-size:16px;background:var(--pri)}
+.sc3 .axrow select{border:2px solid #9FB8E0;background:#FBFDFF}
+.sc3 .axrow select:hover{border-color:var(--pri)}
+.sc3 .axrow .ax{background:var(--pri-l);color:var(--pri)}
+.pred3{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.pred3 .pin{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.pred3 input{width:80px;padding:6px 10px;border:2.5px solid var(--todo);background:#FFFAF3;border-radius:10px;font-family:var(--mono);font-size:16px;font-weight:700}
+.pred3 .pin{flex-wrap:nowrap;white-space:nowrap}
+.pred3 .pout{background:#FFF1EF;border-radius:10px;padding:0 10px;min-width:64px;text-align:center}
+.pred3 .pred-out{font-size:22px}
+.main3{display:flex;flex-direction:column;gap:10px}
+.main3 .checks{margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.main3 .cc{flex:1 1 300px;padding:6px 10px;font-size:12.5px;border-radius:10px}
+.main3 .cc + .cc{margin-top:0}
+.chart3{border-radius:18px;padding:6px 16px 14px}
+.chart3 .gtabs{margin-bottom:8px}
+.pair3{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.plot3 svg#chart{max-height:calc(100vh - 380px);min-height:240px}
+.plot3 .mat-wrap{max-height:calc(100vh - 330px)}
+.res3{border-left:1.5px solid var(--rule2);padding-left:16px}
+.pair3.mx{grid-template-columns:1fr}
+.pair3.mx .res3{display:none}
+.res3 .rk{display:inline-flex;align-items:baseline;gap:6px;font-size:20px;font-weight:900;color:var(--ink);background:#EEF2F7;border:2px solid #CBD5E1;border-radius:12px;padding:2px 12px;font-family:var(--mono)}
+.res3 .rk span{font-family:var(--font);font-size:16px}
+.res3 .rvalue{font-size:40px;margin-top:4px}
+.res3 .rlabel{font-size:17px;margin-top:2px;min-height:25px}
+.res3 .scale{margin-top:6px}
+.res3 .pointer{display:none}
+.res3 .boxes{grid-template-columns:1fr;gap:3px}
+.res3 .cell{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;text-align:left;font-size:15px;position:relative}
+.res3 .cell b{display:inline;font-size:12.5px}
+.res3 .cell.on{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor;color:#fff;transform:scale(1.03)}
+.res3 .cell.on::before{content:"▶";position:absolute;left:-15px;color:var(--ink);font-size:11px}
+.sc3 .r2{margin-top:6px;font-weight:800;font-size:15px;background:var(--done-l);color:var(--done);border-radius:10px;padding:6px 10px}
+.sc3 .formula{margin-top:2px;white-space:nowrap;padding:6px 12px;background:#FFF5F4;border:2px solid var(--line);border-left-width:2px;border-radius:12px;overflow-x:auto}
+.sc3 .formula .fk{display:block;font-family:var(--font);font-size:12px;font-weight:800;color:var(--line)}
+.sc3 .formula .fe{font-size:18px;font-weight:800;color:var(--ink)}
+.sc3 .r2n{font-size:11.5px;color:var(--soft);line-height:1.55;margin-top:5px;padding:0 2px}
+.res3 .rmeta{font-size:12px;margin-top:4px;line-height:1.5}
+.res3 .note{font-size:11.5px;margin-top:2px;line-height:1.5}
+@media(max-width:1180px){.pair3{grid-template-columns:1fr}.res3{border-left:0;padding-left:0;border-top:1.5px solid var(--rule2);padding-top:10px}}
+@media(max-width:920px){.lay3{grid-template-columns:1fr}.side3{position:static;max-height:none}}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-family:var(--mono);font-size:12px;padding:5px 9px;border-radius:6px;opacity:0;transition:opacity .12s;z-index:40;white-space:nowrap}
+.stage{display:none}
+.stage.on{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 総当たり表：枠内に収める */
+.main3,.chart3,.pair3,.plot3,.plot3>div{min-width:0}
+.mat-wrap{max-width:100%}
+table.mx{width:100%;table-layout:fixed;font-size:11.5px}
+table.mx th,table.mx td{padding:4px 2px}
+table.mx td{min-width:0}
+table.mx thead th{width:auto;min-width:0;max-width:none;font-size:10.5px;line-height:1.25;padding:5px 2px;word-break:break-all}
+table.mx thead th:first-child{width:118px}
+table.mx tbody th{min-width:0;max-width:none;font-size:11px;padding:4px 6px;word-break:break-all}
+
+/* 備考で行を除く */
+.scope.notes{border-color:#E6CF7A}
+.scope.notes .sc-h{background:#FFFBEA;border-bottom-color:#F1E2A6}
+.scope.notes .sc-h .num{background:#C9A227;font-size:16px}
+.scope.notes .ntog{margin-left:auto}
+.scope.notes .q b{color:#8A6D00}
+.nsum{margin-left:10px;font-size:13.5px;background:#5F6B7A;color:#fff;border-radius:999px;padding:2px 10px}
+.nsum b{color:#fff !important}
+.nlist{display:flex;flex-direction:column;gap:6px}
+.nrow{display:grid;grid-template-columns:170px 1fr auto;gap:10px;align-items:center;border:1.5px solid var(--rule);border-radius:10px;padding:6px 10px;background:#fff}
+.nrow.dropped{background:#F1F3F5}
+.nrow.dropped .memo{text-decoration:line-through;text-decoration-color:#98A2AE}
+.nrow .who{font-weight:800;font-size:14px}
+.nrow .memo{font-size:13.5px;background:#FFFBEA;border:1px solid #F1E2A6;border-radius:8px;padding:4px 10px;color:#5A4A00}
+.nrow .memo b{margin-right:6px}
+.nrow .nex{display:block;font-size:12px;color:var(--soft);text-decoration:none}
+
+.scope.notes .sc-h .num.lst{width:auto;height:34px;padding:0 12px;border-radius:999px;font-size:14px}
+.nrow.done{background:#F7F8FA}
+.nrow .nexd{font-size:12.5px;font-weight:800;color:#5F6B7A;text-align:right;line-height:1.3}
+.nrow .nexd span{display:block;font-weight:400;color:var(--soft);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="top-in">
+  <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#1F4E9C"/><rect x="6" y="15" width="4" height="7" rx="1" fill="#fff"/><rect x="12" y="10" width="4" height="12" rx="1" fill="#fff"/><rect x="18" y="6" width="4" height="16" rx="1" fill="#9EC0F0"/></svg>データ分析ラボ</div>
+  <nav class="stepper" aria-label="作業の手順">
+    <button class="sp" data-go="1"><span class="n">STEP 1</span><span class="l">データを読み込む</span></button>
+    <span class="sline"></span>
+    <button class="sp" data-go="2"><span class="n">STEP 2</span><span class="l">データを整える</span><span class="b hidden" id="sp2b"></span></button>
+    <span class="sline"></span>
+    <button class="sp" data-go="3"><span class="n">STEP 3</span><span class="l">データの分析をする</span></button>
+  </nav>
+</div></div>
+
+<main class="wrap">
+
+<!-- ================= 1. 読み込む ================= -->
+<section class="stage" id="st1">
+  <div class="guide"><span class="tag">いまやること</span><div>
+    <h2>分析するデータのファイルを読み込もう</h2>
+    <p>CSV（.csv）や Excel（.xlsx）のファイルが使えます。1行目が見出し（列の名前）になっているファイルにしてください。</p>
+  </div></div>
+  <div class="choose">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="ファイルを選ぶ">
+      <div class="ic">📂</div>
+      <strong>ここをクリックしてファイルを選ぶ</strong>
+      <span>ファイルをここにドラッグ＆ドロップしても読み込めます</span>
+    </div>
+    <div class="samplebox">
+      <strong>まずは練習したいとき</strong>
+      <span class="muted">架空の生徒40人のデータ（欠損値・入力ミス入り）で操作を試せます。</span>
+      <div><button class="btn" id="demo">サンプルデータで試す</button></div>
+    </div>
+  </div>
+  <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls">
+  <div class="status" id="status"></div>
+
+  <div class="card loaded hidden" id="loaded">
+    <div class="loaded-head"><span class="ok">✓</span><div><h3 id="ldname">—</h3><div class="muted">読み込みました。中身が正しいか、ざっと確かめよう。</div></div></div>
+    <div class="facts" id="facts"></div>
+    <div class="small" style="margin-top:8px"><b>数値の列</b>（分析に使える列）</div>
+    <div class="chips" id="numchips" style="margin-top:4px"></div>
+    <div class="small" style="margin-top:10px"><b>分類の列</b>（学年・部活など。STEP 3 の「絞り込み」や、箱ひげ図のグループ分けに使えます）</div>
+    <div class="chips" id="catchips" style="margin-top:4px"></div>
+    <div id="notewrap"><div class="small" style="margin-top:10px"><b>メモの列</b>（備考など。STEP 2 で、外れ値や空欄の理由を考えるときに表示されます）</div>
+    <div class="chips" id="notechips" style="margin-top:4px"></div></div>
+    <div class="pvhead">
+      <h4>データの中身</h4>
+      <div class="tabs" id="pvtabs"><button class="on" data-pv="all">すべての行</button><button data-pv="blank">空欄・外れ値のある行だけ</button></div>
+      <span class="small" id="pvcount"></span>
+    </div>
+    <div class="small" style="margin-top:4px"><span class="lg m">オレンジ</span> は空欄（欠損値）、<span class="lg o">赤</span> は外れ値です。表の中をスクロールすると、すべての行と列を見られます。</div>
+    <div class="pv" id="preview"></div>
+  </div>
+</section>
+
+<!-- ================= 2. データを整える ================= -->
+<section class="stage" id="st2">
+  <div class="guide"><span class="tag">いまやること</span><div>
+    <h2 id="g2t">左の <span style="color:var(--todo)">「要確認」</span> の列を1つずつ開いて、確かめよう</h2>
+    <p id="g2p">分析するデータの範囲を決めてから、列ごとに欠損値と外れ値の扱いを選び、「この列の確認を完了」を押そう。最後に、いちばん下で備考も確かめよう。</p>
+  </div></div>
+  <div id="scopebox"></div>
+  <div class="two">
+    <aside class="side">
+      <div class="card" style="padding:14px">
+        <div class="prog"><div class="t"><span>要確認の列の確認</span><span id="progt">0 / 0</span></div><div class="pbar"><i id="progbar" style="width:0"></i></div></div>
+        <div class="tabs" id="listtabs"><button class="on" data-f="need">要確認の列</button><button data-f="all">すべての列</button></div>
+        <div class="collist" id="collist"></div>
+        <div class="usebox" id="usebox"></div>
+        <button class="btn chkbtn" id="openChk">📋 整えたデータを確かめる</button>
+        <div class="small" style="margin-top:10px">
+          <span style="color:var(--todo);font-weight:800">●</span> 要確認：欠損値か外れ値がある列<br>
+          <span style="color:var(--faint);font-weight:800">−</span> 問題なし：欠損値も外れ値もない列<br>
+          ほかの列で除いたデータは、判定に入れません。
+        </div>
+      </div>
+    </aside>
+
+    <div id="detail">
+      <div class="colhead"><span class="ch-ic">🔍</span><div><span class="ch-k">いま確かめている列</span><h2 id="colname">—</h2></div><span class="pill" id="colpill"></span><span class="muted" id="colmeta"></span></div>
+
+      <div class="card">
+        <div class="card-h"><span class="num">1</span><h3>分布を見る</h3><span class="muted right">処理をすると、ここの数値とグラフも変わります</span></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="gtabs" id="gtabs">
+          <button class="on" data-g="hist">ヒストグラム</button>
+          <button data-g="box">箱ひげ図</button>
+          <button data-g="table">数値の表</button>
+          <span class="ctl" id="ctlHist"><label for="bins">階級の数</label><input type="range" id="bins" min="4" max="24" value="10"><b id="binsv" style="font-family:var(--mono)">10</b></span>
+          <span class="ctl hidden" id="ctlBox"><label for="grpsel">グループ</label><select id="grpsel"></select></span>
+        </div>
+        <div data-gp="hist">
+          <svg id="hist" viewBox="0 0 660 300" role="img" aria-label="ヒストグラム"></svg>
+          <div class="legend"><span style="color:var(--line);font-weight:900">━</span> 平均値　<span style="display:inline-block;width:14px;height:10px;background:var(--band);vertical-align:middle"></span> 平均値 ± 標準偏差　<span style="color:var(--out);font-weight:900">┆</span> 外れ値の境目　<span style="color:var(--out);font-weight:900">▲</span> 外れ値</div>
+        </div>
+        <div data-gp="box" class="hidden">
+          <svg id="boxplot" viewBox="0 0 660 120" role="img" aria-label="箱ひげ図"></svg>
+          <div class="legend">× は平均値。<span style="color:var(--out)">●</span> は外れ値（第1四分位数 − 1.5×四分位範囲 以下、または 第3四分位数 + 1.5×四分位範囲 以上）。</div>
+          <div class="legend hidden" id="grpnote">グループごとに並べたときは、グループの中で外れ値を判定するので、③の一覧（全体で判定）とは一致しないことがあります。</div>
+          <div class="tbl-wrap"><table class="st" id="grptable" style="margin-top:10px"></table></div>
+        </div>
+        <div data-gp="table" class="hidden">
+          <div class="tbl-wrap"><table class="st" id="sttable"></table></div>
+          <div class="note">分散・標準偏差は、データの個数 n で割って求めています（教科書と同じ）。四分位数は、中央値で前半と後半に分け、それぞれの中央値を求めています。</div>
+        </div>
+      </div>
+
+
+      <div class="card" id="cardMiss">
+        <div class="card-h"><span class="num">2</span><h3>欠損値（空欄）を確かめる</h3></div>
+        <div id="missBody"></div>
+      </div>
+
+      <div class="card" id="cardOut">
+        <div class="card-h"><span class="num">3</span><h3>外れ値を確かめる</h3></div>
+        <div id="outBody"></div>
+      </div>
+
+      <div class="done-bar" id="donebar"></div>
+    </div>
+  </div>
+  <div id="notebox" style="margin-top:16px"></div>
+</section>
+
+<!-- ================= 3. データの分析をする ================= -->
+<section class="stage" id="st3">
+  <div class="guide g3"><span class="tag">いまやること</span><h2>① 列を選ぶ → ② 必要なら絞り込む → ③ 予測する。右のグラフと相関係数がすぐに変わるよ</h2></div>
+  <div class="lay3">
+    <aside class="side3">
+      <div class="card sc3">
+        <div class="card-h"><span class="num">1</span><h3>列を選ぶ</h3><button class="btn sm right" id="swap" title="横軸と縦軸を入れかえる">⇅ 入れかえ</button></div>
+        <div class="axrow"><span class="ax">横軸<br>x</span><select class="big" id="xsel" aria-label="横軸 x"></select></div>
+        <div class="axrow"><span class="ax">縦軸<br>y</span><select class="big" id="ysel" aria-label="縦軸 y"></select></div>
+      </div>
+      <div class="card sc3">
+        <div class="card-h"><span class="num">2</span><h3>絞り込む</h3><span class="opt">必要なら</span><button class="btn sm right" id="ftoggle" aria-expanded="false">開く ▾</button></div>
+        <div id="filters" class="hidden"></div>
+        <div class="fstatus" id="fstatus"></div>
+      </div>
+      <div class="card sc3">
+        <div class="card-h"><span class="num">3</span><h3>予測する</h3><label class="checkrow mini right"><input type="checkbox" id="showline" checked>直線を引く</label></div>
+        <div class="formula" id="formula"><span class="fk">回帰直線の式</span><span class="fe">—</span></div>
+        <div class="r2" id="r2">決定係数 r² ＝ —</div>
+        <div class="r2n">点が回帰直線のまわりに、どのくらい集まっているかを表す（0〜1）。1 に近いほど、予測が当たりやすい。</div>
+        <div class="pred3">
+          <div class="pin"><span>x が</span><input type="number" id="predx" step="any" placeholder="数"><span>のとき、y は</span><span class="pout"><span class="pred-out" id="predy">—</span></span></div>
+        </div>
+        <div class="warn hidden" id="predwarn">※ 手もとのデータの範囲の外です。予測はあてになりません。</div>
+      </div>
+    </aside>
+
+    <div class="main3">
+      <div class="checks" id="colcheck"></div>
+      <div class="card chart3">
+        <div class="gtabs" id="rtabs"><button class="on" data-r="sc">散布図</button><button data-r="mx">総当たり表で探す</button></div>
+        <div class="pair3">
+          <div class="plot3">
+            <div data-rp="sc"><svg id="chart" viewBox="0 0 660 470" role="img" aria-label="散布図"></svg></div>
+            <div data-rp="mx" class="hidden">
+              <div class="small" style="margin-bottom:6px"><b>数値をクリックすると、その組み合わせの散布図に切りかわります。</b>色が濃いほど相関が強い組み合わせです。</div>
+              <div class="mat-wrap"><table class="mx" id="matrix"></table></div>
+            </div>
+          </div>
+          <div class="res3" id="rbox">
+            <div class="rk"><span>相関係数</span> r</div>
+            <div class="rvalue" id="rval">—</div>
+            <div class="rlabel" id="rlab"></div>
+            <div class="scale">
+              <div class="pointer" id="pointer" style="left:50%"></div>
+              <div class="boxes">
+                <div class="cell" data-k="ps">強い正の相関<b>+0.7〜+1.0</b></div>
+                <div class="cell" data-k="pw">弱い正の相関<b>+0.3〜+0.7</b></div>
+                <div class="cell" data-k="no">ほぼ相関なし<b>−0.3〜+0.3</b></div>
+                <div class="cell" data-k="nw">弱い負の相関<b>−0.7〜−0.3</b></div>
+                <div class="cell" data-k="ns">強い負の相関<b>−1.0〜−0.7</b></div>
+              </div>
+            </div>
+            <div class="rmeta" id="rmeta"></div>
+            <div class="note">※ 相関があっても、原因と結果の関係（因果関係）があるとは限りません。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="nav"><div class="nav-in">
+  <button class="btn big back" id="back">← 戻る</button>
+  <div class="msg" id="navmsg"></div>
+  <button class="btn pri big" id="next">次へ →</button>
+</div></div>
+<div class="modal hidden" id="chk" role="dialog" aria-modal="true" aria-labelledby="chkTitle"><div class="modal-in">
+  <div class="modal-h"><span style="font-size:24px">📋</span><h2 id="chkTitle">整えたあとのデータを確かめよう</h2><button class="btn" id="chkClose">閉じる ✕</button></div>
+  <div class="modal-b" id="chkBody"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+const SAMPLE = `ID,クラス,身長(cm),睡眠時間(時間),スマホ利用時間(時間),小テスト(点),備考
+1,A,155.2,6.4,2.3,50,
+2,A,168.8,8.2,2.0,62,
+3,A,177.3,7.0,4.2,45,
+4,A,158.7,6.6,2.7,,小テストの日は欠席
+5,A,167.2,6.0,2.4,53,
+6,A,153.6,7.7,1.5,60,
+7,A,191.4,6.9,2.5,56,バスケットボール部。中学のころから背が高い
+8,A,164.3,7.2,2.7,47,
+9,A,180.0,6.3,3.8,41,
+10,A,173.0,5.7,3.9,37,
+11,A,171.1,59,3.9,47,
+12,A,167.3,7.0,2.0,51,
+13,A,169.7,5.6,4.3,46,
+14,A,166.5,5.8,3.2,59,
+15,A,167.0,6.8,4.2,58,
+16,A,166.4,7.1,2.4,,小テストの日は欠席
+17,A,173.9,6.1,3.0,52,
+18,A,173.9,8.3,1.6,64,
+19,A,177.4,6.4,3.0,32,
+20,A,171.5,6.6,2.7,51,
+21,B,184.9,5.9,3.5,58,
+22,B,159.5,5.6,9.0,43,動画の投稿をしていて、毎日スマホで編集している
+23,B,150.4,7.4,2.6,51,
+24,B,171.3,6.9,2.9,57,
+25,B,161.2,6.8,3.6,47,
+26,B,161.2,6.6,4.3,47,
+27,B,158.8,5.8,2.7,48,
+28,B,152.1,5.8,3.6,29,
+29,B,164.0,7.5,1.6,65,
+30,B,178.2,7.3,2.8,,小テストの点数は答えたくない
+31,B,159.4,7.9,2.6,60,
+32,B,181.5,7.4,2.2,45,
+33,B,150.8,5.4,4.8,40,
+34,B,159.3,7.6,1.1,48,
+35,B,165.0,6.4,3.3,51,
+36,B,174.7,7.4,1.8,65,
+37,B,1677,7.3,2.7,48,
+38,B,159.0,5.8,4.2,30,
+39,B,160.3,6.5,2.6,52,
+40,B,166.9,7.7,1.5,70,`;
+
+/* ============ 状態 ============ */
+/* DATA：読み込んだままのデータ。SET：列ごとの処理（欠損値の処理・外れ値1件ずつの処理・確認済みか・理由） */
+let DATA = { cols: [], rows: [], numeric: [], cats: [], idCol: 0, label: -1, notes: [] };
+let OPEN = new Set();
+let SET = {}, FILTER = {}, PROC = [], STEP = 1, CUR = null, CURCOL = -1, LISTF = "need", GTAB = "hist", RTAB = "sc";
+let LAST_NAME = "sample";
+const OUT_ACT = {
+  keep: { t: "残す",          f: x => x },
+  drop: { t: "除く",          f: () => NaN },
+  d10:  { t: "÷10 で直す",    f: x => x / 10 },
+  d100: { t: "÷100 で直す",   f: x => x / 100 },
+  m10:  { t: "×10 で直す",    f: x => x * 10 },
+};
+const MISS_ACT = { drop: "そのデータを除く", mean: "平均値で補う", median: "中央値で補う" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 1800); }
+
+/* ============ 読み込み ============ */
+function setStatus(msg, isErr){ const s = $("status"); s.textContent = msg; s.classList.toggle("error", !!isErr); }
+function decodeBytes(buf){
+  const bytes = new Uint8Array(buf);
+  if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) return new TextDecoder("utf-8").decode(bytes.subarray(3));
+  try { return new TextDecoder("utf-8", { fatal:true }).decode(bytes); }
+  catch (e) { return new TextDecoder("shift_jis").decode(bytes); }
+}
+function parseDelimited(text){
+  const lines = text.replace(/\r\n?/g, "\n").split("\n").filter(l => l.trim() !== "");
+  if (!lines.length) return [];
+  const delim = (lines[0].split("\t").length > lines[0].split(",").length) ? "\t" : ",";
+  return lines.map(line => {
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++){
+      const c = line[i];
+      if (q){ if (c === '"'){ if (line[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === delim){ out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out.map(s => s.trim());
+  });
+}
+/* 数値化：全角、桁区切り、▲△（マイナス）、単位のゆれに対応 */
+function toNum(v){
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === "number") return v;
+  let s = String(v).trim();
+  if (s === "" || s === "-" || s === "—" || s === "…" || s === "***" || s === "x" || s === "X") return NaN;
+  s = s.replace(/[０-９．－＋]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  s = s.replace(/[▲△]/, "-").replace(/[,\s　円人%％]/g, "");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+const BLANK = "（空欄）";
+function catKey(v){ const s = String(v ?? "").trim(); return s === "" ? BLANK : s; }
+
+function loadTable(matrix, name){
+  if (matrix.length < 2) throw new Error("行が足りません。1行目が見出し、2行目からデータになっているか確かめてください。");
+  const cols = matrix[0].map((c, i) => (String(c).trim() || `列${i+1}`));
+  const body = matrix.slice(1).filter(r => r.some(c => String(c).trim() !== ""));
+  const numeric = [];
+  cols.forEach((_, i) => {
+    let ok = 0, total = 0;
+    body.forEach(r => { const raw = r[i]; if (raw !== undefined && String(raw).trim() !== ""){ total++; if (!Number.isNaN(toNum(raw))) ok++; } });
+    if (total >= 3 && ok / total >= 0.7) numeric.push(i);
+  });
+  if (numeric.length < 2) throw new Error("数値の列が2つ以上見つかりません。1行目が見出しになっているか確かめてください。");
+  /* メモの列（備考など）：見出しが「備考」「メモ」などの列 */
+  const notes = cols.map((c, i) => i).filter(i => !numeric.includes(i) && /備考|メモ|コメント|注記|特記|理由|自由記述/.test(cols[i]));
+  /* 分類の列（絞り込み・グループ分け用）：文字の列で種類が12以下、または数値の列で種類が5以下 */
+  const cats = [];
+  cols.forEach((_, i) => {
+    if (notes.includes(i)) return;
+    const vals = new Set();
+    body.forEach(r => vals.add(catKey(r[i])));
+    const isNum = numeric.includes(i);
+    const real = [...vals].filter(v => v !== BLANK);
+    if (real.length >= 2 && real.length <= (isNum ? 5 : 12)){
+      const WD = "月火水木金土日";
+      const wdi = x => { const t = String(x).replace(/曜日?$/, ""); return t.length === 1 ? WD.indexOf(t) : -1; };
+      const v = [...vals].sort((a, b) => a === BLANK ? 1 : b === BLANK ? -1 : isNum ? toNum(a) - toNum(b) : (wdi(a) >= 0 && wdi(b) >= 0 ? wdi(a) - wdi(b) : 0));
+      cats.push({ i, values: v });
+    }
+  });
+  let idCol = cols.findIndex(c => /^(ID|番号|出席番号|No\.?)$/i.test(c));
+  if (idCol < 0) idCol = 0;
+  let label = -1;
+  for (let i = 0; i < cols.length; i++){ if (!numeric.includes(i) && !notes.includes(i)){ label = i; break; } }
+  /* 種類の多い文字の列（自由記述など）もメモの列として扱う */
+  cols.forEach((_, i) => { if (i !== idCol && !numeric.includes(i) && !notes.includes(i) && !cats.some(c => c.i === i) && body.some(r => !isBlank(r[i]))) notes.push(i); });
+
+  /* ID の列に同じ値がある（例：年が2日分ある）ときは、となりの分類の列（例：日目）もあわせて行を示す */
+  const idVals = body.map(r => String(r[idCol] ?? "").trim());
+  const id2 = new Set(idVals).size < idVals.length && cats.some(c => c.i === idCol + 1) ? idCol + 1 : -1;
+  DATA = { cols, rows: body, numeric, cats, idCol, label, notes, id2 };
+  LAST_NAME = name;
+  SET = {}; FILTER = {}; OPEN = new Set(["notes"]); dirty();
+  numeric.forEach(i => { SET[i] = { miss: null, out: {}, seen: false, why: "" }; });
+  cats.forEach(c => { FILTER[c.i] = new Set(c.values); }); SCOPE = {}; NOTEX = {}; NOTESHOWN = false;
+
+  /* STEP 2・3 の選択肢 */
+  const gs = $("grpsel"); gs.innerHTML = "";
+  gs.appendChild(new Option("並べない（全体）", ""));
+  cats.forEach(c => gs.appendChild(new Option(DATA.cols[c.i], c.i)));
+  const usable = anaCols();
+  ["xsel","ysel"].forEach(id => { const s = $(id); s.innerHTML = ""; usable.forEach(i => s.appendChild(new Option(cols[i], i))); });
+  /* はじめに表示する組み合わせ：学年などの分類の列は避ける */
+  const catSet = new Set(cats.map(c => c.i)), pick = usable.filter(i => !catSet.has(i)), dflt = pick.length >= 2 ? pick : usable;
+  $("xsel").value = dflt[0]; $("ysel").value = dflt[1] ?? dflt[0];
+  buildFilters();
+  const firstNeed = usable.find(ci => issues(ci).need);
+  CURCOL = firstNeed ?? usable[0];
+  LISTF = usable.some(ci => issues(ci).need) ? "need" : "all";
+  showLoaded();
+  setStatus("");
+  refreshChrome();
+}
+const anaCols = () => DATA.numeric.filter(i => i !== DATA.idCol);
+
+function showLoaded(){
+  $("loaded").classList.remove("hidden");
+  $("ldname").textContent = LAST_NAME === "sample" ? "サンプルデータ（架空の生徒40人）" : LAST_NAME;
+  const nMissRows = DATA.rows.filter(r => anaCols().some(ci => !Number.isFinite(toNum(r[ci])))).length;
+  $("facts").innerHTML = `<div class="fact"><b>${DATA.rows.length}</b>行（データ）</div><div class="fact"><b>${DATA.cols.length}</b>列</div><div class="fact"><b>${anaCols().length}</b>数値の列</div><div class="fact"><b>${nMissRows}</b>空欄をふくむ行</div><div class="fact"><b>${anaCols().reduce((s, ci) => s + colInfo(ci).outIdx.length, 0)}</b>外れ値</div>`;
+  $("numchips").innerHTML = anaCols().map(i => `<span class="chipro">${esc(DATA.cols[i])}</span>`).join("");
+  $("notewrap").classList.toggle("hidden", !DATA.notes.length);
+  $("notechips").innerHTML = DATA.notes.map(i => `<span class="chipro" style="background:#FFFBEA;border-color:#F1E2A6">${esc(DATA.cols[i])}</span>`).join("");
+  $("catchips").innerHTML = DATA.cats.length ? DATA.cats.map(c => `<span class="chipro cat">${esc(DATA.cols[c.i])}</span>`).join("") : `<span class="small">見つかりませんでした</span>`;
+  PVMODE = "all"; drawPreview();
+}
+/* データの中身（すべての行）。行番号は、見出しの次の行を 1 とした番号 */
+let PVMODE = "all";
+/* 文字の列（数値でない列）は左揃え */
+const txCol = i => !DATA.numeric.includes(i);
+const isBlank = v => v === undefined || v === null || String(v).trim() === "";
+function drawPreview(){
+  const OS = {}; anaCols().forEach(ci => { OS[ci] = new Set(colInfo(ci).outIdx); });
+  const isOt = (k, i) => OS[i] && OS[i].has(k);
+  const rows = DATA.rows.map((r, k) => ({ r, k })).filter(o => PVMODE === "all" || DATA.cols.some((_, i) => (!DATA.notes.includes(i) && isBlank(o.r[i])) || isOt(o.k, i)));
+  document.querySelectorAll("#pvtabs button").forEach(b => b.classList.toggle("on", b.dataset.pv === PVMODE));
+  $("pvcount").textContent = PVMODE === "all" ? `全 ${DATA.rows.length} 行 × ${DATA.cols.length} 列` : `空欄・外れ値のある行：${rows.length} 行（全 ${DATA.rows.length} 行中）`;
+  let h = `<table><thead><tr><th class="rn">行</th>` + DATA.cols.map((c, i) => `<th class="${i === DATA.idCol ? "idc" : ""}${txCol(i) ? " tx" : ""}">${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
+  h += rows.map(({ r, k }) => `<tr><td class="rn">${k + 1}</td>` + DATA.cols.map((_, i) => `<td class="${isBlank(r[i]) && !DATA.notes.includes(i) ? "blank" : ""}${isOt(k, i) ? " ot" : ""}${i === DATA.idCol ? " idc" : ""}${txCol(i) ? " tx" : ""}${DATA.notes.includes(i) ? " nt" : ""}">${esc(r[i])}</td>`).join("") + "</tr>").join("");
+  $("preview").innerHTML = h + "</tbody></table>";
+  $("preview").scrollTop = 0;
+}
+$("pvtabs").addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; PVMODE = b.dataset.pv; drawPreview(); });
+
+/* ============ 統計 ============ */
+function median(sorted){ const n = sorted.length; if (!n) return NaN; return n % 2 ? sorted[(n-1)/2] : (sorted[n/2-1] + sorted[n/2]) / 2; }
+/* 教科書の方法：中央値で前半・後半に分ける（個数が奇数のときは中央の値を含めない） */
+function quartiles(sorted){
+  const n = sorted.length, half = Math.floor(n/2);
+  const lower = sorted.slice(0, half), upper = sorted.slice(n % 2 ? half+1 : half);
+  return { q1: n >= 2 ? median(lower) : sorted[0], q2: median(sorted), q3: n >= 2 ? median(upper) : sorted[0] };
+}
+function describe(vals){
+  const v = vals.filter(Number.isFinite).sort((a, b) => a - b);
+  const n = v.length; if (!n) return null;
+  const mean = v.reduce((s, x) => s + x, 0) / n;
+  const variance = v.reduce((s, x) => s + (x-mean)*(x-mean), 0) / n;
+  const q = quartiles(v);
+  return { n, mean, variance, sd: Math.sqrt(variance), min: v[0], max: v[n-1], q1: q.q1, med: q.q2, q3: q.q3, iqr: q.q3 - q.q1, sorted: v };
+}
+const fences = d => ({ lo: d.q1 - 1.5*d.iqr, hi: d.q3 + 1.5*d.iqr });
+/* 教科書の定義は「以下・以上」。四分位範囲が0のときは全員が外れ値になるので「より小さい・より大きい」で判定 */
+const isOutlier = (x, f, iqr) => iqr === 0 ? (x < f.lo || x > f.hi) : (x <= f.lo || x >= f.hi);
+/* 小数点を直すときの候補：直した値が外れ値の範囲を抜けるものだけを出す */
+function fixChoices(x, f, iqr, isInt){
+  const out = ["keep", "drop"];
+  ["d10", "d100", "m10"].forEach(k => {
+    const y = OUT_ACT[k].f(x);
+    if (!Number.isFinite(y) || isOutlier(y, f, iqr)) return;
+    if (isInt && Math.abs(y - Math.round(y)) > 1e-9) return;   /* 回数・人数など整数だけの列では、小数になる直し方は出さない */
+    out.push(k);
+  });
+  return out;
+}
+/* 小数点のつけ忘れらしい値：ほかの値から大きく飛び離れていて（ふつうの範囲の最大値の3倍より大きい、
+   または最小値の3分の1より小さい）、10倍・100分の1などに直すとふつうの範囲に入る値 */
+function isTypo(x, p){
+  const normal = p.raw.filter(v => Number.isFinite(v) && !isOutlier(v, p.fence, p.iqr));
+  if (!normal.length) return false;
+  const nmax = Math.max(...normal), nmin = Math.min(...normal);
+  const far = (nmax > 0 && x > nmax * 3) || (nmin > 0 && x > 0 && x < nmin / 3);
+  return far && fixChoices(x, p.fence, p.iqr, p.isInt).length > 2;
+}
+
+/* 除くデータ（行）：どこかの列で「除く」を選んだら、その行はすべての計算から除く。
+   EXBY：行番号 → [{ ci, why }]（どの列の処理で除いたか）。処理を変えたら dirty() で作り直す */
+let EXBY = null, CI = {};
+function exBy(){
+  if (EXBY) return EXBY;
+  const m = new Map(), add = (k, ci, why) => { if (!m.has(k)) m.set(k, []); m.get(k).push({ ci, why }); };
+  DATA.numeric.forEach(ci => {
+    const s = SET[ci]; if (!s) return;
+    const raw = DATA.rows.map(r => toNum(r[ci]));
+    if (s.miss === "drop") raw.forEach((x, k) => { if (!Number.isFinite(x)) add(k, ci, `${DATA.cols[ci]}が空欄`); });
+    Object.entries(s.out).forEach(([k, a]) => { if (a === "drop") add(Number(k), ci, `${DATA.cols[ci]}の外れ値（${fmt(raw[k])}）`); });
+  });
+  Object.entries(NOTEX).forEach(([k, a]) => { if (a === "drop") add(Number(k), -1, `備考を見て除いた（${noteText(Number(k))}）`); });
+  return EXBY = m;
+}
+/* すべての除外：行番号 → 理由のリスト */
+function excl(){ const m = new Map(); exBy().forEach((v, k) => m.set(k, v.map(o => o.why))); return m; }
+/* ほかの列の処理で除かれている行（この列の判定には入れない） */
+const exOthers = ci => { const s = new Set(); exBy().forEach((v, k) => { if (v.some(o => o.ci !== ci)) s.add(k); }); DATA.rows.forEach((_, k) => { if (!inF(k)) s.add(k); }); return s; };
+const dirty = () => { EXBY = null; CI = {}; };
+/* 絞り込み（分析する日の範囲）に入っている行か */
+const inF = k => DATA.cats.every(c => FILTER[c.i].has(catKey(DATA.rows[k][c.i])));
+const nOutF = () => DATA.rows.filter((_, k) => !inF(k)).length;
+const nUse = () => DATA.rows.filter((_, k) => !exBy().has(k) && inF(k)).length;
+
+/* 列 ci の値と、欠損値・外れ値の位置。ほかの列の処理で除いた行は、判定に入れない */
+function colInfo(ci){
+  if (CI[ci]) return CI[ci];
+  const raw = DATA.rows.map(r => toNum(r[ci])), exO = exOthers(ci);
+  const rawU = raw.map((x, k) => exO.has(k) ? NaN : x);
+  const missIdx = [], outIdx = [];
+  raw.forEach((x, k) => { if (!exO.has(k) && !Number.isFinite(x)) missIdx.push(k); });
+  const before = describe(rawU);
+  let f = null;
+  if (before){ f = fences(before); rawU.forEach((x, k) => { if (Number.isFinite(x) && isOutlier(x, f, before.iqr)) outIdx.push(k); }); }
+  const isInt = raw.filter(Number.isFinite).every(x => Math.abs(x - Math.round(x)) < 1e-9);
+  const info = { raw, rawU, missIdx, outIdx, fence: f, iqr: before ? before.iqr : 0, isInt, before, nExO: exO.size };
+  /* 一覧に出す行：外れ値と、すでに処理を選んだ行（境目が動いて外れ値でなくなっても、選んだ処理は見えるようにする） */
+  const s = SET[ci] || { out: {} }, set = new Set(outIdx);
+  Object.entries(s.out).forEach(([k, a]) => { k = Number(k); if (a !== "keep" && !exO.has(k) && Number.isFinite(raw[k])) set.add(k); });
+  info.listIdx = [...set];
+  info.typoSet = new Set(f ? info.listIdx.filter(k => isTypo(raw[k], { raw: rawU, fence: f, iqr: info.iqr, isInt })) : []);
+  return CI[ci] = info;
+}
+const rawInfo = colInfo;
+/* 列 ci に処理を反映した値（行ごと。除いた行・空欄は NaN） */
+function processCol(ci){
+  const ri = colInfo(ci), s = SET[ci] || { miss: null, out: {} }, ex = exBy();
+  const vals = ri.raw.slice();
+  Object.entries(s.out).forEach(([k, a]) => { k = Number(k); vals[k] = OUT_ACT[a].f(ri.raw[k]); });
+  ex.forEach((_, k) => { vals[k] = NaN; });
+  vals.forEach((_, k) => { if (!inF(k)) vals[k] = NaN; });
+  let fill = NaN;
+  if (s.miss === "mean" || s.miss === "median"){
+    const d = describe(vals);
+    if (d) fill = s.miss === "mean" ? d.mean : d.med;
+    ri.missIdx.forEach(k => { if (!ex.has(k)) vals[k] = fill; });
+  }
+  return { ...ri, vals, after: describe(vals), fill };
+}
+/* この列で処理をしたか（空欄のまま残す・外れ値を残す は処理なし） */
+const changed = ci => { const s = SET[ci]; if (!s) return false;
+  return s.miss === "mean" || s.miss === "median" || (s.miss === "drop" && colInfo(ci).missIdx.length > 0) || Object.values(s.out).some(a => a !== "keep"); };
+/* 列ごとの問題の数（ほかの列の処理を反映した、いまの状態で数える）。欠損値か外れ値があれば要確認 */
+function issues(ci){
+  const p = colInfo(ci);
+  return { miss: p.missIdx.length, out: p.outIdx.length, typo: p.outIdx.filter(k => p.typoSet.has(k)).length, need: p.missIdx.length > 0 || p.outIdx.length > 0 };
+}
+function colState(ci){
+  const is = issues(ci);
+  if (SET[ci].seen) return { k: "done", t: changed(ci) ? "確認済み・処理あり" : "確認済み・そのまま" , ic: "✓" };
+  if (is.need) return { k: "todo", t: "要確認", ic: "!" };
+  return { k: "ok", t: "問題なし", ic: "−" };
+}
+const needCols = () => anaCols().filter(ci => issues(ci).need);
+
+/* ============ 表示用 ============ */
+function fmt(v, d){
+  if (!Number.isFinite(v)) return "—";
+  if (d !== undefined) return v.toFixed(d);
+  const abs = Math.abs(v);
+  if (abs !== 0 && (abs >= 1e7 || abs < 1e-3)) return v.toExponential(2);
+  const dec = abs >= 1000 ? 0 : abs >= 100 ? 1 : 2;
+  return Number(v.toFixed(dec)).toLocaleString("ja-JP", { maximumFractionDigits: dec });
+}
+/* 行の呼び名：見出しが単位のような列（年・日目・組・番 など）は「2006年・2日目」のように値のあとにつける */
+const UNIT_RE = /^(年|月|日|日目|週|回|組|番|号|班|期|学期|年次|年度|学年|時間目|限)$/;
+const cellName = (ci, k) => { const v = String(DATA.rows[k][ci] ?? "").trim(), nm = String(DATA.cols[ci]).trim(); return UNIT_RE.test(nm) ? `${v}${nm}` : `${nm} ${v}`; };
+const rowName = k => DATA.rows[k][DATA.idCol] === undefined ? String(k + 1) : cellName(DATA.idCol, k) + (DATA.id2 >= 0 ? `・${cellName(DATA.id2, k)}` : "");
+const idName = () => DATA.cols[DATA.idCol];
+const idOf = k => String(DATA.rows[k][DATA.idCol] ?? (k+1)) + (DATA.id2 >= 0 ? `・${String(DATA.rows[k][DATA.id2] ?? "").trim()}` : "");
+function ticks(min, max, count){
+  if (min === max){ min -= 1; max += 1; }
+  const raw = (max-min)/(count || 5), mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw/mag;
+  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const out = [];
+  for (let t = Math.ceil(min/step)*step; t <= max + step*0.001; t += step) out.push(Number(t.toFixed(10)));
+  return out;
+}
+
+/* ============ STEP 2：列の一覧 ============ */
+function drawUse(){
+  const ex = [...exBy().keys()].filter(inF).length, nf = nOutF(), u = $("usebox");
+  u.classList.toggle("on", ex + nf > 0);
+  const parts = []; if (nf) parts.push(`絞り込みで <b style="font-size:13px">${nf}</b> 件`); if (ex) parts.push(`欠損値・外れ値・備考の処理で <b style="font-size:13px">${ex}</b> 件`);
+  u.innerHTML = `分析に使うデータ：<b>${nUse()}</b> 件<br><span class="small">（全 ${DATA.rows.length} 件${parts.length ? "のうち、" + parts.join("、") + "を外している" : "。外しているデータはありません"}）</span>`;
+}
+/* ============ STEP 2：分析する日を決める（絞り込み） ============ */
+let SCOPE = {};
+/* 備考を見て、行ごとに使う・除くを決める（売り切れ・故障など、記録が本当の値を表していない行） */
+let NOTEX = {}, NOTESHOWN = false;
+const noteText = k => DATA.notes.map(i => DATA.rows[k][i]).filter(v => !isBlank(v)).map(v => String(v).trim()).join(" ／ ");
+const noteRows = () => DATA.notes.length ? DATA.rows.map((_, k) => k).filter(k => noteText(k) && inF(k)) : [];
+function drawNotes(){
+  const box = $("notebox"), list = noteRows();
+  /* 要確認の列（欠損値・外れ値）をすべて確認し終えてから出す */
+  const ready = needCols().every(ci => SET[ci].seen) || Object.keys(NOTEX).length > 0;
+  if (!list.length || !ready){ box.innerHTML = ""; NOTESHOWN = false; return; }
+  if (!NOTESHOWN){ NOTESHOWN = true; setTimeout(() => { box.scrollIntoView({ behavior: "smooth", block: "start" }); toast("最後に、備考を確かめよう"); }, 300); }
+  const nm = esc(DATA.cols[DATA.notes[0]]), nDrop = list.filter(k => NOTEX[k] === "drop").length;
+  const exO = new Map(); exBy().forEach((v, k) => { const o = v.filter(x => x.ci !== -1); if (o.length) exO.set(k, o.map(x => x.why).join("、")); });
+  const rows = list.map(k => {
+    const a = NOTEX[k] || "keep", other = exO.get(k);
+    if (other && a !== "drop") return `<div class="nrow done"><div class="who">${esc(rowName(k))}</div><div class="memo"><b>📝</b>${esc(noteText(k))}</div><div class="nexd">除外済み<span>${esc(other)}</span></div></div>`;
+    return `<div class="nrow${a === "drop" ? " dropped" : ""}"><div class="who">${esc(rowName(k))}</div><div class="memo"><b>📝</b>${esc(noteText(k))}</div><div class="seg"><button data-nk="${k}" data-a="keep" class="${a === "keep" ? "on" : ""}">使う</button><button data-nk="${k}" data-a="drop" class="${a === "drop" ? "on" : ""}">除く</button></div></div>`;
+  }).join("");
+  box.innerHTML = `<div class="scope notes"><div class="sc-h"><span class="num lst">最後に</span><h3>「${nm}」を読んで、使うデータか確かめよう</h3><button class="btn sm ntog" id="ntog">${OPEN.has("notes") ? "閉じる ▲" : "開く ▼"}</button></div>
+    <div class="q">「${nm}」に書きこみがある行が <b>${list.length} 件</b> あります。${nDrop ? `<span class="nsum">いま <b>${nDrop}</b> 件を除いています</span>` : ""}</div>
+    ${OPEN.has("notes") ? `<div class="note3" style="margin:0 0 8px">欠損値と外れ値を確かめたら、最後に備考も読もう。売り切れや故障などで、<b>数値は正しく見えても、本当の売れ行きを表していない行</b>はないかな？「除く」を選ぶと、その行は<b>すべての列の計算から</b>除かれます。</div><div class="nlist">${rows}</div>` : ""}</div>`;
+}
+$("notebox").addEventListener("click", e => {
+  if (e.target.closest("#ntog")){ OPEN.has("notes") ? OPEN.delete("notes") : OPEN.add("notes"); drawNotes(); return; }
+  const b = e.target.closest("[data-nk]"); if (!b) return;
+  const k = Number(b.dataset.nk);
+  if (b.dataset.a === "drop") NOTEX[k] = "drop"; else delete NOTEX[k];
+  dirty(); render2();
+  toast(b.dataset.a === "drop" ? `${rowName(k)} を除きました` : `${rowName(k)} を使います`);
+});
+/* 1つの値が大半（6割以上）で、ほかの値が少しだけある分類の列：例「行事」＝なし／遠足／修学旅行 */
+function scopeCols(){
+  return DATA.cats.map(c => {
+    const cnt = new Map(c.values.map(v => [v, 0])); DATA.rows.forEach(r => { const v = catKey(r[c.i]); cnt.set(v, (cnt.get(v) || 0) + 1); });
+    const arr = [...cnt].sort((a, b) => b[1] - a[1]), main = arr[0];
+    const others = arr.slice(1).filter(x => x[1] > 0);
+    return { c, main: main[0], nMain: main[1], others, nOther: others.reduce((s, x) => s + x[1], 0) };
+  }).filter(o => o.nOther > 0 && o.nMain / DATA.rows.length >= 0.6);
+}
+function drawScope(){
+  const box = $("scopebox"), list = scopeCols();
+  if (!list.length){ box.innerHTML = ""; return; }
+  box.innerHTML = list.map(o => {
+    const nm = esc(DATA.cols[o.c.i]), st = SCOPE[o.c.i];
+    const vals = `<div class="vals"><span class="main">${esc(o.main)}：${o.nMain} 件</span>${o.others.map(([v, n]) => `<span>${esc(v)}：${n} 件</span>`).join("")}</div>`;
+    const head = `<div class="sc-h"><span class="num">まず</span><h3>分析するデータの範囲を決めよう</h3></div>`;
+    if (st){
+      const msg = st === "main" ? `「${nm}」が「${esc(o.main)}」の ${o.nMain} 件だけを使う（${o.nOther} 件を絞り込みで外した）` : `「${nm}」がどの値のデータも、すべて使う`;
+      return `<div class="scope">${head}<div class="sum"><span class="ok">✓ 決めました</span><span>${msg}</span><button class="btn sm" data-scope-reset="${o.c.i}">選び直す</button></div><div class="note3">STEP 3 の「絞り込む」で、あとから切りかえて比べることもできます。</div></div>`;
+    }
+    return `<div class="scope">${head}
+      <div class="q">「<b>${nm}</b>」が「${esc(o.main)}」ではない日が <b>${o.nOther} 件</b> あります。この日のデータをどうしますか？</div>${vals}
+      <div class="pick"><div class="pick-h"><span class="arw">➜</span>ここで選ぼう</div><div class="opts">
+        <button class="choice" data-scope="${o.c.i}" data-v="all"><b>すべて使う</b><span>「${nm}」に関係なく、全部のデータで分析する。</span></button>
+        <button class="choice" data-scope="${o.c.i}" data-v="main"><b>「${esc(o.main)}」の日だけを使う</b><span>ほかの ${o.nOther} 件をまとめて絞り込みで外す。予測したい日と条件をそろえたいときに。</span></button>
+      </div></div>
+      <div class="note3">ここで外したデータは、欠損値・外れ値の判定にも入りません。STEP 3 の「絞り込む」で、あとから切りかえることもできます。</div></div>`;
+  }).join("");
+}
+$("scopebox").addEventListener("click", e => {
+  const b = e.target.closest("[data-scope]"), r = e.target.closest("[data-scope-reset]");
+  if (r){ delete SCOPE[r.dataset.scopeReset]; render2(); return; }
+  if (!b) return;
+  const ci = Number(b.dataset.scope), o = scopeCols().find(x => x.c.i === ci) || null;
+  const c = DATA.cats.find(c => c.i === ci);
+  SCOPE[ci] = b.dataset.v;
+  FILTER[ci] = b.dataset.v === "main" && o ? new Set([o.main]) : new Set(c.values);
+  dirty(); render2();
+  toast(b.dataset.v === "main" ? `「${DATA.cols[ci]}」で絞り込みました` : "すべてのデータを使います");
+});
+function drawList(){
+  drawUse();
+  const cols = LISTF === "need" ? needCols() : anaCols();
+  const nd = needCols(), seen = nd.filter(ci => SET[ci].seen).length;
+  $("progt").textContent = `${seen} / ${nd.length} 列`;
+  $("progbar").style.width = nd.length ? (seen / nd.length * 100) + "%" : "100%";
+  document.querySelectorAll("#listtabs button").forEach(b => b.classList.toggle("on", b.dataset.f === LISTF));
+  $("collist").innerHTML = cols.length ? cols.map(ci => {
+    const is = issues(ci), st = colState(ci);
+    const bds = (is.miss ? `<span class="bd m">欠損 ${is.miss}</span>` : "") + (is.out ? `<span class="bd o">外れ値 ${is.out}</span>` : "");
+    return `<button class="ci ${st.k}${ci === CURCOL ? " sel" : ""}" data-col="${ci}"><span class="ic">${st.ic}</span><span class="nm">${esc(DATA.cols[ci])}<span class="st">${st.t}</span></span><span class="bds">${bds}</span></button>`;
+  }).join("") : `<div class="empty">要確認の列はありません。<br>「すべての列」から見ることもできます。</div>`;
+}
+$("collist").addEventListener("click", e => { const b = e.target.closest("[data-col]"); if (b) openCol(Number(b.dataset.col)); });
+$("listtabs").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; LISTF = b.dataset.f; drawList(); });
+function openCol(ci, noScroll){
+  CURCOL = ci; render2();
+  if (!noScroll) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ STEP 2：列の詳細 ============ */
+function render2(){
+  if (!DATA.numeric.includes(CURCOL)) return;
+  const ci = CURCOL, s = SET[ci];
+  CUR = processCol(ci);
+  const st = colState(ci);
+  $("colname").textContent = DATA.cols[ci];
+  const pill = $("colpill"); pill.className = "pill " + st.k; pill.textContent = st.t;
+  $("colmeta").textContent = `全 ${DATA.rows.length} 件`;
+
+  /* ① 欠損値 */
+  const nm = CUR.missIdx.length;
+  if (!nm) $("missBody").innerHTML = `<div class="clear">この列に空欄はありません。</div>`;
+  else {
+    const list = CUR.missIdx.map(k => `<div class="mrow"><span class="who">${esc(rowName(k))}${exBadge(k)}</span>${memoHtml(k) || "<span></span>"}${personHtml(k)}</div>`).join("");
+    $("missBody").innerHTML = `
+      <div class="count m">空欄が <b>${nm}</b> 件あります。</div>${CUR.nExO ? `<div class="small">絞り込みや、ほかの列の処理で外したデータ（${CUR.nExO} 件）は、ここでは数えていません。</div>` : ""}
+      <div class="mlist">${list}</div>
+      <div class="pick${s.miss ? " ok" : ""}"><div class="pick-h"><span class="arw">➜</span>${s.miss ? "扱い方を選びました（選び直すこともできます）" : "ここで選ぼう：空欄の扱い方"}</div>
+      <div class="choices" id="missChoices">
+        <button class="choice${s.miss === "drop" ? " on" : ""}" data-m="drop"><b>そのデータを除く<span class="rec">基本</span></b><span>空欄がある行を、<u>すべての列の計算から</u>除く。データの個数 n が減る。</span></button>
+        <button class="choice${s.miss === "keep" ? " on" : ""}" data-m="keep"><b>空欄のまま残す</b><span>その行は除かない。この列を使う計算でだけ外れる。答えようがない空欄のときなど。</span></button>
+        <button class="choice${s.miss === "mean" ? " on" : ""}" data-m="mean"><b>平均値で補う</b><span>空欄に平均値を入れる。散らばりが小さく見えやすい。</span></button>
+        <button class="choice${s.miss === "median" ? " on" : ""}" data-m="median"><b>中央値で補う</b><span>空欄に中央値を入れる。外れ値の影響を受けにくい。</span></button>
+      </div>
+      ${s.miss === "drop" ? `<div class="impact">この ${nm} 件の行は、<b>ほかの列の計算からも除かれます</b>。分析に使うデータ：全 ${DATA.rows.length} 件 → <b>${nUse()} 件</b></div>` : ""}</div>`;
+  }
+
+  /* ② 外れ値 */
+  const no = CUR.listIdx.length;
+  if (!CUR.fence) $("outBody").innerHTML = `<div class="muted">データがありません。</div>`;
+  else if (!no) $("outBody").innerHTML = `<div class="clear">この列に外れ値はありません。</div><div class="fence">外れ値の境目：${fmt(CUR.fence.lo)} 以下 ／ ${fmt(CUR.fence.hi)} 以上</div>`;
+  else {
+    const order = CUR.listIdx.slice().sort((a, b) => (CUR.typoSet.has(b) - CUR.typoSet.has(a)) || CUR.raw[a] - CUR.raw[b]);
+    const rows = order.map(k => {
+      const x = CUR.raw[k], a = s.out[k] || "keep";
+      const btns = fixChoices(x, CUR.fence, CUR.iqr, CUR.isInt).map(o => {
+        const lab = o === "keep" || o === "drop" ? OUT_ACT[o].t : `${OUT_ACT[o].t}（→ ${fmt(OUT_ACT[o].f(x))}）`;
+        return `<button data-k="${k}" data-a="${o}" class="${o === a ? "on" : ""}${o.length > 4 || /^[dm]\d/.test(o) ? " fix" : ""}">${lab}</button>`;
+      }).join("");
+      const after = a === "keep" ? "" : a === "drop" ? `<span class="arr"></span>` : `<span class="arr">→</span><span class="to">${fmt(OUT_ACT[a].f(x))}</span>`;
+      const cls = a === "keep" ? "" : a === "drop" ? "dropped" : "fixed";
+      const sus = (CUR.typoSet.has(k) ? `<span class="sus">入力ミス？</span>` : "") + exBadge(k);
+      return `<div class="orow ${cls}"><div><div class="who">${esc(rowName(k))}${sus}</div><div class="val">${fmt(x)}${after}</div></div><div class="segw"><span class="q">➜ どうする？</span><div class="seg">${btns}</div></div>${memoHtml(k)}${personHtml(k)}</div>`;
+    }).join("");
+    const nChg = order.filter(k => (s.out[k] || "keep") !== "keep").length;
+    $("outBody").innerHTML = `
+      <div class="count o">外れ値が <b>${no}</b> 件あります。</div>${CUR.nExO ? `<div class="small">絞り込みや、ほかの列の処理で外したデータ（${CUR.nExO} 件）は、判定に入れていません。</div>` : ""}
+      <div class="ref"><span>平均値<b>${fmt(CUR.before.mean)}</b></span><span>中央値<b>${fmt(CUR.before.med)}</b></span><span>最小値〜最大値<b>${fmt(CUR.before.min)} 〜 ${fmt(CUR.before.max)}</b></span><span class="f">外れ値の境目<b>${fmt(CUR.fence.lo)} 以下 ／ ${fmt(CUR.fence.hi)} 以上</b></span></div>
+      <div style="font-weight:800;font-size:14.5px">すぐに除かず、<span style="color:var(--pri)">原因</span>で扱いを決めよう</div>
+      <div class="cause">
+        <div><b>① 入力ミス・計測ミス（異常値）</b>→ <em>直す</em>。正しい値がわからなければ <em>除く</em>。</div>
+        <div><b>② 別の集団が混ざっている</b>→ <em>除く</em>。</div>
+        <div><b>③ 本当に起きた値</b>→ <em>残す</em>。</div>
+      </div>
+      <div class="olist" id="olist">${rows}</div>
+      <div class="olist-foot"><span class="small">「除く」を選ぶと、その行は<b>すべての列の計算から</b>除かれます。</span>${nChg ? `<button class="btn sm" id="outnone">すべて「残す」に戻す</button>` : ""}</div>`;
+  }
+
+  drawScope(); drawNotes(); drawTiles(); drawStats(); drawHist(); drawBox(); drawDone(); drawList(); refreshChrome();
+}
+/* 備考と、その行のデータ（全部の列） */
+const outSet = ci => new Set(colInfo(ci).outIdx);
+/* この列の処理で除いている行の印 */
+function exBadge(k){
+  const v = exBy().get(k);
+  return v && v.some(o => o.ci === CURCOL) ? `<span class="exb">除外中</span>` : "";
+}
+function memoHtml(k){
+  if (!DATA.notes.length) return "";
+  const txt = DATA.notes.map(i => DATA.rows[k][i]).filter(v => !isBlank(v)).map(v => String(v).trim()).join(" ／ ");
+  const nm = esc(DATA.cols[DATA.notes[0]]);
+  return txt ? `<div class="memo"><b>📝 ${nm}</b>${esc(txt)}</div>` : `<div class="memo none">📝 ${nm}：なし</div>`;
+}
+function personHtml(k){
+  const key = CURCOL + ":" + k, open = OPEN.has(key);
+  let h = `<button class="pbtn" data-open="${k}">${open ? "▾ この行のデータを閉じる" : "▸ この行のデータを見る"}</button>`;
+  if (!open) return h;
+  const r = DATA.rows[k];
+  const cl = i => [i === CURCOL ? "cur" : "", txCol(i) ? "tx" : "", DATA.notes.includes(i) ? "nt" : ""].join(" ");
+  const head = DATA.cols.map((c, i) => `<th class="${cl(i)}">${esc(c)}</th>`).join("");
+  const body = DATA.cols.map((c, i) => {
+    const v = r[i], bl = isBlank(v), ot = DATA.numeric.includes(i) && i !== DATA.idCol && outSet(i).has(k);
+    return `<td class="${cl(i)}${bl && !DATA.notes.includes(i) ? " bl" : ""}${ot ? " ot" : ""}">${bl ? "" : esc(v)}${ot && i !== CURCOL ? " ⚠" : ""}</td>`;
+  }).join("");
+  if (excl().has(k)) h += `<div class="exnote">この行は除外中です（${esc(excl().get(k).join("、"))}）。すべての列の計算から外れています。</div>`;
+  h += `<div class="pdata"><table><thead><tr><th class="tx">行</th>${head}</tr></thead><tbody><tr><td>${k + 1}</td>${body}</tr></tbody></table></div>`;
+  return h;
+}
+function togglePerson(e){
+  const b = e.target.closest("[data-open]"); if (!b) return false;
+  const key = CURCOL + ":" + b.dataset.open, box = b.closest(".olist,.mlist"), top = box ? box.scrollTop : 0, sel = box && box.classList.contains("mlist") ? ".mlist" : "#olist";
+  OPEN.has(key) ? OPEN.delete(key) : OPEN.add(key);
+  render2();
+  const nb = document.querySelector(sel); if (nb) nb.scrollTop = top;
+  return true;
+}
+$("missBody").addEventListener("click", e => {
+  if (togglePerson(e)) return;
+  const b = e.target.closest("[data-m]"); if (!b) return;
+  SET[CURCOL].miss = b.dataset.m; dirty(); render2();
+});
+$("outBody").addEventListener("click", e => {
+  if (togglePerson(e)) return;
+  if (e.target.id === "outnone"){ SET[CURCOL].out = {}; dirty(); render2(); return; }
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const top = $("olist").scrollTop;
+  SET[CURCOL].out[Number(b.dataset.k)] = b.dataset.a; dirty(); render2();
+  if ($("olist")) $("olist").scrollTop = top;
+});
+
+function drawTiles(){
+  const b = CUR.before, a = CUR.after;
+  const T = [["データの個数 n","n",0],["平均値","mean"],["中央値","med"],["標準偏差","sd"]];
+  $("tiles").innerHTML = T.map(([name, k, d]) => {
+    const bv = b ? b[k] : NaN, av = a ? a[k] : NaN;
+    const ch = Number.isFinite(bv) && Number.isFinite(av) && Math.abs(bv - av) > 1e-9;
+    return `<div class="tile${ch ? " chg" : ""}"><div class="k">${name}</div><div class="v">${fmt(av, d)}</div><div class="was">${ch ? `処理する前 ${fmt(bv, d)}` : "処理による変化なし"}</div></div>`;
+  }).join("");
+}
+function drawStats(){
+  const b = CUR.before, a = CUR.after;
+  const rows = [["データの個数 n","n",0],["平均値","mean"],["中央値","med"],["最小値","min"],["第1四分位数","q1"],["第3四分位数","q3"],["最大値","max"],["四分位範囲","iqr"],["分散","variance"],["標準偏差","sd"]];
+  let h = `<thead><tr><th></th><th>処理する前</th><th>処理した後</th></tr></thead><tbody>`;
+  rows.forEach(([name, k, d]) => {
+    const bv = b ? b[k] : NaN, av = a ? a[k] : NaN;
+    const ch = Number.isFinite(bv) && Number.isFinite(av) && Math.abs(bv - av) > 1e-9;
+    h += `<tr><th>${name}</th><td>${fmt(bv, d)}</td><td class="${ch ? "chg" : ""}">${fmt(av, d)}</td></tr>`;
+  });
+  $("sttable").innerHTML = h + "</tbody>";
+}
+$("gtabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  GTAB = b.dataset.g;
+  document.querySelectorAll("#gtabs [data-g]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-gp]").forEach(p => p.classList.toggle("hidden", p.dataset.gp !== GTAB));
+  $("ctlHist").classList.toggle("hidden", GTAB !== "hist"); $("ctlBox").classList.toggle("hidden", GTAB !== "box");
+});
+
+const HW = 660, HH = 300, HP = { l:56, r:20, t:22, b:46 };
+function drawHist(){
+  const svg = $("hist"), a = CUR.after;
+  const nb = Number($("bins").value); $("binsv").textContent = nb;
+  if (!a){ svg.innerHTML = `<text x="${HW/2}" y="${HH/2}" text-anchor="middle" class="axis-name">データがありません</text>`; return; }
+  let lo = a.min, hi = a.max; if (lo === hi){ lo -= 0.5; hi += 0.5; }
+  const w = (hi - lo) / nb, counts = new Array(nb).fill(0);
+  a.sorted.forEach(x => { let k = Math.floor((x - lo) / w); if (k >= nb) k = nb - 1; if (k < 0) k = 0; counts[k]++; });
+  const cmax = Math.max(...counts);
+  const px = v => HP.l + (v - lo) / (hi - lo) * (HW - HP.l - HP.r);
+  const py = v => HH - HP.b - v / (cmax * 1.1) * (HH - HP.t - HP.b);
+  let s = "";
+  ticks(0, cmax*1.1).forEach(t => { if (t > cmax*1.1) return;
+    s += `<line class="gridline" x1="${HP.l}" y1="${py(t)}" x2="${HW-HP.r}" y2="${py(t)}"/><text class="tick" x="${HP.l-8}" y="${py(t)+4}" text-anchor="end">${fmt(t)}</text>`; });
+  const b1 = Math.max(lo, a.mean - a.sd), b2 = Math.min(hi, a.mean + a.sd);
+  if (b2 > b1) s += `<rect x="${px(b1)}" y="${HP.t}" width="${px(b2)-px(b1)}" height="${HH-HP.t-HP.b}" fill="var(--band)"/>`;
+  counts.forEach((c, k) => {
+    const x1 = px(lo + k*w), x2 = px(lo + (k+1)*w);
+    s += `<rect x="${x1+1}" y="${py(c)}" width="${Math.max(0, x2-x1-2)}" height="${HH-HP.b-py(c)}" rx="2" fill="var(--bar)" data-t="${fmt(lo+k*w)} 以上 ${fmt(lo+(k+1)*w)} ${k === nb-1 ? "以下" : "未満"}：${c} 件"/>`;
+  });
+  const step = Math.ceil((nb+1) / 8);
+  for (let k = 0; k <= nb; k += step) s += `<text class="tick" x="${px(lo+k*w)}" y="${HH-HP.b+16}" text-anchor="middle">${fmt(lo+k*w)}</text>`;
+  s += `<line class="axis-line" x1="${HP.l}" y1="${HH-HP.b}" x2="${HW-HP.r}" y2="${HH-HP.b}"/><line class="axis-line" x1="${HP.l}" y1="${HP.t}" x2="${HP.l}" y2="${HH-HP.b}"/>`;
+  if (CUR.fence){ [CUR.fence.lo, CUR.fence.hi].forEach(fv => { if (fv > lo && fv < hi) s += `<line x1="${px(fv)}" y1="${HP.t}" x2="${px(fv)}" y2="${HH-HP.b}" stroke="var(--out)" stroke-width="1.5" stroke-dasharray="4 4" data-t="外れ値の境目 ${fmt(fv)}"/>`; }); }
+  if (CUR.fence) CUR.vals.forEach(x => { if (Number.isFinite(x) && isOutlier(x, CUR.fence, CUR.iqr)){ const X = px(x); s += `<path d="M${X} ${HH-HP.b-2} l-6 10 h12 z" fill="var(--out)" data-t="外れ値 ${fmt(x)}"/>`; } });
+  s += `<line x1="${px(a.mean)}" y1="${HP.t-4}" x2="${px(a.mean)}" y2="${HH-HP.b}" stroke="var(--line)" stroke-width="2"/>`;
+  s += `<text class="lbl" x="${px(a.mean)}" y="${HP.t-8}" text-anchor="middle" style="fill:var(--line);font-weight:700">平均 ${fmt(a.mean)}</text>`;
+  s += `<text class="axis-name" x="${(HP.l+HW-HP.r)/2}" y="${HH-8}" text-anchor="middle">${esc(DATA.cols[CURCOL])}</text>`;
+  s += `<text class="axis-name" x="${-(HP.t+HH-HP.b)/2}" y="16" transform="rotate(-90)" text-anchor="middle">度数</text>`;
+  svg.innerHTML = s;
+}
+function drawBox(){
+  const svg = $("boxplot"), a = CUR.after;
+  const gi = $("grpsel").value === "" ? -1 : Number($("grpsel").value);
+  const groups = [];
+  if (gi < 0) groups.push({ name: "全体", vals: CUR.vals.filter(Number.isFinite) });
+  else DATA.cats.find(c => c.i === gi).values.forEach(v => groups.push({ name: v, vals: CUR.vals.filter((x, k) => Number.isFinite(x) && catKey(DATA.rows[k][gi]) === v) }));
+  const ROW = 56, top = 14, bottom = 36, left = 90, right = 20, H = top + ROW * groups.length + bottom;
+  svg.setAttribute("viewBox", `0 0 ${HW} ${H}`);
+  $("grpnote").classList.toggle("hidden", gi < 0);
+  if (!a){ svg.innerHTML = ""; $("grptable").innerHTML = ""; return; }
+  let lo = a.min, hi = a.max; if (lo === hi){ lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  const px = v => left + (v - lo) / (hi - lo) * (HW - left - right);
+  let s = "";
+  ticks(lo, hi, 6).forEach(t => { if (t < lo || t > hi) return;
+    s += `<line class="gridline" x1="${px(t)}" y1="${top}" x2="${px(t)}" y2="${H-bottom}"/><text class="tick" x="${px(t)}" y="${H-bottom+16}" text-anchor="middle">${fmt(t)}</text>`; });
+  s += `<line class="axis-line" x1="${left}" y1="${H-bottom}" x2="${HW-right}" y2="${H-bottom}"/>`;
+  const stats = [];
+  groups.forEach((g, k) => {
+    const d = describe(g.vals); stats.push({ name: g.name, d });
+    const cy = top + ROW * k + ROW / 2;
+    s += `<text class="lbl" x="${left-10}" y="${cy+4}" text-anchor="end">${esc(g.name)}</text>`;
+    if (!d) return;
+    const f = fences(d), inside = d.sorted.filter(x => !isOutlier(x, f, d.iqr));
+    const wl = inside.length ? inside[0] : d.min, wh = inside.length ? inside[inside.length-1] : d.max, bh = 26;
+    s += `<line x1="${px(wl)}" y1="${cy}" x2="${px(d.q1)}" y2="${cy}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${px(d.q3)}" y1="${cy}" x2="${px(wh)}" y2="${cy}" stroke="var(--ink)" stroke-width="1.4"/>`;
+    s += `<line x1="${px(wl)}" y1="${cy-8}" x2="${px(wl)}" y2="${cy+8}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${px(wh)}" y1="${cy-8}" x2="${px(wh)}" y2="${cy+8}" stroke="var(--ink)" stroke-width="1.4"/>`;
+    s += `<rect x="${px(d.q1)}" y="${cy-bh/2}" width="${Math.max(1, px(d.q3)-px(d.q1))}" height="${bh}" fill="var(--band)" stroke="var(--ink)" stroke-width="1.4" data-t="Q1 ${fmt(d.q1)} ／ 中央値 ${fmt(d.med)} ／ Q3 ${fmt(d.q3)}"/>`;
+    s += `<line x1="${px(d.med)}" y1="${cy-bh/2}" x2="${px(d.med)}" y2="${cy+bh/2}" stroke="var(--ink)" stroke-width="2.4"/>`;
+    const m = px(d.mean);
+    s += `<path d="M${m-5} ${cy-5} L${m+5} ${cy+5} M${m-5} ${cy+5} L${m+5} ${cy-5}" stroke="var(--line)" stroke-width="2" data-t="平均値 ${fmt(d.mean)}"/>`;
+    d.sorted.filter(x => isOutlier(x, f, d.iqr)).forEach(x => { s += `<circle cx="${px(x).toFixed(1)}" cy="${cy}" r="4" fill="var(--out)" fill-opacity=".75" data-t="外れ値 ${fmt(x)}"/>`; });
+  });
+  s += `<text class="axis-name" x="${(left+HW-right)/2}" y="${H-6}" text-anchor="middle">${esc(DATA.cols[CURCOL])}</text>`;
+  svg.innerHTML = s;
+  if (gi < 0){ $("grptable").innerHTML = ""; return; }
+  let h = `<thead><tr><th>${esc(DATA.cols[gi])}</th><th>個数</th><th>平均値</th><th>標準偏差</th><th>最小値</th><th>第1四分位数</th><th>中央値</th><th>第3四分位数</th><th>最大値</th></tr></thead><tbody>`;
+  stats.forEach(({ name, d }) => {
+    h += `<tr><th>${esc(name)}</th>` + (d ? [d.n, d.mean, d.sd, d.min, d.q1, d.med, d.q3, d.max].map((v, j) => `<td>${fmt(v, j === 0 ? 0 : undefined)}</td>`).join("") : `<td colspan="8">—</td>`) + `</tr>`;
+  });
+  $("grptable").innerHTML = h + "</tbody>";
+}
+$("grpsel").addEventListener("change", drawBox);
+$("bins").addEventListener("input", drawHist);
+
+/* 確認の完了 */
+function nextTodo(){ return needCols().find(ci => !SET[ci].seen && ci !== CURCOL); }
+function drawDone(){
+  const s = SET[CURCOL], nx = nextTodo();
+  if (!s.seen && issues(CURCOL).miss > 0 && !s.miss){
+    $("donebar").className = "done-bar";
+    $("donebar").innerHTML = `<div class="t"><b>② で空欄（欠損値）の扱い方を選ぶと</b>、この列の確認を完了できます。</div><button class="btn ok big" disabled>✓ この列の確認を完了</button>`;
+  } else if (!s.seen){
+    $("donebar").className = "done-bar";
+    $("donebar").innerHTML = `<div class="t"><b>①〜③を確かめたら</b>、この列の確認を完了しよう。${changed(CURCOL) ? "何を、なぜ処理したかは、報告に書けるようにメモしておこう。" : "何も処理しない（そのまま使う）のも、立派な判断です。"}</div><button class="btn ok big" id="donebtn">✓ この列の確認を完了</button>`;
+  } else {
+    $("donebar").className = "done-bar is-done";
+    $("donebar").innerHTML = `<div class="t"><span style="color:var(--done);font-weight:800">✓ この列は確認済みです。</span> 扱い方を変えたいときは、上でそのまま選び直せます。</div>` +
+      `<button class="btn sm" id="undone">確認済みを取り消す</button>` +
+      (nx !== undefined ? `<button class="btn pri" id="gonext">次の要確認の列へ：${esc(DATA.cols[nx])} →</button>` : `<button class="btn ok" id="gochk">📋 整えたデータを確かめる</button><button class="btn pri" id="go3">STEP 3 へ進む →</button>`);
+  }
+}
+$("donebar").addEventListener("click", e => {
+  const id = e.target.closest("button")?.id;
+  if (id === "donebtn"){
+    SET[CURCOL].seen = true;
+    const nx = nextTodo();
+    toast(`「${DATA.cols[CURCOL]}」の確認を完了しました`);
+    if (nx !== undefined && issues(CURCOL).need) openCol(nx);
+    else render2();
+  }
+  else if (id === "undone"){ SET[CURCOL].seen = false; render2(); }
+  else if (id === "gonext"){ const nx = nextTodo(); if (nx !== undefined) openCol(nx); }
+  else if (id === "go3") goStep(3);
+  else if (id === "gochk") openCheck();
+});
+
+$("ftoggle").addEventListener("click", () => {
+  const f = $("filters"), open = f.classList.toggle("hidden") === false;
+  $("ftoggle").textContent = open ? "閉じる ▴" : "開く ▾"; $("ftoggle").setAttribute("aria-expanded", open);
+});
+/* ============ 整えたあとのデータ ============ */
+let CKMODE = "use";
+function openCheck(){ CKMODE = "use"; $("chk").classList.remove("hidden"); drawCheck(); }
+function closeCheck(){ $("chk").classList.add("hidden"); }
+function drawCheck(){
+  const ex = excl(), cols = DATA.cols, num = anaCols();
+  const P = {}; num.forEach(ci => { P[ci] = processCol(ci); });
+  let nFix = 0, nFill = 0;
+  num.forEach(ci => { const s = SET[ci];
+    Object.entries(s.out).forEach(([k, a]) => { if (/^[dm]\d/.test(a) && !ex.has(Number(k))) nFix++; });
+    if (s.miss === "mean" || s.miss === "median") nFill += P[ci].missIdx.filter(k => !ex.has(k)).length; });
+  const log = logList();
+  const left = needCols().filter(ci => !SET[ci].seen);
+  const nf = nOutF(), fWhy = k => DATA.cats.filter(c => !FILTER[c.i].has(catKey(DATA.rows[k][c.i]))).map(c => `${DATA.cols[c.i]}＝${catKey(DATA.rows[k][c.i])}`).join("、");
+  let h = `<div class="ckfacts"><div class="fact">はじめ <b>${DATA.rows.length}</b>件</div>${nf ? `<div class="fact">絞り込みで外した <b>${nf}</b>件</div>` : ""}<div class="fact">処理で除いた <b>${[...ex.keys()].filter(inF).length}</b>件</div><div class="fact">直した値 <b>${nFix}</b>個</div><div class="fact">補った値 <b>${nFill}</b>個</div><div class="fact big">分析に使う <b>${nUse()}</b>件</div></div>`;
+  h += log.length ? `<ol class="cklog">${log.map(o => `<li><b>${esc(o.name)}</b>：${esc(o.text)}</li>`).join("")}</ol>` : `<div class="cklog" style="padding-left:14px">まだ何も処理していません。</div>`;
+  h += `<div class="ckq">➜ 確かめよう<ul><li>除いたデータや直した値は、ねらいどおりになっているかな？</li><li>空欄（オレンジ）は残っていないかな？${left.length ? `　<span style="color:var(--out);font-weight:700">まだ確認していない列：${left.map(ci => esc(cols[ci])).join("、")}</span>` : ""}</li></ul></div>`;
+  h += `<div class="pvhead" style="margin-top:0"><div class="tabs" id="cktabs"><button class="${CKMODE === "use" ? "on" : ""}" data-ck="use">分析に使う行だけ</button><button class="${CKMODE === "all" ? "on" : ""}" data-ck="all">外した行もふくめて見る</button></div>
+    <span class="small"><span class="lg f">緑</span> 直した値　<span class="lg b">青</span> 補った値　<span class="lg m">オレンジ</span> 空欄　<span class="lg k">赤線</span> 残した外れ値　<span class="lg g">灰色</span> 外した行</span></div>`;
+  const rows = DATA.rows.map((r, k) => k).filter(k => CKMODE === "all" || (!ex.has(k) && inF(k)));
+  let t = `<table><thead><tr><th class="rn">行</th>` + (CKMODE === "all" ? `<th class="tx">外した理由</th>` : "") + cols.map((c, i) => `<th class="${txCol(i) ? "tx" : ""}">${esc(c)}</th>`).join("") + `</tr></thead><tbody>`;
+  t += rows.map(k => {
+    const r = DATA.rows[k], gone = ex.has(k) || !inF(k);
+    const tds = cols.map((_, i) => {
+      let v = r[i], cl = [];
+      if (i === DATA.idCol) cl.push("b"); if (txCol(i)) cl.push("tx"); if (DATA.notes.includes(i)) cl.push("nt");
+      if (P[i] && !gone){
+        const s = SET[i], a = s.out[k], raw = P[i].raw[k];
+        if (a && /^[dm]\d/.test(a)){ v = `${fmt(raw)} → ${fmt(P[i].vals[k])}`; cl.push("fx"); }
+        else if (!Number.isFinite(raw) && Number.isFinite(P[i].vals[k])){ v = fmt(P[i].vals[k]); cl.push("fl"); }
+        else if (!Number.isFinite(raw)) cl.push("blank");
+        else if (P[i].outIdx.includes(k)) cl.push("kp");
+      }
+      return `<td class="${cl.join(" ")}">${esc(v)}</td>`;
+    }).join("");
+    return `<tr class="${gone ? "gone" : ""}"><td class="rn">${k + 1}</td>${CKMODE === "all" ? `<td class="why">${!inF(k) ? "絞り込みで外した（" + esc(fWhy(k)) + "）" : gone ? esc(ex.get(k).join("、")) : ""}</td>` : ""}${tds}</tr>`;
+  }).join("");
+  h += `<div class="pv ckpv">${t}</tbody></table></div>`;
+  $("chkBody").innerHTML = h;
+}
+$("openChk").addEventListener("click", openCheck);
+$("chkClose").addEventListener("click", closeCheck);
+$("chk").addEventListener("click", e => { if (e.target.id === "chk") closeCheck(); const b = e.target.closest("[data-ck]"); if (b){ CKMODE = b.dataset.ck; drawCheck(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("chk").classList.contains("hidden")) closeCheck(); });
+
+/* ============ 処理の記録 ============ */
+function logList(){
+  const items = [];
+  anaCols().forEach(ci => {
+    const s = SET[ci], missDrop = s.miss === "drop" && issues(ci).miss > 0;
+    if (!changed(ci)) return;
+    const p = processCol(ci), parts = [];
+    const byAct = {};
+    p.outIdx.forEach(k => { const a = s.out[k] || "keep"; if (a !== "keep") (byAct[a] = byAct[a] || []).push(k); });
+    if (byAct.drop) parts.push(`外れ値のデータを除く（${byAct.drop.map(k => `${rowName(k)}：${fmt(p.raw[k])}`).join("、")}）`);
+    ["d10","d100","m10"].forEach(a => { if (byAct[a]) parts.push(`値を直す（${byAct[a].map(k => `${rowName(k)}：${fmt(p.raw[k])}→${fmt(OUT_ACT[a].f(p.raw[k]))}`).join("、")}）`); });
+    if (missDrop) parts.push(`欠損値（空欄）のデータ ${p.missIdx.length} 件を除く`);
+    if ((s.miss === "mean" || s.miss === "median") && p.missIdx.length) parts.push(`欠損値 ${p.missIdx.length} 件を${s.miss === "mean" ? "平均値" : "中央値"}（${fmt(p.fill)}）で補う`);
+    if (parts.length) items.push({ ci, name: DATA.cols[ci], text: parts.join("、") });
+  });
+  const nd = Object.keys(NOTEX).map(Number).filter(k => NOTEX[k] === "drop" && inF(k));
+  if (nd.length) items.push({ ci: -1, name: DATA.notes.length ? DATA.cols[DATA.notes[0]] : "備考", text: `備考を見てデータを除く（${nd.map(k => `${rowName(k)}：${noteText(k)}`).join("、")}）` });
+  return items;
+}
+
+/* ============ STEP 3：相関 ============ */
+function buildFilters(){
+  const box = $("filters");
+  if (!DATA.cats.length){ box.innerHTML = `<div class="small">絞り込みに使える列（学年・部活など）がありません。</div>`; return; }
+  box.innerHTML = `<div class="small">チェックを外すと、散布図から外れます。</div>` + DATA.cats.map(c => `
+    <div class="fgroup">
+      <div class="fgroup-h">${esc(DATA.cols[c.i])}<button class="btn sm" data-all="${c.i}">すべて選ぶ</button></div>
+      <div class="fchips">${c.values.map(v => `<label class="fchip"><input type="checkbox" data-c="${c.i}" value="${esc(v)}"${FILTER[c.i] && !FILTER[c.i].has(v) ? "" : " checked"}>${esc(v)}</label>`).join("")}</div>
+    </div>`).join("");
+}
+$("filters").addEventListener("change", e => {
+  const cb = e.target.closest("input[data-c]"); if (!cb) return;
+  const set = FILTER[cb.dataset.c]; cb.checked ? set.add(cb.value) : set.delete(cb.value);
+  dirty(); PROC = processedRows(); draw3();
+});
+$("filters").addEventListener("click", e => {
+  const b = e.target.closest("button[data-all]"); if (!b) return;
+  const c = DATA.cats.find(c => String(c.i) === b.dataset.all);
+  FILTER[c.i] = new Set(c.values);
+  document.querySelectorAll(`input[data-c="${c.i}"]`).forEach(x => { x.checked = true; });
+  dirty(); PROC = processedRows(); draw3();
+});
+const activeIdx = () => { const ex = excl(); return DATA.rows.map((r, k) => k).filter(k => !ex.has(k) && DATA.cats.every(c => FILTER[c.i].has(catKey(DATA.rows[k][c.i])))); };
+const isFiltered = () => DATA.cats.some(c => FILTER[c.i].size < c.values.length);
+const filterText = () => DATA.cats.filter(c => FILTER[c.i].size < c.values.length).map(c => `${DATA.cols[c.i]}＝${[...FILTER[c.i]].join("・") || "なし"}`).join("、");
+function processedRows(){
+  const proc = {};
+  DATA.numeric.forEach(ci => { if (changed(ci)) proc[ci] = processCol(ci).vals; });
+  return DATA.rows.map((r, k) => r.map((v, ci) => proc[ci] ? (Number.isFinite(proc[ci][k]) ? proc[ci][k] : "") : v));
+}
+function pairs(xi, yi){
+  const out = [];
+  activeIdx().forEach(k => {
+    const r = PROC[k], x = toNum(r[xi]), y = toNum(r[yi]);
+    if (Number.isFinite(x) && Number.isFinite(y)) out.push({ x, y, name: DATA.label >= 0 ? rowName(k) : idOf(k) });
+  });
+  return out;
+}
+function stats(pts){
+  const n = pts.length; if (n < 3) return null;
+  const mx = pts.reduce((s,p) => s+p.x, 0)/n, my = pts.reduce((s,p) => s+p.y, 0)/n;
+  let sxx = 0, syy = 0, sxy = 0;
+  pts.forEach(p => { const dx = p.x-mx, dy = p.y-my; sxx += dx*dx; syy += dy*dy; sxy += dx*dy; });
+  if (sxx === 0 || syy === 0) return null;
+  const r = sxy / Math.sqrt(sxx*syy), a = sxy/sxx, b = my - a*mx;
+  return { n, r, a, b, mx, my };
+}
+function band(r){
+  if (r <= -0.7) return { k:"ns", t:"強い負の相関", c:"#1F4E9C", rgb:"31,78,156" };
+  if (r <= -0.3) return { k:"nw", t:"弱い負の相関", c:"#5B8BC9", rgb:"91,139,201" };
+  if (r <  0.3)  return { k:"no", t:"ほぼ相関なし", c:"#8C96A0", rgb:"140,150,160" };
+  if (r <  0.7)  return { k:"pw", t:"弱い正の相関", c:"#D07A62", rgb:"208,122,98" };
+  return { k:"ps", t:"強い正の相関", c:"#B23A2E", rgb:"178,58,46" };
+}
+const fmt2 = (v, d) => { if (!Number.isFinite(v)) return "—"; if (d !== undefined) return v.toFixed(d); const abs = Math.abs(v);
+  if (abs !== 0 && (abs >= 1e6 || abs < 1e-3)) return v.toExponential(2); const dec = abs >= 100 ? 1 : abs >= 1 ? 2 : 4; return Number(v.toFixed(dec)).toString(); };
+const sgn = r => (r >= 0 ? "+" : "−") + Math.abs(r).toFixed(3);
+
+function drawColCheck(xi, yi){
+  const one = (ax, ci) => {
+    const is = issues(ci), name = esc(DATA.cols[ci]);
+    if (SET[ci].seen){
+      const how = changed(ci) ? "STEP 2 で処理したデータを使っています。" : "STEP 2 で確認し、そのまま使っています。";
+      return `<div class="cc ok"><span class="ax">${ax}</span><span class="msg">✓ <b>${name}</b>：確認済み${changed(ci) ? "（処理あり）" : ""}</span><button class="btn sm" data-fix="${ci}">見直す</button></div>`;
+    }
+    if (!is.miss && !is.out) return `<div class="cc ok"><span class="ax">${ax}</span><span class="msg">✓ <b>${name}</b>：問題なし</span></div>`;
+    if (false) return `<div class="cc info"><span class="ax">${ax}</span><span class="msg"><b>${name}</b>：外れ値が ${is.out} 件あります（本当の値かもしれません）。</span><button class="btn sm" data-fix="${ci}">STEP 2 で見る</button></div>`;
+    return `<div class="cc warn"><span class="ax">${ax}</span><span class="msg">⚠ <b>${name}</b>：${[is.miss ? `欠損値 ${is.miss}` : "", is.out ? `外れ値 ${is.out}` : ""].filter(Boolean).join("・")}（まだ整えていない）</span><button class="btn sm pri" data-fix="${ci}">整える</button></div>`;
+  };
+  $("colcheck").innerHTML = one("横軸 x", xi) + (yi !== xi ? one("縦軸 y", yi) : "");
+}
+$("colcheck").addEventListener("click", e => {
+  const b = e.target.closest("button[data-fix]"); if (!b) return;
+  CURCOL = Number(b.dataset.fix); LISTF = "all"; goStep(2);
+});
+
+const W = 660, H = 470, PAD = { l:82, r:30, t:30, b:66 };
+let LAST = null;   /* いまの散布図の結果 */
+function draw3(){
+  const xi = Number($("xsel").value), yi = Number($("ysel").value), svg = $("chart");
+  drawColCheck(xi, yi);
+  const pts = pairs(xi, yi), st = stats(pts);
+  const nNow = activeIdx().length, fs = $("fstatus");
+  const exN = [...exBy().keys()].length;
+  fs.textContent = isFiltered() ? `絞り込み中（${filterText()}）：${nNow} 件で分析` : `絞り込みなし：${nNow} 件で分析` + (exN ? `（処理で ${exN} 件を除いている）` : "");
+  fs.classList.toggle("on", isFiltered());
+  LAST = st ? { xi, yi, st } : null;
+  if (RTAB === "mx") drawMatrix(xi, yi);
+  if (!st){
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" class="axis-name">${isFiltered() && nNow < 3 ? "絞り込みで残ったデータが少なすぎます" : xi === yi ? "横軸と縦軸に、ちがう列を選んでください" : "有効なデータが足りません"}</text>`;
+    $("rval").textContent = "—"; $("rval").style.color = ""; $("rlab").textContent = ""; $("rmeta").textContent = ""; $("formula").innerHTML = `<span class="fk">回帰直線の式</span><span class="fe">—</span>`; $("r2").textContent = "決定係数 r² ＝ —";
+    document.querySelectorAll(".cell").forEach(c => c.classList.remove("on"));
+    $("predy").textContent = "—";
+    return;
+  }
+  const xsAll = pts.map(p => p.x), ysAll = pts.map(p => p.y);
+  let xmin = Math.min(...xsAll), xmax = Math.max(...xsAll), ymin = Math.min(...ysAll), ymax = Math.max(...ysAll);
+  const padx = (xmax-xmin || 1)*0.08, pady = (ymax-ymin || 1)*0.08;
+  xmin -= padx; xmax += padx; ymin -= pady; ymax += pady;
+  const px = v => PAD.l + (v-xmin)/(xmax-xmin)*(W-PAD.l-PAD.r), py = v => H-PAD.b - (v-ymin)/(ymax-ymin)*(H-PAD.t-PAD.b);
+  let s = "";
+  ticks(ymin, ymax).forEach(t => { const y = py(t); if (y < PAD.t-1 || y > H-PAD.b+1) return;
+    s += `<line class="gridline" x1="${PAD.l}" y1="${y}" x2="${W-PAD.r}" y2="${y}"/><text class="tick" x="${PAD.l-8}" y="${y+4}" text-anchor="end">${fmt2(t)}</text>`; });
+  ticks(xmin, xmax).forEach(t => { const x = px(t); if (x < PAD.l-1 || x > W-PAD.r+1) return;
+    s += `<line class="gridline" x1="${x}" y1="${PAD.t}" x2="${x}" y2="${H-PAD.b}"/><text class="tick" x="${x}" y="${H-PAD.b+18}" text-anchor="middle">${fmt2(t)}</text>`; });
+  s += `<line class="axis-line" x1="${PAD.l}" y1="${PAD.t-6}" x2="${PAD.l}" y2="${H-PAD.b}"/><line class="axis-line" x1="${PAD.l}" y1="${H-PAD.b}" x2="${W-PAD.r+6}" y2="${H-PAD.b}"/>`;
+  s += `<path d="M${PAD.l-5} ${PAD.t-2} L${PAD.l} ${PAD.t-12} L${PAD.l+5} ${PAD.t-2}" fill="none" stroke="#5F6B7A" stroke-width="1.6"/><text class="axend" x="${PAD.l+10}" y="${PAD.t-2}">y</text>`;
+  s += `<path d="M${W-PAD.r+2} ${H-PAD.b-5} L${W-PAD.r+12} ${H-PAD.b} L${W-PAD.r+2} ${H-PAD.b+5}" fill="none" stroke="#5F6B7A" stroke-width="1.6"/><text class="axend" x="${W-PAD.r+4}" y="${H-PAD.b-10}" text-anchor="middle">x</text>`;
+  s += `<text class="axis-name" x="${(PAD.l+W-PAD.r)/2}" y="${H-12}" text-anchor="middle"><tspan class="axl">x</tspan>：${esc(DATA.cols[xi])}</text>`;
+  s += `<text class="axis-name" x="${-(PAD.t+H-PAD.b)/2}" y="22" transform="rotate(-90)" text-anchor="middle"><tspan class="axl">y</tspan>：${esc(DATA.cols[yi])}</text>`;
+  if ($("showline").checked) s += `<line class="regline" x1="${px(xmin)}" y1="${py(st.a*xmin+st.b)}" x2="${px(xmax)}" y2="${py(st.a*xmax+st.b)}"/>`;
+  pts.forEach(p => { s += `<circle class="dot" cx="${px(p.x).toFixed(1)}" cy="${py(p.y).toFixed(1)}" r="${pts.length > 300 ? 4 : 5.5}" data-t="${esc(p.name + "　x=" + fmt2(p.x) + "　y=" + fmt2(p.y))}"/>`; });
+  const pv = parseFloat($("predx").value);
+  if (Number.isFinite(pv)){
+    const yhat = st.a*pv + st.b, outside = pv < Math.min(...xsAll) || pv > Math.max(...xsAll);
+    if (pv >= xmin && pv <= xmax && yhat >= ymin && yhat <= ymax){
+      s += `<line class="predline" x1="${px(pv)}" y1="${H-PAD.b}" x2="${px(pv)}" y2="${py(yhat)}"/><line class="predline" x1="${PAD.l}" y1="${py(yhat)}" x2="${px(pv)}" y2="${py(yhat)}"/><circle class="predmark" cx="${px(pv)}" cy="${py(yhat)}" r="8"/>`;
+    }
+    $("predy").textContent = fmt2(yhat); $("predwarn").classList.toggle("hidden", !outside);
+  } else { $("predy").textContent = "—"; $("predwarn").classList.add("hidden"); }
+  svg.innerHTML = s;
+  const bd = band(st.r), rv = $("rval");
+  rv.textContent = sgn(st.r); rv.style.color = bd.c;
+  $("rlab").textContent = bd.t; $("rlab").style.color = bd.c;
+  $("rmeta").textContent = `データの個数 n = ${st.n}` + (st.n < DATA.rows.length ? `（全 ${DATA.rows.length} 件中）` : "");
+  $("rmeta").title = "除いたデータ・空欄・絞り込みで外したデータは入りません";
+  document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", c.dataset.k === bd.k));
+  placePointer(st.r);
+  $("formula").innerHTML = `<span class="fk">回帰直線の式</span><span class="fe">y = ${fmt2(st.a)}x ${st.b >= 0 ? "+" : "−"} ${fmt2(Math.abs(st.b))}</span>`;
+  $("r2").textContent = `決定係数 r² ＝ ${(st.r*st.r).toFixed(3)}`;
+}
+/* ▼の位置：5つの箱の幅は同じだが、受け持つ r の幅は違う。r が入る箱の中で比例配分して置く */
+const BOUNDS = [-1, -0.7, -0.3, 0.3, 0.7, 1];
+function placePointer(r){
+  const cells = document.querySelectorAll(".cell"), scale = document.querySelector(".scale");
+  const k = ["ns","nw","no","pw","ps"].indexOf(band(r).k);
+  const t = Math.min(0.97, Math.max(0.03, (r - BOUNDS[k]) / (BOUNDS[k+1] - BOUNDS[k])));
+  const c = cells[k];
+  if (!scale.clientWidth) return;
+  $("pointer").style.left = ((c.offsetLeft + c.offsetWidth * t) / scale.clientWidth * 100).toFixed(2) + "%";
+}
+window.addEventListener("resize", () => { if (LAST) placePointer(LAST.st.r); });
+function drawMatrix(cx, cy){
+  const cols = anaCols();
+  let h = "<thead><tr><th></th>" + cols.map(i => `<th>${esc(DATA.cols[i])}</th>`).join("") + "</tr></thead><tbody>";
+  cols.forEach(i => {
+    h += `<tr><th>${esc(DATA.cols[i])}</th>`;
+    cols.forEach(j => {
+      if (i === j){ h += `<td class="self">—</td>`; return; }
+      const st = stats(pairs(j, i)), r = st ? st.r : NaN;
+      const cur = (j === cx && i === cy) ? " cur" : "";
+      const bd = Number.isFinite(r) ? band(r) : { c:"#C9D0D6", rgb:"201,208,214" };
+      h += `<td class="v${cur}" data-x="${j}" data-y="${i}" title="横軸 ${esc(DATA.cols[j])} × 縦軸 ${esc(DATA.cols[i])}" style="color:${bd.c};background:rgba(${bd.rgb},${(Number.isFinite(r) ? Math.abs(r)*0.3 : 0).toFixed(2)})">${Number.isFinite(r) ? (r>=0?"+":"−")+Math.abs(r).toFixed(2) : "—"}</td>`;
+    });
+    h += "</tr>";
+  });
+  $("matrix").innerHTML = h + "</tbody>";
+}
+["xsel","ysel","showline"].forEach(id => $(id).addEventListener("change", draw3));
+$("predx").addEventListener("input", draw3);
+$("swap").addEventListener("click", () => { const x = $("xsel").value; $("xsel").value = $("ysel").value; $("ysel").value = x; draw3(); });
+function setRTab(t){
+  RTAB = t;
+  document.querySelectorAll("#rtabs [data-r]").forEach(x => x.classList.toggle("on", x.dataset.r === t));
+  document.querySelectorAll("[data-rp]").forEach(p => p.classList.toggle("hidden", p.dataset.rp !== t));
+  document.querySelector(".pair3").classList.toggle("mx", t === "mx");
+  draw3();
+}
+$("rtabs").addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (b) setRTab(b.dataset.r); });
+$("matrix").addEventListener("click", e => { const td = e.target.closest("td.v"); if (!td) return; $("xsel").value = td.dataset.x; $("ysel").value = td.dataset.y; setRTab("sc"); });
+
+/* ============ ステップの切りかえ ============ */
+const loaded = () => DATA.rows.length > 0;
+function refreshChrome(){
+  const nd = loaded() ? needCols() : [], left = nd.filter(ci => !SET[ci].seen).length;
+  document.querySelectorAll(".sp").forEach(b => {
+    const n = Number(b.dataset.go);
+    b.disabled = n > 1 && !loaded();
+    b.classList.toggle("cur", n === STEP);
+    const done = n < STEP && (n !== 2 || left === 0);
+    b.classList.toggle("done", done || (n === 1 && loaded() && STEP !== 1));
+    b.querySelector(".n").textContent = (b.classList.contains("done") && n !== STEP ? "✓ " : "") + "STEP " + n;
+  });
+  const b2 = $("sp2b"); b2.classList.toggle("hidden", !loaded() || left === 0); b2.textContent = `残り ${left}`;
+  /* 下のナビ */
+  const back = $("back"), next = $("next"), msg = $("navmsg");
+  back.classList.toggle("hidden", STEP === 1);
+  next.classList.toggle("hidden", STEP === 3);
+  next.disabled = STEP === 1 && !loaded();
+  next.textContent = ["", "次へ：データを整える →", "次へ：データの分析をする →"][STEP] || "";
+  back.textContent = ["", "", "← 戻る：データを読み込む", "← 戻る：データを整える"][STEP] || "← 戻る";
+  msg.innerHTML = STEP === 1 ? (loaded() ? "読み込めたら、次へ進もう" : "まずデータを読み込もう")
+    : STEP === 2 ? (left ? `要確認の列が <b>あと ${left} 列</b>。調べたい列を確認できていれば、先へ進んでもかまいません` : "要確認の列はすべて確認しました ✓")
+    : "";
+  $("g2t").innerHTML = left || !loaded() ? `左の <span style="color:var(--todo)">「要確認」</span> の列を1つずつ開いて、確かめよう` : `要確認の列は確認できました。気になる列があれば、ほかの列も見てみよう`;
+}
+function goStep(n){
+  if (n > 1 && !loaded()) return;
+  STEP = n;
+  document.querySelectorAll(".stage").forEach(s => s.classList.toggle("on", s.id === "st" + n));
+  if (n === 2) render2();
+  if (n === 3){ buildFilters(); if (isFiltered()){ $("filters").classList.remove("hidden"); $("ftoggle").textContent = "閉じる ▴"; } PROC = processedRows(); draw3(); }
+  refreshChrome();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".sp").forEach(b => b.addEventListener("click", () => goStep(Number(b.dataset.go))));
+$("next").onclick = () => goStep(STEP + 1);
+$("back").onclick = () => goStep(STEP - 1);
+
+/* ============ ファイル ============ */
+function useMatrix(m, name){ try { loadTable(m, name); toast("データを読み込みました"); } catch (err){ setStatus(err.message, true); } }
+const drop = $("drop"), fileInput = $("file");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fileInput.click(); } });
+["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener("change", e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ""; });
+function readFile(file){
+  setStatus("読み込み中… " + file.name);
+  const isExcel = /\.xlsx?$/i.test(file.name), fr = new FileReader();
+  fr.onerror = () => setStatus("ファイルを読めませんでした", true);
+  fr.onload = () => {
+    try { if (isExcel) readExcel(fr.result, file.name); else useMatrix(parseDelimited(decodeBytes(fr.result)), file.name); }
+    catch (err){ setStatus(err.message || "読み込みに失敗しました", true); }
+  };
+  fr.readAsArrayBuffer(file);
+}
+function readExcel(buf, name){
+  const go = () => {
+    const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+    const m = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+    useMatrix(m.map(r => r.map(c => (c === null || c === undefined) ? "" : c)), name);
+  };
+  if (window.XLSX) return go();
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  s.onload = go; s.onerror = () => setStatus("Excel を読む部品を取得できません。CSV 形式で保存して読み込んでください。", true);
+  document.head.appendChild(s);
+}
+$("demo").addEventListener("click", () => useMatrix(parseDelimited(SAMPLE), "sample"));
+
+/* ツールチップ */
+const tip = $("tip");
+["hist","boxplot","chart"].forEach(id => {
+  $(id).addEventListener("mousemove", e => {
+    const t = e.target.closest("[data-t]");
+    if (t){ tip.textContent = t.dataset.t; tip.style.left = (e.clientX + 14) + "px"; tip.style.top = (e.clientY - 10) + "px"; tip.style.opacity = 1; }
+    else tip.style.opacity = 0;
+  });
+  $(id).addEventListener("mouseleave", () => { tip.style.opacity = 0; });
+});
+
+/* 起動：データはまだ読み込まない（STEP 1 から始める） */
+goStep(1);
+</script>
+</body>
+</html>
