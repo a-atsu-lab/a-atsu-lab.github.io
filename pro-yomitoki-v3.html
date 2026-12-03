@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よみとき道場3｜文章とプログラムを結ぶ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+1+Code:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F7EC; --card:#fff; --ink:#25301C; --sub:#56614B; --navy:#2E4A1C; --navy2:#46682C;
+  --orange:#4B7724; --orange-d:#3B5F1B; --orange-l:#E6F0DA; --mint:#0B7A6C; --mint-l:#D9F4EF;
+  --red:#E5484D; --red-l:#FDE3E4; --yellow:#FFD166; --yellow-l:#F1F6E6; --line:#DCE6CF;
+  --code-bg:#FCFDF9; --purple:#7C3AED; --fs:1;
+  --r:18px; --shadow:0 4px 0 rgba(43,45,66,.08), 0 8px 24px rgba(43,45,66,.06);
+}
+*{box-sizing:border-box}
+html{font-size:calc(16px * var(--fs))}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-weight:500;line-height:1.7;
+  background-image:radial-gradient(#DCE8CC 1.2px, transparent 1.2px);background-size:22px 22px;-webkit-text-size-adjust:100%}
+button{font-family:inherit;font-weight:700;color:inherit;cursor:pointer;border:none;background:none;font-size:1rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+code,.mono{font-family:"M PLUS 1 Code",ui-monospace,monospace}
+
+/* header */
+.hdr{position:sticky;top:0;z-index:20;background:rgba(243,247,236,.92);backdrop-filter:blur(6px);border-bottom:2px solid var(--line)}
+.hdr-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.15rem;color:var(--navy)}
+.logo small{display:block;font-size:.62rem;color:var(--sub);font-weight:700;line-height:1.2}
+.logo .t{line-height:1.15}
+.hdr .sp{flex:1}
+.hbtn{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;font-size:.85rem;color:var(--navy)}
+.hbtn:hover{background:#fff}
+.hbtn .lb{display:inline}
+@media (max-width:560px){.hbtn .lb{display:none}.hbtn{font-size:1.1rem;padding:6px 8px}.logo small{display:none}}
+
+main{max-width:1180px;margin:0 auto;padding:16px 14px 80px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:2px solid var(--line)}
+h2.sec{font-size:1.1rem;color:var(--navy);margin:26px 4px 10px;display:flex;align-items:center;gap:8px}
+h2.sec .pill{font-size:.75rem;background:var(--orange-l);color:var(--orange-d);padding:1px 10px;border-radius:99px}
+
+/* home */
+.hero{display:flex;gap:16px;align-items:center;padding:18px 20px}
+.hero .owl{flex:0 0 auto}
+.bubble{position:relative;background:var(--yellow-l);border:2px solid #C9DCAF;border-radius:16px;padding:10px 14px;font-weight:700}
+.bubble:before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:#C9DCAF}
+.hero h1{margin:0 0 4px;font-size:1.35rem;color:var(--navy);font-weight:900;line-height:1.35}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stat{background:#EBF1E2;border-radius:12px;padding:4px 12px;font-size:.85rem;color:var(--sub)}
+.stat b{color:var(--ink);font-size:1.05rem;margin-left:4px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+@media (max-width:820px){.acts{grid-template-columns:repeat(2,1fr)}}
+.act{position:relative;text-align:left;padding:16px 16px 14px;border-radius:var(--r);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s}
+.act:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.act .ic{font-size:1.7rem;line-height:1}
+.act .nm{display:block;font-size:1.08rem;font-weight:900;margin-top:6px}
+.act .ds{display:block;font-size:.78rem;opacity:.92;font-weight:700}
+.act.o{background:var(--orange)} .act.n{background:var(--navy)} .act.m{background:var(--mint)} .act.y{background:#F2B705;color:#3b2c00}
+.badge{position:absolute;top:10px;right:12px;background:#fff;color:var(--red);border-radius:99px;font-size:.8rem;padding:0 9px;font-weight:900;min-width:26px;text-align:center}
+.act[disabled]{opacity:.55;cursor:default}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.unit{display:flex;gap:12px;align-items:center;text-align:left;padding:14px;background:#fff;border-radius:var(--r);border:2px solid var(--line);box-shadow:var(--shadow);transition:transform .1s}
+.unit:hover{transform:translateY(-2px)}
+.unit .ui{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;flex:0 0 auto}
+.unit .un{font-weight:900;font-size:1rem}
+.unit .us{font-size:.75rem;color:var(--sub);font-weight:700;line-height:1.4}
+.unit .bar{height:7px;background:#E1EAD4;border-radius:9px;margin-top:6px;overflow:hidden}
+.unit .bar i{display:block;height:100%;border-radius:9px}
+.unit .cnt{font-size:.72rem;color:var(--sub);margin-top:2px}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){.links{grid-template-columns:1fr}}
+.lnk{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;background:#fff;border:2px solid var(--line);border-radius:var(--r)}
+.lnk .ic{font-size:1.5rem}
+.lnk small{display:block;color:var(--sub);font-size:.75rem}
+.note{font-size:.8rem;color:var(--sub);margin:14px 6px 0}
+
+/* quiz */
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.xbtn{width:38px;height:38px;border-radius:12px;background:#fff;border:2px solid var(--line);font-size:1.1rem;flex:0 0 auto}
+.prog{flex:1;height:14px;background:#fff;border:2px solid var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),#9CC36F);border-radius:99px;transition:width .3s}
+.qnum{font-weight:900;color:var(--navy);font-size:.95rem;white-space:nowrap}
+.star{width:38px;height:38px;border-radius:12px;background:#fff;border:2px solid var(--line);font-size:1.2rem;color:#C9BFAE;flex:0 0 auto}
+.star.on{color:#F2B705;border-color:#C9DCAF;background:var(--yellow-l)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+.qcard{padding:16px 18px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:.72rem;font-weight:900;padding:2px 10px;border-radius:99px;background:#E8EFDD;color:var(--sub)}
+.qtitle{font-size:1.2rem;font-weight:900;color:var(--navy);margin:2px 0 6px}
+.qtext{margin:0 0 12px}
+.fig{background:#2B2D42;color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:.95rem;white-space:pre;line-height:1.5}
+.fig .cap{display:block;font-size:.7rem;color:#C8CCE0;font-family:"Zen Maru Gothic",sans-serif;margin-bottom:2px}
+.acard{padding:16px 18px;position:sticky;top:76px}
+@media (max-width:900px){.acard{position:static}}
+.alabel{font-size:.85rem;font-weight:900;color:var(--sub);margin:0 0 8px}
+
+/* code */
+@media (max-width:560px){.code{font-size:.86rem !important}}
+.code{background:var(--code-bg);border:2px solid #D5E0C6;border-radius:14px;padding:10px 0;overflow-x:auto;font-family:"M PLUS 1 Code",ui-monospace,monospace;font-size:.95rem;line-height:1.55}
+.cl{display:flex;align-items:stretch;min-height:1.9em;padding-right:14px;white-space:pre;position:relative}
+.cl .no{flex:0 0 auto;width:3.4em;text-align:right;padding-right:.7em;color:#56664A;font-size:.82em;user-select:none;display:flex;align-items:center;justify-content:flex-end}
+.cl .g{flex:0 0 auto;width:1.5em;border-left:2px solid #A7B996;margin-left:.15em}
+.cl .g.end{border-bottom:2px solid #A7B996;margin-bottom:.45em;border-bottom-left-radius:3px}
+.cl .tx{display:block;align-self:center;white-space:pre;padding-left:.2em}
+.cl.sel{cursor:pointer}
+.cl.sel:hover{background:#EEF5E3}
+.cl.pick{background:#DDEBC9}
+.cl.pick .no{color:var(--orange-d);font-weight:700}
+.cl.right{background:var(--mint-l)} .cl.right .no{color:var(--mint);font-weight:700}
+.cl.wrong{background:var(--red-l)} .cl.wrong .no{color:var(--red);font-weight:700}
+.cl.hl{background:#FFE7A8}
+.cl.hl:before{content:"▶";position:absolute;left:4px;top:50%;transform:translateY(-50%);color:var(--orange-d);font-size:.7em}
+.cl.errl{background:var(--red-l)}
+.k{color:var(--navy);font-weight:700} .s{color:#1E7A46} .nmb{color:#C2410C} .fn{color:var(--purple);font-weight:600} .v{color:#2B2D42}
+.blank{display:inline-block;vertical-align:middle;white-space:pre;text-align:center;min-width:3.2em;padding:0 .5em;margin:0 .15em;border:2px dashed var(--orange);border-radius:8px;background:#F1F6E6;color:var(--orange-d);font-weight:700;line-height:1.45;font-family:"Zen Maru Gothic",sans-serif}
+.blank.filled{border-style:solid;background:#E2EDD2;color:var(--ink);font-family:"M PLUS 1 Code",monospace;font-weight:400}
+.blank.filled .bl{font-family:"Zen Maru Gothic";font-size:.7em;color:var(--orange-d);font-weight:900;margin-right:.4em}
+.blank.ok{border-color:var(--mint);background:var(--mint-l)} .blank.ng{border-color:var(--red);background:var(--red-l)}
+
+/* answer UI */
+.bgroup{margin-bottom:14px}
+.bhead{display:flex;align-items:center;gap:8px;font-weight:900;margin-bottom:6px}
+.bhead .bx{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:8px;border:2px solid var(--orange);color:var(--orange-d);background:#F1F6E6}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;background:#fff;border:2px solid var(--line);border-radius:14px;font-weight:700;transition:transform .06s,border-color .1s;box-shadow:0 3px 0 #DCE6CF}
+.opt:hover{border-color:#A9C98A}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 #DCE6CF}
+.opt .mk{flex:0 0 auto;font-size:1.15rem;line-height:1.35;color:var(--orange-d)}
+.opt .ot{flex:1;min-width:0;word-break:break-all}
+.opt .ot.mono{font-weight:400;font-size:.92rem;line-height:1.6}
+.opt.on{border-color:var(--orange);background:#F1F6E6;box-shadow:0 3px 0 #A9C98A}
+.opt.ok{border-color:var(--mint);background:var(--mint-l);box-shadow:0 3px 0 #A9E3C4}
+.opt.ng{border-color:var(--red);background:var(--red-l);box-shadow:0 3px 0 #F4B4B6}
+.opt[disabled]{cursor:default}
+.opt .res{flex:0 0 auto;font-size:1rem}
+.inbox{display:flex;gap:8px}
+.inbox input{flex:1;min-width:0;font-size:1.4rem;padding:10px 14px;border-radius:14px;border:2px solid var(--line);font-family:"M PLUS 1 Code",monospace;background:#fff;color:var(--ink)}
+.inbox input.ok{border-color:var(--mint);background:var(--mint-l)} .inbox input.ng{border-color:var(--red);background:var(--red-l)}
+.linepick{padding:12px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--sub);font-weight:700}
+.linepick b{color:var(--orange-d);font-size:1.3rem}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{flex:1;min-width:140px;padding:12px 16px;border-radius:14px;font-weight:900;font-size:1rem;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .06s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn.pri{background:var(--orange);color:#fff}
+.btn.nav{background:var(--navy);color:#fff}
+.btn.mint{background:var(--mint);color:#fff}
+.btn.ghost{background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 #DCE6CF;color:var(--navy)}
+.btn.sm{flex:0 0 auto;min-width:0;padding:8px 12px;font-size:.88rem}
+.hintbox{margin-top:12px;background:var(--yellow-l);border:2px solid #C9DCAF;border-radius:14px;padding:10px 12px;font-size:.92rem}
+.fb{margin-top:16px;border-radius:16px;padding:14px;border:2px solid}
+.fb.ok{background:var(--mint-l);border-color:#A9E3C4}
+.fb.ng{background:var(--red-l);border-color:#F4B4B6}
+.fbhead{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:900}
+.fb.ok .fbhead{color:#16834F} .fb.ng .fbhead{color:#C2353A}
+.fbhead small{display:block;font-size:.8rem;color:var(--sub);font-weight:700}
+.exp{background:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.exp .lb{font-weight:900;color:var(--navy);font-size:.85rem;display:block;margin-bottom:2px}
+.correct-ans{font-size:.92rem;margin-top:8px}
+.correct-ans code{background:#fff;padding:1px 6px;border-radius:6px}
+.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* result */
+.result{padding:24px;text-align:center}
+.score{font-size:3rem;font-weight:900;color:var(--navy);line-height:1}
+.score small{font-size:1.2rem;color:var(--sub)}
+.rlist{text-align:left;margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.ritem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#F7FAF2;border:2px solid var(--line)}
+.ritem .ok{color:var(--mint);font-weight:900;font-size:1.2rem}
+.ritem .ng{color:var(--red);font-weight:900;font-size:1.2rem}
+.ritem .rt{flex:1;font-weight:700}
+.ritem small{color:var(--sub)}
+
+/* select */
+.sel-sec{padding:16px 18px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 14px;border-radius:99px;background:#fff;border:2px solid var(--line);font-size:.9rem;font-weight:700;color:var(--sub)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.sel-h{font-weight:900;color:var(--navy);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.sel-h button{font-size:.78rem;color:var(--orange-d)}
+
+/* records */
+.rec-top{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:700px){.rec-top{grid-template-columns:repeat(2,1fr)}}
+.rbox{padding:14px;text-align:center}
+.rbox .n{font-size:1.8rem;font-weight:900;color:var(--navy);line-height:1.2}
+.rbox .l{font-size:.78rem;color:var(--sub);font-weight:700}
+.urow{display:grid;grid-template-columns:9em 1fr 4.5em;gap:10px;align-items:center;padding:6px 0}
+.urow .ubar{height:14px;background:#E1EAD4;border-radius:9px;overflow:hidden;position:relative}
+.urow .ubar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
+.urow .pct{text-align:right;font-weight:900;font-size:.9rem}
+.qlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.qi{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;background:#fff;border:2px solid var(--line);border-radius:12px;font-size:.88rem}
+.qi .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto;background:#DCE6CF}
+.qi .dot.ok{background:var(--mint)} .qi .dot.ng{background:var(--red)} .qi .dot.rv{background:var(--orange)}
+.qi .qt{flex:1;font-weight:700}
+.qi .st{color:#F2B705}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--sub);margin:4px 2px 10px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* guide */
+.gtable{width:100%;border-collapse:separate;border-spacing:0;font-size:.92rem}
+.gtable th,.gtable td{padding:9px 10px;border-bottom:2px solid #E5ECDA;text-align:left;vertical-align:top}
+.gtable th{background:#EBF1E2;color:var(--navy);font-weight:900;font-size:.82rem}
+.gtable td code{font-size:.88rem;white-space:pre-wrap}
+.gtable td.py code{color:#3776AB}
+.gwrap{overflow-x:auto;padding:4px}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tip{padding:14px 16px}
+.tip .tn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--orange);color:#fff;font-weight:900;margin-right:6px}
+.tip h3{margin:0 0 6px;font-size:1rem;color:var(--navy);display:flex;align-items:center}
+.tip p{margin:0;font-size:.9rem}
+
+/* save */
+textarea.code-area{width:100%;min-height:110px;font-family:"M PLUS 1 Code",monospace;font-size:.8rem;border:2px solid var(--line);border-radius:12px;padding:10px;background:#FCFDF9;color:var(--ink);word-break:break-all}
+
+/* trace overlay */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(43,45,66,.55);display:flex;align-items:stretch;justify-content:center;padding:14px}
+@media (max-width:700px){.ov{padding:0}}
+.tr{background:var(--bg);width:100%;max-width:1180px;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+@media (max-width:700px){.tr{border-radius:0}}
+.tr-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--navy);color:#fff}
+.tr-h .tt{font-weight:900;flex:1;line-height:1.3}
+.tr-h .tt small{display:block;font-size:.72rem;color:#CAD5EA;font-weight:700}
+.tr-h button{color:#fff}
+.tr-b{flex:1;overflow:auto;display:grid;align-content:start;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;padding:14px}
+@media (max-width:900px){.tr-b{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}}
+.tr-code{max-height:100%;overflow:auto}
+@media (max-width:900px){.tr-code{max-height:38vh}}
+.tnote{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;min-height:62px}
+.tnote .stp{flex:0 0 auto;font-size:.72rem;background:var(--orange);color:#fff;border-radius:99px;padding:1px 9px;margin-top:3px}
+.tnote.t{border-color:#A9E3C4;background:var(--mint-l)} .tnote.f{border-color:#F4B4B6;background:var(--red-l)}
+.tnote.e{border-color:var(--red);background:var(--red-l);color:#B42318}
+.vlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.vh{font-size:.8rem;font-weight:900;color:var(--sub);margin:12px 2px 4px}
+.var{background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.var .vn{font-family:"M PLUS 1 Code",monospace;font-weight:700;color:var(--navy);min-width:4em}
+.var .vv{font-family:"M PLUS 1 Code",monospace;font-size:1.05rem}
+.var.chg{border-color:var(--orange);background:#F1F6E6}
+.arr{display:flex;flex-wrap:wrap;gap:3px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:2.4em}
+.cell .ix{font-size:.62rem;color:var(--sub);font-family:"M PLUS 1 Code",monospace}
+.cell .cv{border:2px solid #CFDBC0;border-radius:6px;padding:0 6px;min-width:2.4em;text-align:center;font-family:"M PLUS 1 Code",monospace;background:#FCFDF9;font-size:.92rem}
+.cell .cv.chg{border-color:var(--orange);background:#DDEBC9;font-weight:700}
+.grid2{border-collapse:collapse;font-family:"M PLUS 1 Code",monospace;font-size:.88rem}
+.grid2 td,.grid2 th{border:2px solid #CFDBC0;padding:1px 7px;text-align:center;background:#FCFDF9;min-width:2.4em}
+.grid2 th{background:transparent;border:none;color:var(--sub);font-size:.65rem;font-weight:400}
+.grid2 td.chg{border-color:var(--orange);background:#DDEBC9;font-weight:700}
+.console{background:#1E2235;color:#E7F6E9;border-radius:12px;padding:10px 12px;font-family:"M PLUS 1 Code",monospace;font-size:.92rem;min-height:56px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.console .ln.new{color:#FFD166}
+.console .empty{color:#7F8AA8}
+.tr-c{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-top:2px solid var(--line);flex-wrap:wrap}
+.tr-c .cb{width:48px;height:44px;border-radius:12px;background:#E8EFDD;font-size:1.05rem}
+.tr-c .cb.main{background:var(--orange);color:#fff;width:auto;padding:0 18px;flex:1;max-width:240px}
+.tr-c .cb.play.on{background:var(--mint);color:#fff}
+.tr-c input[type=range]{flex:1;min-width:100px;accent-color:var(--orange)}
+.tr-c .sp{flex:1}
+.tswitch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:80;box-shadow:0 8px 20px rgba(0,0,0,.2);animation:pop .3s}
+.empty-state{text-align:center;padding:30px 16px;color:var(--sub)}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.acts.three{grid-template-columns:repeat(3,1fr);margin-top:14px}
+@media (max-width:820px){.acts.three{grid-template-columns:1fr}}
+.act.y{background:#C5DB9F;color:#2E4A1C}
+.unit .ui{background:linear-gradient(135deg,#5E8C31,#9CC36F);color:#fff;font-weight:900;font-size:1.3rem}
+.unit .bar i,.urow .ubar i{background:var(--orange)}
+.urow{grid-template-columns:minmax(0,1fr) 140px 4.5em}
+.qlist{margin-top:8px}
+.tag.big{background:var(--navy);color:#fff}
+.tag.rv{background:var(--orange-l);color:var(--orange-d)}
+.qq{font-weight:700;margin:4px 0 12px;font-size:1rem}
+@media (min-width:901px){.qgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.blank.given{border-style:solid;border-color:#A7B996;background:#EEF4E6}
+/* tags */
+.tg{display:inline-flex;align-items:center;gap:2px;font-size:.78rem;font-weight:900;padding:1px 9px;border-radius:99px;margin:2px 3px 2px 0;white-space:nowrap}
+.tg.sm{font-size:.7rem;padding:0 7px}
+.tg-goal{background:#FDE3EC;color:#9C1C47}.tg-data{background:#EEE8FF;color:#4C2FB0}.tg-loop{background:#E1EFFD;color:#0F4C8A}
+.tg-if{background:#FFE8D9;color:#9A3412}.tg-upd{background:#E3F6E6;color:#1B6330}.tg-out{background:#ECEEF0;color:#2F343A}
+.legend2{display:flex;flex-wrap:wrap;gap:2px;margin:-4px 0 12px}
+.story{line-height:2.15;font-size:1.02rem}
+.ph{border-bottom:2px dotted #8EA374;padding:1px 2px;border-radius:4px}
+.ph .pn{font-weight:900;color:var(--orange-d);margin-right:2px}
+.ph.col{border-bottom-width:3px;border-bottom-style:solid}
+.tgc-goal{background:#FDE3EC;border-color:#E64980}.tgc-data{background:#EEE8FF;border-color:#7950F2}.tgc-loop{background:#E1EFFD;border-color:#339AF0}
+.tgc-if{background:#FFE8D9;border-color:#FD7E14}.tgc-upd{background:#E3F6E6;border-color:#40C057}.tgc-out{background:#ECEEF0;border-color:#868E96}
+.ph.cur{outline:3px solid #D97706;outline-offset:1px;background:#FFF3D6}
+.ph[data-act]{cursor:pointer}
+.hidden-code{border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;color:var(--sub);font-weight:700;background:#FAFCF6}
+.tagdef{margin:0 0 10px;font-size:.85rem}.tagdef summary{cursor:pointer;color:var(--orange-d);font-weight:900}.tagdef div{margin:4px 0}
+.trow{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.trow.ok{border-color:#A8E0D6;background:#F3FBF9}.trow.ng{border-color:#F4B4B6;background:#FFF6F6}
+.tq{font-weight:700;margin-bottom:6px;display:flex;gap:4px;align-items:baseline}
+.tq .res{margin-left:auto}
+.pn{font-weight:900;color:var(--orange-d)}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{font-size:.82rem;padding:5px 10px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--sub)}
+.tchip.on{border-color:currentColor}
+.tchip.on.tg-goal{background:#FDE3EC;color:#9C1C47}.tchip.on.tg-data{background:#EEE8FF;color:#4C2FB0}.tchip.on.tg-loop{background:#E1EFFD;color:#0F4C8A}
+.tchip.on.tg-if{background:#FFE8D9;color:#9A3412}.tchip.on.tg-upd{background:#E3F6E6;color:#1B6330}.tchip.on.tg-out{background:#ECEEF0;color:#2F343A}
+.tchip.right{outline:3px solid var(--mint);outline-offset:1px}
+.tchip.wrong{outline:3px solid var(--red);outline-offset:1px;text-decoration:line-through}
+.tchip[disabled]{cursor:default}
+.think{display:flex;gap:8px;align-items:flex-start;margin-top:8px;background:#F4F8EC;border-radius:10px;padding:6px 10px;font-size:.88rem}
+.think svg{flex:0 0 auto}
+.shapeopt .ot{width:100%}
+.shape{font-size:.88rem;line-height:1.5}
+.sl{display:flex;align-items:stretch;min-height:1.7em}
+.sl .g{flex:0 0 auto;width:1.3em;border-left:2px solid #B9C9A6;margin-left:.3em}
+.sl .g.end{border-bottom:2px solid #B9C9A6;margin-bottom:.4em;border-bottom-left-radius:3px}
+.sl .st{align-self:center;padding-left:.2em;font-weight:500}
+.sk{font-weight:900;padding:0 6px;border-radius:6px;margin-right:2px}
+.sk-loop{background:#E1EFFD;color:#0F4C8A}.sk-if{background:#FFE8D9;color:#9A3412}.sk-out{background:#ECEEF0;color:#2F343A}.sk-data{background:#EEE8FF;color:#4C2FB0}
+.lrow{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:#fff;cursor:pointer}
+.lrow.cur{border-color:#D97706;background:#FFF8E6;box-shadow:0 0 0 3px #FDE7B0}
+.lrow.ok{border-color:#A8E0D6;background:#F3FBF9;cursor:default}.lrow.ng{border-color:#F4B4B6;background:#FFF6F6;cursor:default}
+.lrow .lt{flex:1;min-width:0;font-weight:700;font-size:.92rem}
+.lrow .ltags{display:block;margin-top:2px}
+.lrow .lv{font-weight:900;text-align:right;white-space:nowrap}.lrow .lv small{display:block;font-size:.72rem;color:var(--sub);font-weight:700}
+.lrow{flex-direction:column;align-items:stretch}
+.lhead{display:flex;gap:8px;align-items:center}
+.lchips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:45%}
+.lc{font-family:"M PLUS 1 Code",monospace;font-weight:700;font-size:.85rem;padding:2px 8px;border-radius:8px;border:2px solid var(--line);background:#fff;white-space:nowrap}
+.lc.sel{border-color:#D97706;background:#FFF3D6;color:#7A4A06}
+.lc.none{color:var(--sub);font-family:inherit;font-size:.78rem;border-style:dashed}
+.lc.o{border-color:#2F9E73;background:#E3F6EE;color:#155E44}
+.lc.x{border-color:#E5484D;background:#FDE7E8;color:#8C1D22}
+.lc.miss{border:2px dashed #1F7A57;color:#1F5A3F}
+.lpick{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;padding-top:8px;border-top:1px dashed #E8C873}
+.lp{font-family:"M PLUS 1 Code",monospace;font-size:.85rem;padding:4px 8px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.lp.on{border-color:#D97706;background:#FFE7A8;font-weight:700}
+.lsel{font:inherit;font-family:"M PLUS 1 Code",monospace;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.cl.linked{background:#FFF6DC}.cl.linked.cur{background:#FFE7A8}
+.cl.right{background:var(--mint-l)}.cl.wrong{background:var(--red-l)}
+.lbadge{margin-left:auto;padding-left:12px;color:var(--orange-d);font-weight:900;font-family:"Zen Maru Gothic",sans-serif;align-self:center;white-space:nowrap}
+.stepbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:-2px 0 12px}
+.stepbar .sb{font-size:.78rem;font-weight:900;padding:3px 10px;border-radius:99px;background:#fff;border:2px solid var(--line);color:var(--sub)}
+.stepbar .sb.done{border-color:#A8E0D6;color:var(--mint)}
+.stepbar .sb.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.stepbar .arrow{color:#A7B996;font-weight:900}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:820px){.steps4{grid-template-columns:repeat(2,1fr)}}
+.st4{padding:12px 14px;position:relative}
+.st4 .sn{position:absolute;top:-10px;left:-6px;background:var(--orange);color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+.st4 b{display:block;color:var(--navy);margin:2px 0 2px 10px}
+.st4 small{display:block;color:var(--sub);font-size:.78rem;line-height:1.5}
+.maptbl{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr);gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px;background:#fff;align-items:start}
+@media (max-width:820px){.mrow{grid-template-columns:minmax(0,1fr)}}
+.mph{font-weight:700;font-size:.92rem}
+.mthink svg{flex:0 0 auto}
+.mthink{display:flex;gap:6px;font-size:.86rem;background:#F4F8EC;border-radius:10px;padding:6px 8px}
+.mcode{font-size:.82rem;overflow-x:auto}.mcode .no{color:#56664A;font-family:"M PLUS 1 Code",monospace;font-size:.75rem}
+.nowph{margin-top:8px;background:#FFF8E6;border:2px solid #FDE7B0;border-radius:12px;padding:8px 10px;font-size:.88rem;font-weight:700}
+.tnote .stp{background:var(--orange)}
+.cl.right .no{color:#0B6B5F}.cl.wrong .no{color:#A61E24}
+.cl.wrong .nmb,.cl.right .nmb,.blank.ng .nmb{color:#8A2E07}
+.badge{color:#B42318}
+.act.y{background:#C5DB9F;color:#24391A}
+.stepbar .sb.done{color:#0B6B5F;border-color:#8ED3C6}
+.stepbar .arrow{color:#6E7F5E}
+.stepbar .sb.miss{color:#A61E24;border-color:#F4B4B6}
+.stepbar .sb.can{cursor:pointer;font-family:inherit;font-size:.78rem}
+.stepbar .sb.can:hover{border-color:var(--orange);color:var(--orange-d)}
+.stepbar .sb.on,.stepbar .sb.on.miss,.stepbar .sb.on.done{color:#fff;border-color:var(--orange);background:var(--orange)}
+.star{color:#6E7F5E}
+.nmb{color:#9A3412}
+.unitwrap{display:flex;flex-direction:column;gap:6px}
+.stepjump{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 4px;font-size:.74rem;color:var(--sub);font-weight:700}
+.sj{font-size:.74rem;font-weight:700;padding:3px 8px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--navy)}
+.sj:hover{border-color:var(--orange)}
+.sj.done{border-color:#8ED3C6;color:#0B6B5F}.sj.miss{border-color:#F4B4B6;color:#A61E24}
+.tchip.maybe{outline:2px dashed #0B7A6C;outline-offset:1px}
+.tchip.maybe.on{outline-style:solid}
+.tg.maybe{background:#fff;border:1.5px dashed currentColor}
+.okmark{font-size:.72rem;color:var(--sub);font-weight:700;margin-left:4px}
+.judge{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.jd{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;padding:5px 11px;border-radius:10px;border:2px solid}
+.jd b{font-size:.78rem;padding:1px 7px;border-radius:6px;color:#fff}
+.jd-good{background:#E3F6EE;border-color:#2F9E73;color:#155E44}.jd-good b{background:#1F7A57}
+.jd-miss{background:#FFF1DC;border-color:#E8A23B;color:#7A4A06}.jd-miss b{background:#8F5200}
+.jd-bad{background:#FDE7E8;border-color:#E5484D;color:#8C1D22;text-decoration:none}.jd-bad b{background:#B42318}
+.jd-may{background:#E8F1FD;border-color:#5B8DD6;color:#1B4A8A}.jd-may b{background:#2F65B5}
+.jdnote{font-size:.8rem;color:#1B4A8A;margin-top:6px;font-weight:700}
+.verdict{font-size:1.25rem;margin-right:6px;line-height:1}
+.tchip{position:relative}
+.mk2{font-size:.85rem;margin-right:4px}
+.tchip.jok{border-width:2.5px}
+.tchip.jng{border-width:2.5px;border-color:#B42318}
+.tchip.jmiss{border:2.5px dashed #1F7A57;background:#fff;color:#1F5A3F}
+.tchip.jdim{opacity:.55}
+.trow.ok{border-color:#7FCDB0;background:#F1FAF6}.trow.ng{border-color:#F0A3A6;background:#FFF5F5}
+.oknote{display:inline-block;margin-top:4px;color:#0B6B5F;font-weight:700}
+</style>
+</head>
+<body>
+<header class="hdr"><div class="hdr-in">
+  <button class="logo" data-act="home" aria-label="ホームへ"><span id="logoOwl"></span><span class="t">よみとき道場3<small>文章からプログラムを予想する読解トレーニング</small></span></button>
+  <span class="sp"></span>
+  <button class="hbtn" data-act="guide" title="言葉→プログラム辞典">📖<span class="lb">辞典</span></button>
+  <button class="hbtn" data-act="records" title="記録">📊<span class="lb">記録</span></button>
+  <button class="hbtn" data-act="font" title="文字の大きさ">🔠<span class="lb">文字サイズ</span></button>
+</div></header>
+<main id="app"></main>
+<div id="ov"></div>
+<script>
+// 共通テスト用プログラム表記 ミニ実行エンジン（トレース用）
+(function (G) {
+  class DError extends Error { constructor(msg, line) { super(msg); this.line = line; } }
+  class StepLimit extends Error {}
+
+  const toHalf = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const OPS2 = ['**', '==', '!=', '>=', '<='];
+  const OPS1 = ['>', '<', '+', '-', '*', '/', '÷', '%', '％', '(', ')', '[', ']', ',', '=', '×', '≧', '≦', '≠'];
+  const ID_RE = /^[A-Za-z_぀-ヿ㐀-鿿Ａ-Ｚａ-ｚ][A-Za-z0-9_぀-ヿ㐀-鿿]*/u;
+
+  function tokenize(s, line) {
+    const toks = []; let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === ' ' || c === '\t' || c === '　') { i++; continue; }
+      if (c === '"' || c === '「') {
+        const close = c === '"' ? '"' : '」'; let j = i + 1;
+        while (j < s.length && s[j] !== close) j++;
+        if (j >= s.length) throw new DError('文字列の " が閉じていません', line);
+        toks.push({ t: 'str', v: s.slice(i + 1, j) }); i = j + 1; continue;
+      }
+      if (/[0-9０-９]/.test(c)) {
+        const m = s.slice(i).match(/^[0-9０-９]+(\.[0-9]+)?/);
+        toks.push({ t: 'num', v: Number(toHalf(m[0])) }); i += m[0].length; continue;
+      }
+      const two = s.substr(i, 2);
+      if (OPS2.includes(two)) { toks.push({ t: 'op', v: two }); i += 2; continue; }
+      if (OPS1.includes(c)) {
+        let v = c;
+        if (v === '％') v = '%'; if (v === '×') v = '*'; if (v === '≧') v = '>='; if (v === '≦') v = '<='; if (v === '≠') v = '!=';
+        toks.push({ t: 'op', v }); i++; continue;
+      }
+      const m = s.slice(i).match(ID_RE);
+      if (m) { toks.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
+      throw new DError('読めない文字があります: ' + c, line);
+    }
+    return toks;
+  }
+
+  function Parser(toks, line) {
+    let p = 0;
+    const peek = () => toks[p];
+    const isOp = v => toks[p] && toks[p].t === 'op' && toks[p].v === v;
+    const isId = v => toks[p] && toks[p].t === 'id' && toks[p].v === v;
+    const expect = v => { if (!isOp(v)) throw new DError(`「${v}」が必要です`, line); p++; };
+    function expr() { return or(); }
+    function or() { let a = and(); while (isId('or')) { p++; a = { t: 'bin', op: 'or', a, b: and() }; } return a; }
+    function and() { let a = not(); while (isId('and')) { p++; a = { t: 'bin', op: 'and', a, b: not() }; } return a; }
+    function not() { if (isId('not')) { p++; return { t: 'un', op: 'not', a: not() }; } return cmp(); }
+    function cmp() {
+      const a = add();
+      const k = peek();
+      if (k && k.t === 'op' && ['==', '!=', '>', '<', '>=', '<='].includes(k.v)) { p++; return { t: 'bin', op: k.v, a, b: add() }; }
+      return a;
+    }
+    function add() {
+      let a = mul();
+      while (isOp('+') || isOp('-')) { const op = toks[p++].v; a = { t: 'bin', op, a, b: mul() }; }
+      return a;
+    }
+    function mul() {
+      let a = unary();
+      while (isOp('*') || isOp('/') || isOp('÷') || isOp('%')) { const op = toks[p++].v; a = { t: 'bin', op, a, b: unary() }; }
+      return a;
+    }
+    function unary() { if (isOp('-')) { p++; return { t: 'un', op: '-', a: unary() }; } return pow(); }
+    function pow() { const a = post(); if (isOp('**')) { p++; return { t: 'bin', op: '**', a, b: unary() }; } return a; }
+    function post() {
+      let a = prim();
+      for (;;) {
+        if (isOp('[')) { p++; const idx = [expr()]; while (isOp(',')) { p++; idx.push(expr()); } expect(']'); a = { t: 'idx', a, idx }; }
+        else if (isOp('(') && a.t === 'var') { p++; const args = []; if (!isOp(')')) { args.push(expr()); while (isOp(',')) { p++; args.push(expr()); } } expect(')'); a = { t: 'call', name: a.name, args }; }
+        else break;
+      }
+      return a;
+    }
+    function prim() {
+      const k = toks[p];
+      if (!k) throw new DError('式が途中で終わっています', line);
+      if (k.t === 'num' || k.t === 'str') { p++; return { t: 'lit', v: k.v }; }
+      if (k.t === 'id') { p++; return { t: 'var', name: k.v }; }
+      if (isOp('(')) { p++; const e = expr(); expect(')'); return e; }
+      if (isOp('[')) { p++; const items = []; if (!isOp(']')) { items.push(expr()); while (isOp(',')) { p++; items.push(expr()); } } expect(']'); return { t: 'arr', items }; }
+      throw new DError('式の書き方がおかしいところがあります', line);
+    }
+    return { expr, done: () => p >= toks.length, rest: () => toks.slice(p) };
+  }
+
+  function parseExpr(s, line) {
+    const ps = Parser(tokenize(s, line), line);
+    const e = ps.expr();
+    if (!ps.done()) throw new DError('式の後ろに余分なものがあります', line);
+    return e;
+  }
+
+  function parseProgram(src) {
+    const raw = src.replace(/\r/g, '').split('\n');
+    const lines = raw.map((s, i) => {
+      const m = s.match(/^( *)(.*)$/);
+      return { no: i + 1, ind: Math.floor(m[1].length / 2), text: m[2].trim() };
+    });
+    let i = 0;
+    function block(level) {
+      const out = [];
+      while (i < lines.length) {
+        const L = lines[i];
+        if (L.text === '') { i++; continue; }
+        if (L.ind < level) break;
+        if (L.ind > level) throw new DError('字下げ（インデント）がおかしいです', L.no);
+        out.push(stmt(level));
+      }
+      return out;
+    }
+    function body(level, no) {
+      const b = block(level + 1);
+      if (b.length === 0) throw new DError('ブロックの中身がありません', no);
+      return b;
+    }
+    function stmt(level) {
+      const L = lines[i]; const t = L.text; let m;
+      if ((m = t.match(/^もし (.+) ならば[:：]$/))) {
+        i++;
+        const br = [{ cond: parseExpr(m[1], L.no), condText: m[1], line: L.no, body: body(level, L.no) }];
+        let els = null, elseLine = null;
+        while (i < lines.length && lines[i].ind === level) {
+          const t2 = lines[i].text; let m2;
+          if ((m2 = t2.match(/^そうでなくもし (.+) ならば[:：]$/))) { const no = lines[i].no; i++; br.push({ cond: parseExpr(m2[1], no), condText: m2[1], line: no, body: body(level, no) }); }
+          else if (/^そうでなければ[:：]$/.test(t2)) { elseLine = lines[i].no; i++; els = body(level, elseLine); break; }
+          else break;
+        }
+        return { k: 'if', line: L.no, br, els, elseLine };
+      }
+      if ((m = t.match(/^(\S+) を (.+?) から (.+?) まで (.+?) ずつ(増やし|減らし)ながら繰り返す[:：]$/))) {
+        i++;
+        return { k: 'for', line: L.no, v: m[1], from: parseExpr(m[2], L.no), to: parseExpr(m[3], L.no), step: parseExpr(m[4], L.no), toText: m[3], inc: m[5] === '増やし', body: body(level, L.no) };
+      }
+      if ((m = t.match(/^(.+) の間繰り返す[:：]$/))) {
+        i++;
+        return { k: 'while', line: L.no, cond: parseExpr(m[1], L.no), condText: m[1], body: body(level, L.no) };
+      }
+      if (/^(そうでなくもし|そうでなければ)/.test(t)) throw new DError('「もし」がないのに「そうでなければ」があります', L.no);
+      i++;
+      const toks = tokenize(t, L.no);
+      let depth = 0, eq = -1;
+      toks.forEach((k, j) => {
+        if (k.t !== 'op') return;
+        if (k.v === '(' || k.v === '[') depth++;
+        else if (k.v === ')' || k.v === ']') depth--;
+        else if (k.v === '=' && depth === 0 && eq < 0) eq = j;
+      });
+      if (eq >= 0) {
+        const lp = Parser(toks.slice(0, eq), L.no); const lhs = lp.expr();
+        if (!lp.done() || (lhs.t !== 'var' && lhs.t !== 'idx')) throw new DError('代入の左側がおかしいです', L.no);
+        const rp = Parser(toks.slice(eq + 1), L.no); const rhs = rp.expr();
+        if (!rp.done()) throw new DError('式の後ろに余分なものがあります', L.no);
+        return { k: 'assign', line: L.no, lhs, rhs, lhsText: t.split('=')[0].trim() };
+      }
+      const ep = Parser(toks, L.no); const e = ep.expr();
+      if (!ep.done()) throw new DError('この行は読めません', L.no);
+      return { k: 'expr', line: L.no, e };
+    }
+    const prog = block(0);
+    return { prog, lines };
+  }
+
+  // ---------- 値の表示 ----------
+  function fmt(v) {
+    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(+v.toPrecision(10));
+    if (typeof v === 'string') return v;
+    if (typeof v === 'boolean') return v ? '真' : '偽';
+    if (Array.isArray(v)) return '[' + v.map(x => typeof x === 'string' ? '"' + x + '"' : fmt(x)).join(', ') + ']';
+    return String(v);
+  }
+  const clone = v => Array.isArray(v) ? v.map(clone) : v;
+
+  // ---------- 実行 ----------
+  function makeRunner(funcs) {
+    const env = { vars: {}, order: [], out: [] };
+    const builtins = Object.assign({
+      '要素数': a => { if (Array.isArray(a) || typeof a === 'string') return a.length; throw new Error('要素数() には配列を渡します'); },
+      '整数': x => Math.trunc(x),
+      '乱数': () => Math.random(),
+    }, funcs || {});
+    let curLine = 0;
+    const err = msg => new DError(msg, curLine);
+
+    function ev(n) {
+      switch (n.t) {
+        case 'lit': return n.v;
+        case 'var':
+          if (n.name === 'true' || n.name === '真') return true;
+          if (n.name === 'false' || n.name === '偽') return false;
+          if (!(n.name in env.vars)) throw err(`変数「${n.name}」にまだ値が入っていません`);
+          return env.vars[n.name];
+        case 'arr': return n.items.map(ev);
+        case 'idx': {
+          let b = ev(n.a);
+          for (const ie of n.idx) {
+            const k = ev(ie);
+            if (!Array.isArray(b) && typeof b !== 'string') throw err('配列ではないものに添字をつけています');
+            if (!Number.isInteger(k) || k < 0 || k >= b.length) throw err(`添字 ${fmt(k)} は範囲外です（0〜${b.length - 1}）`);
+            b = b[k];
+          }
+          return b;
+        }
+        case 'call': {
+          const f = builtins[n.name];
+          if (n.name === '表示する') return undefined;
+          if (!f) throw err(`関数「${n.name}」は定義されていません`);
+          return f(...n.args.map(ev));
+        }
+        case 'un': { const a = ev(n.a); return n.op === 'not' ? !a : -a; }
+        case 'bin': {
+          if (n.op === 'and') return ev(n.a) && ev(n.b);
+          if (n.op === 'or') return ev(n.a) || ev(n.b);
+          const a = ev(n.a), b = ev(n.b);
+          switch (n.op) {
+            case '+': if (Array.isArray(a) || Array.isArray(b)) throw err('配列どうしや配列と数は足せません'); return (typeof a === 'string' || typeof b === 'string') ? fmt(a) + fmt(b) : a + b;
+            case '-': return a - b;
+            case '*': return a * b;
+            case '/': if (b === 0) throw err('0で割ろうとしました'); return a / b;
+            case '÷': if (b === 0) throw err('0で割ろうとしました'); return Math.floor(a / b);
+            case '%': if (b === 0) throw err('0で割ろうとしました'); return a - Math.floor(a / b) * b;
+            case '**': return a ** b;
+            case '==': return a === b;
+            case '!=': return a !== b;
+            case '>': return a > b; case '<': return a < b; case '>=': return a >= b; case '<=': return a <= b;
+          }
+        }
+      }
+      throw err('計算できない式です');
+    }
+    function setVar(name, v) { if (!(name in env.vars)) env.order.push(name); env.vars[name] = v; }
+    function assign(lhs, v) {
+      if (lhs.t === 'var') { setVar(lhs.name, clone(v)); return lhs.name; }
+      let b = ev(lhs.a);
+      const ks = lhs.idx.map(ev);
+      for (let j = 0; j < ks.length; j++) {
+        const k = ks[j];
+        if (!Array.isArray(b)) throw err('配列ではないものに添字をつけています');
+        if (!Number.isInteger(k) || k < 0 || k >= b.length) throw err(`添字 ${fmt(k)} は範囲外です（0〜${b.length - 1}）`);
+        if (j === ks.length - 1) b[k] = clone(v); else b = b[k];
+      }
+      return lhs.a.name;
+    }
+    const tf = c => c ? '成り立つ（真）' : '成り立たない（偽）';
+
+    function* runBlock(stmts) { for (const s of stmts) yield* runStmt(s); }
+    function* runStmt(s) {
+      curLine = s.line;
+      if (s.k === 'assign') {
+        const v = ev(s.rhs); const name = assign(s.lhs, v);
+        yield { line: s.line, note: `${s.lhsText} に ${typeof v === 'string' ? '"' + v + '"' : fmt(v)} を代入`, ch: name };
+      } else if (s.k === 'expr') {
+        if (s.e.t === 'call' && s.e.name === '表示する') {
+          const text = s.e.args.map(a => fmt(ev(a))).join('');
+          env.out.push(text);
+          yield { line: s.line, note: `「${text}」を表示`, show: true };
+        } else { ev(s.e); yield { line: s.line, note: '関数を実行' }; }
+      } else if (s.k === 'if') {
+        for (const b of s.br) {
+          curLine = b.line;
+          const c = ev(b.cond);
+          yield { line: b.line, note: `条件 ${b.condText} は ${tf(c)}`, cond: !!c };
+          if (c) { yield* runBlock(b.body); return; }
+        }
+        if (s.els) { yield { line: s.elseLine, note: 'どの条件も成り立たないので「そうでなければ」へ' }; yield* runBlock(s.els); }
+      } else if (s.k === 'while') {
+        for (;;) {
+          curLine = s.line;
+          const c = ev(s.cond);
+          yield { line: s.line, note: `条件 ${s.condText} は ${tf(c)}` + (c ? ' → 中を実行' : ' → 繰り返し終了'), cond: !!c };
+          if (!c) break;
+          yield* runBlock(s.body);
+        }
+      } else if (s.k === 'for') {
+        curLine = s.line;
+        const from = ev(s.from), to = ev(s.to), step = ev(s.step);
+        setVar(s.v, from);
+        for (;;) {
+          curLine = s.line;
+          const v = env.vars[s.v];
+          const go = s.inc ? v <= to : v >= to;
+          yield { line: s.line, note: go ? `${s.v} = ${fmt(v)}（${s.toText} = ${fmt(to)} まで）→ 中を実行` : `${s.v} = ${fmt(v)} は ${fmt(to)} を${s.inc ? '超えた' : '下回った'} → 繰り返し終了`, ch: s.v, cond: go };
+          if (!go) break;
+          yield* runBlock(s.body);
+          setVar(s.v, env.vars[s.v] + (s.inc ? step : -step));
+        }
+      }
+    }
+    return { env, runBlock, ev, setVar };
+  }
+
+  function snapshot(env) {
+    const o = {}; env.order.forEach(k => { o[k] = clone(env.vars[k]); });
+    return { order: env.order.slice(), vars: o };
+  }
+
+  function trace(src, funcs, opt) {
+    opt = Object.assign({ maxRecord: 1500, maxSteps: 400000 }, opt || {});
+    const { prog } = parseProgram(src);
+    const R = makeRunner(funcs);
+    const events = []; let steps = 0, skipped = 0, status = 'done', error = null;
+    try {
+      for (const e of R.runBlock(prog)) {
+        steps++;
+        if (events.length < opt.maxRecord) events.push(Object.assign(e, { snap: snapshot(R.env), outLen: R.env.out.length }));
+        else skipped++;
+        if (steps >= opt.maxSteps) { status = 'limit'; break; }
+      }
+    } catch (e) { status = 'error'; error = e; }
+    if (skipped > 0 || status !== 'done') {
+      const note = status === 'limit' ? `${steps.toLocaleString()} ステップを超えても終わりません（無限ループの可能性）`
+        : status === 'error' ? 'エラー：' + error.message
+        : `…途中の ${skipped.toLocaleString()} ステップは省略…　実行終了`;
+      events.push({ line: status === 'error' ? error.line : null, note, snap: snapshot(R.env), outLen: R.env.out.length, end: true, error: status === 'error' });
+    } else {
+      events.push({ line: null, note: '実行終了', snap: snapshot(R.env), outLen: R.env.out.length, end: true });
+    }
+    return { events, out: R.env.out, status, error, steps };
+  }
+
+  G.DNCL = { parseProgram, parseExpr, makeRunner, snapshot, trace, fmt, tokenize, DError };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// よみとき道場3 文章とプログラムを結びつける
+// 文章中の ⟦id|語句⟧ が読みとりポイント。tags: goal/data/loop/if/upd/out
+const TAGS = {
+  goal: { name: '目的', icon: '🎯', desc: '最終的に求めたいもの・やりたいこと' },
+  data: { name: 'データ', icon: '📦', desc: '最初から与えられる値・配列（何が入っているか）' },
+  loop: { name: '繰り返し', icon: '🔁', desc: '「すべて」「順に」「〜まで」「〜回」' },
+  if: { name: '条件分岐', icon: '🔀', desc: '「〜なら」「〜の場合」「それ以外は」' },
+  upd: { name: '変数の更新', icon: '✏️', desc: '数える・足す・覚える・入れかえる・決める' },
+  out: { name: '表示', icon: '🖥️', desc: '結果を表示する' },
+};
+const SETS = [
+// ------------------------------------------------------------
+{ id: 's1', title: '返却が遅れている本は何冊？', lv: 1, kind: 'kyote',
+  text: '図書委員のAさんは、返却が遅れている本の数を調べたい。⟦a|貸出中の本ごとに、今日から返却予定日までの残り日数が配列 Nokori に入っている⟧。貸出期間は2週間なので、借りた日の残り日数は 14 で、1日たつごとに 1 ずつ減っていく。残り日数が負の数になっている本は、返却が遅れている。そこで、⟦b|すべての本について順に調べ⟧、⟦c|残り日数が 0 より小さければ⟧、⟦d|遅れている本の数を1増やす⟧。⟦e|最後に、遅れている本の数を表示する⟧。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [1], think: '「本ごとに〜が入っている」…本の数だけ値があるから、配列だな。添字で1冊ずつ取り出せそう。入っているのは「借りた日の 14」ではなく「今日の時点での残り日数」だから、本ごとにばらばらの値になるはず。' },
+    b: { tags: ['loop'], lines: [3], think: '「すべての本について順に」…全部を1つずつ見るなら繰り返しだ。添字を 0 から最後まで動かすんだろうな。' },
+    c: { tags: ['if'], lines: [4], think: '「〜より小さければ」…「なら」の形だから条件分岐。本ごとに調べるから、繰り返しの中に入るはず。' },
+    d: { tags: ['upd'], lines: [5], think: '「数を1増やす」…数えるための変数（カウンタ）がいるな。最初は 0 にしておく必要がある。' },
+    e: { tags: ['out'], lines: [6], think: '「最後に」…全部調べ終わってから表示するから、繰り返しの外（後ろ）に書くはず。' },
+  },
+  shape: { options: [
+    ['準備：Nokori（残り日数の配列）を用意、遅れている本の数 ＝ 0', '繰り返し：すべての本について', '  もし：残り日数が 0 より小さい', '    数を1増やす', '表示：遅れている本の数'],
+    ['準備：Nokori（残り日数の配列）を用意、遅れている本の数 ＝ 0', 'もし：残り日数が 0 より小さい', '  繰り返し：すべての本について', '    数を1増やす', '表示：遅れている本の数'],
+    ['準備：Nokori（残り日数の配列）を用意、遅れている本の数 ＝ 0', '繰り返し：すべての本について', '  もし：残り日数が 0 より小さい', '    数を1増やす', '  表示：遅れている本の数'],
+  ], answer: 0,
+    explain: '「すべての本について」調べ、その1冊ごとに「もし」で判定するので、繰り返しの中にもしが入ります。表示は「最後に」なので繰り返しの外。表示が繰り返しの中にあると、1冊調べるたびに途中の数が表示されてしまいます。' },
+  blanks: { 'ア': { options: ['Nokori[i] < 0', 'Nokori[i] <= 0', 'i < 0', 'Nokori[i] > 0'], answer: 0 } },
+  src: `Nokori = [3, -2, 0, 5, -7, -1, 4, 6]
+okure = 0
+i を 0 から 要素数(Nokori) - 1 まで 1 ずつ増やしながら繰り返す:
+  もし {{ア}} ならば:
+    okure = okure + 1
+表示する(okure, "冊が遅れています")`,
+  blankExplain: '文章の「残り日数が 0 より小さければ」をそのまま式にすると Nokori[i] < 0。「より小さい」は < で、0 はふくみません（残り0日はまだ遅れていない）。i は「何冊目か」なので、残り日数ではありません。',
+  blankHint: '文章の③の部分を、そのまま式に書きかえよう。',
+},
+// ------------------------------------------------------------
+{ id: 's2', title: '走り幅跳びのトップは誰？', lv: 1, kind: 'kyote',
+  text: '陸上部では、⟦a|部員5人の名前と走り幅跳びの記録が、それぞれ配列 Namae と Kiroku に同じ順番で入っている⟧。⟦b|最も記録がよい部員の名前と記録を表示したい⟧。そこで、⟦c|まず先頭の部員を仮のトップとして覚えておき⟧、⟦d|2人目から最後の部員まで順に⟧、⟦e|仮のトップの記録より大きければ⟧、⟦f|仮のトップをその部員に入れかえる⟧。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [1, 2], think: '「同じ順番で入っている」…Namae[i] と Kiroku[i] が同じ人を表すんだな。だから「人」を添字（番号）で覚えておけば、名前も記録も取り出せる。' },
+    b: { tags: ['goal'], ok: ['out', 'if', 'upd', 'loop'], okNote: '「表示したい」には表示、「最も」にはくらべる（条件分岐）・覚えて入れかえる（変数の更新）・全員を見る（繰り返し）の要素もふくまれるので、それらに✓をつけても正解。', lines: [7], think: '「最も〜」が出てきたら最大値（最小値）を求める問題だ。「仮のトップを覚えて、くらべて、入れかえる」型になるはず。' },
+    c: { tags: ['upd'], lines: [3], think: '「仮のトップとして覚えて」…覚えるための変数がいる。先頭（添字 0）を最初の値にするんだな。' },
+    d: { tags: ['loop'], lines: [4], think: '「2人目から最後まで順に」…繰り返し。2人目は添字 1、最後（5人目）は添字 4。1 から始まるのがポイント。' },
+    e: { tags: ['if'], lines: [5], think: '「〜より大きければ」…条件分岐。くらべるのは「今見ている人の記録」と「仮のトップの記録」だ。' },
+    f: { tags: ['upd'], lines: [6], think: '「入れかえる」…仮のトップを表す変数の値を変える。条件が成り立ったときだけだから、もしの中だな。' },
+  },
+  shape: { options: [
+    ['準備：Namae・Kiroku（配列）を用意、仮のトップ ＝ 先頭の部員', '繰り返し：2人目から最後まで', '  もし：仮のトップより記録が大きい', '    仮のトップを入れかえる', '表示：トップの名前と記録'],
+    ['準備：Namae・Kiroku（配列）を用意', '繰り返し：2人目から最後まで', '  仮のトップ＝先頭の部員', '  もし：仮のトップより記録が大きい', '    仮のトップを入れかえる', '表示：トップの名前と記録'],
+    ['準備：Namae・Kiroku（配列）を用意、仮のトップ ＝ 先頭の部員', '繰り返し：2人目から最後まで', '  もし：仮のトップより記録が大きい', '    仮のトップを入れかえる', '    表示：トップの名前と記録'],
+  ], answer: 0,
+    explain: '「まず」仮のトップを決めるので、それは繰り返しの前。繰り返しの中で毎回「仮のトップ＝先頭」にすると、せっかく入れかえた結果が毎回元にもどってしまいます。表示は全員とくらべ終わってからです。' },
+  blanks: { 'ア': { options: ['Kiroku[i] > Kiroku[top]', 'Kiroku[i] > top', 'i > top', 'Kiroku[i] < Kiroku[top]'], answer: 0 } },
+  src: `Namae = ["佐藤", "鈴木", "高橋", "田中", "伊藤"]
+Kiroku = [5.12, 5.48, 4.97, 5.61, 5.30]
+top = 0
+i を 1 から 4 まで 1 ずつ増やしながら繰り返す:
+  もし {{ア}} ならば:
+    top = i
+表示する(Namae[top], "さん ", Kiroku[top], "m")`,
+  blankExplain: '仮のトップは「何番の部員か（添字）」を top に覚えています。だから仮のトップの記録は Kiroku[top]。Kiroku[i] > top だと、記録（5.48 など）と番号（0 など）をくらべてしまいます。文章の「仮のトップの記録より」を正確に式にするのがポイントです。',
+  blankHint: 'top には「記録」ではなく「何番の部員か」が入っています。',
+},
+// ------------------------------------------------------------
+{ id: 's3', title: '数当てゲームのリプレイ', lv: 2, kind: 'game',
+  text: 'コンピュータが決めた数 seikai を当てる数当てゲームがある。あるプレイヤーが遊んだときの記録を使って、ゲームのやりとりを画面に再現（リプレイ）したい。⟦a|プレイヤーの予想は、予想した順に配列 Yosou に記録されている⟧（記録は、正解したところで終わっている）。⟦b|正解するまで⟧、記録から予想を1つずつ取り出し、⟦c|予想が正解より小さければ「もっと大きい」⟧、⟦d|大きければ「もっと小さい」と表示する⟧。また、⟦e|予想した回数を数えておき⟧、⟦f|当たったら何回目で当たったかを表示する⟧。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [2], think: '「予想した順に記録されている」…配列だ。1回目の予想は Yosou[0]、2回目は Yosou[1]…と取り出すんだな。記録は正解で終わっているから、最後まで読めば必ず当たる。' },
+    b: { tags: ['loop'], lines: [5], think: '「正解するまで」…何回で終わるか分からない繰り返しだ。「〜の間繰り返す」の形で、条件は「正解していない間」になりそう。' },
+    c: { tags: ['if', 'out'], lines: [8, 9], think: '「小さければ〜と（表示）」…条件分岐と表示の2つ。繰り返しの中で毎回判定するんだな。' },
+    d: { tags: ['if', 'out'], lines: [10, 11], think: '「大きければ」…さっきの「小さければ」とセットだから「そうでなくもし」で書けそう。等しいときは何も表示しないから「そうでなければ」はいらないな。' },
+    e: { tags: ['upd'], lines: [3, 7], think: '「回数を数えておき」…カウンタだ。予想を1つ取り出すたびに1増やす。それに、配列から次の予想を取り出す添字にも使えそう。' },
+    f: { tags: ['out'], ok: ['if'], okNote: '「当たったら」は条件にも読めるので、条件分岐に✓をつけても正解（実際は繰り返しが終わる条件として使われる）。', lines: [12], think: '「当たったら〜表示」…当たったら繰り返しが終わるから、繰り返しの後ろに書けばいい。' },
+  },
+  shape: { options: [
+    ['準備：正解の数・Yosou（予想の配列）を用意、予想した回数 ＝ 0', '繰り返し：正解していない間', '  予想を1つ取り出し、回数を1増やす', '  もし：予想が小さい', '    「もっと大きい」と表示', '  そうでなくもし：予想が大きい', '    「もっと小さい」と表示', '表示：何回目で当たったか'],
+    ['準備：正解の数・Yosou（予想の配列）を用意、予想した回数 ＝ 0', '繰り返し：5回', '  予想を1つ取り出し、回数を1増やす', '  もし：予想が小さい', '    「もっと大きい」と表示', '  そうでなくもし：予想が大きい', '    「もっと小さい」と表示', '表示：何回目で当たったか'],
+    ['準備：正解の数・Yosou（予想の配列）を用意、予想した回数 ＝ 0', '繰り返し：正解していない間', '  予想を1つ取り出し、回数を1増やす', 'もし：予想が小さい', '  「もっと大きい」と表示', 'そうでなくもし：予想が大きい', '  「もっと小さい」と表示', '表示：何回目で当たったか'],
+  ], answer: 0,
+    explain: '「正解するまで」は、何回で当たるかが記録によってちがうので、「〜の間繰り返す」で書きます。この記録はたまたま5回で当たっていますが、「5回」と決めて書くと、別のプレイヤーの記録では合わなくなります。予想ごとにヒントを出すので、もしは繰り返しの中です。' },
+  blanks: { 'ア': { options: ['yosou != seikai', 'yosou == seikai', 'yosou < seikai', 'kai < 3'], answer: 0 } },
+  src: `seikai = 37
+Yosou = [50, 25, 40, 30, 37]
+kai = 0
+yosou = 0
+{{ア}} の間繰り返す:
+  yosou = Yosou[kai]
+  kai = kai + 1
+  もし yosou < seikai ならば:
+    表示する(yosou, "：もっと大きい")
+  そうでなくもし yosou > seikai ならば:
+    表示する(yosou, "：もっと小さい")
+表示する(kai, "回目で正解！")`,
+  blankExplain: '「正解するまで」繰り返す＝「正解していない間」繰り返す。文章の「〜まで」は「〜の間」の条件に直すと反対（否定）になるのがポイントです。yosou == seikai にすると、最初（yosou = 0）から偽なので一度も繰り返しません。(04) で yosou = 0 にしているのは、最初の判定で必ず「正解していない」にするためです。',
+  blankHint: '「正解するまで」を「〜の間」で言いかえると？',
+},
+// ------------------------------------------------------------
+{ id: 's4', title: 'お会計のクーポン', lv: 2, kind: 'kyote',
+  text: 'ある店では、⟦a|買った商品の値段が配列 Nedan に、会員かどうかが変数 kaiin（1 なら会員）に入っている⟧。⟦b|支払う金額を求めて表示したい⟧。まず、⟦c|すべての商品の値段を合計する⟧。⟦d|合計が3000円以上なら⟧、⟦e|合計を1割引きにする⟧。⟦f|また、合計金額にかかわらず、会員であれば⟧、そこからさらに200円引く。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [1, 2], think: '配列 Nedan と変数 kaiin が与えられる。kaiin は 1 か 0 で「会員かどうか」を表すフラグだな。' },
+    b: { tags: ['goal'], ok: ['out', 'upd'], okNote: '「求めて表示したい」には表示や、金額を求める（変数の更新）の要素もふくまれるので、それらに✓をつけても正解。', lines: [10], think: '求めたいのは「支払う金額」。合計→割引→会員割引、と順番に金額を変えていくんだろう。' },
+    c: { tags: ['loop', 'upd'], lines: [4, 5], think: '「すべての〜を合計する」…繰り返しで1つずつ足していく。合計用の変数を 0 にしてから足す、いつもの形だ。' },
+    d: { tags: ['if'], lines: [6], think: '「以上なら」…条件分岐。合計が出てから判定するので、繰り返しの後ろ。「以上」だから >= だな。' },
+    e: { tags: ['upd'], lines: [7], think: '「1割引き」…0.9倍にする。合計の変数を書きかえればよさそう。' },
+    f: { tags: ['if'], lines: [8], think: '「合計金額にかかわらず」…前の「もし」とは関係なく判定する、ということ。だから前のもしの中には入れず、別のもしにする！' },
+  },
+  shape: { options: [
+    ['準備：Nedan（値段の配列）・kaiin を用意、合計 ＝ 0', '繰り返し：すべての商品', '  合計に値段を足す', 'もし：合計が3000円以上', '  1割引き', 'もし：会員', '  200円引く', '表示：支払う金額'],
+    ['準備：Nedan（値段の配列）・kaiin を用意、合計 ＝ 0', '繰り返し：すべての商品', '  合計に値段を足す', 'もし：合計が3000円以上', '  1割引き', '  もし：会員', '    200円引く', '表示：支払う金額'],
+    ['準備：Nedan（値段の配列）・kaiin を用意、合計 ＝ 0', '繰り返し：すべての商品', '  合計に値段を足す', '  もし：合計が3000円以上', '    1割引き', 'もし：会員', '  200円引く', '表示：支払う金額'],
+  ], answer: 0,
+    explain: '「合計金額にかかわらず」とあるので、会員の判定は3000円以上の判定の中に入れません（入れると3000円未満の会員が割引されません）。また、割引の判定は合計が出そろってから行うので、繰り返しの外です。繰り返しの中で判定すると、途中の合計で何度も1割引きされてしまいます。' },
+  blanks: { 'ア': { options: ['goukei * 0.9', 'goukei * 0.1', 'goukei - 0.1', 'goukei / 0.9'], answer: 0 } },
+  src: `Nedan = [1200, 850, 980, 400]
+kaiin = 1
+goukei = 0
+i を 0 から 要素数(Nedan) - 1 まで 1 ずつ増やしながら繰り返す:
+  goukei = goukei + Nedan[i]
+もし goukei >= 3000 ならば:
+  goukei = {{ア}}
+もし kaiin == 1 ならば:
+  goukei = goukei - 200
+表示する("お支払いは", goukei, "円")`,
+  blankExplain: '1割引き＝もとの金額の 9割 なので goukei * 0.9。goukei * 0.1 は「割引される金額」のほうです。この例では合計 3430 円 → 3087 円 → 会員割引で 2887 円になります。',
+  blankHint: '1割引きにすると、もとの何割になる？',
+},
+// ------------------------------------------------------------
+{ id: 's5', title: 'モンスターとのバトル', lv: 2, kind: 'game',
+  text: 'RPG のバトルを作る。⟦a|勇者の HP は 30、モンスターの HP は 25 から始まり、勇者の毎ターンの攻撃力は配列 Kougeki に入っている⟧。モンスターの攻撃力はいつも 6 である。⟦b|どちらかの HP が 0 以下になるまで⟧、⟦c|1ターンごとに勇者が攻撃し、続けてモンスターが攻撃する⟧。ただし、⟦d|勇者の攻撃でモンスターの HP が 0 以下になったら、モンスターは攻撃できない⟧。⟦e|戦いが終わったら、勝ったか負けたかを表示する⟧。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], ok: ['upd'], okNote: '「30 から始まり」は変数に最初の値を入れる（変数の更新）とも読めるので、それに✓をつけても正解。', lines: [1, 2, 3], think: 'HP は戦いの中で減っていくから変数。攻撃力はターンごとにちがうから配列で、何ターン目かを添字にして取り出すんだな。' },
+    b: { tags: ['loop'], lines: [5], think: '「どちらかが 0 以下になるまで」…何ターンで終わるか分からないから「〜の間繰り返す」。条件は「〜まで」の反対、つまり「両方とも 0 より大きい間」だ！ ここは and か or かでまちがえやすい。' },
+    c: { tags: ['upd'], ok: ['loop'], okNote: '「1ターンごとに」は繰り返しの要素でもあるので、繰り返しに✓をつけても正解。', lines: [6, 9], think: '「1ターンごとに〜し、続けて〜」…繰り返しの中に、勇者の攻撃→モンスターの攻撃の順に書く。HP を減らす（更新する）処理だな。' },
+    d: { tags: ['if'], lines: [8], think: '「ただし〜なら攻撃できない」…モンスターの攻撃に条件がつく。「生きていれば攻撃する」と言いかえると、もしの条件が書きやすい。' },
+    e: { tags: ['if', 'out'], lines: [10, 11, 12, 13], think: '「勝ったか負けたかを表示」…終わったあとに条件分岐して表示。モンスターの HP が 0 以下なら勝ち、そうでなければ負けだな。' },
+  },
+  shape: { options: [
+    ['準備：HP（勇者 30・モンスター 25）・Kougeki（攻撃力の配列）を用意、ターン数 ＝ 0', '繰り返し：両方の HP が残っている間', '  勇者の攻撃', '  もし：モンスターが生きている', '    モンスターの攻撃', 'もし：モンスターを倒した', '  「勝利」と表示', 'そうでなければ', '  「負け」と表示'],
+    ['準備：HP（勇者 30・モンスター 25）・Kougeki（攻撃力の配列）を用意、ターン数 ＝ 0', '繰り返し：両方の HP が残っている間', '  勇者の攻撃', '  モンスターの攻撃', '  もし：モンスターを倒した', '    「勝利」と表示', '  そうでなければ', '    「負け」と表示'],
+    ['準備：HP（勇者 30・モンスター 25）・Kougeki（攻撃力の配列）を用意、ターン数 ＝ 0', '繰り返し：5ターン', '  勇者の攻撃', '  もし：モンスターが生きている', '    モンスターの攻撃', 'もし：モンスターを倒した', '  「勝利」と表示', 'そうでなければ', '  「負け」と表示'],
+  ], answer: 0,
+    explain: '「ただし〜攻撃できない」はモンスターの攻撃だけにかかる条件なので、繰り返しの中で、モンスターの攻撃の前に「もし」を置きます。勝ち負けの表示は「戦いが終わったら」なので繰り返しの外。中に書くと毎ターン「負け」と表示されてしまいます。' },
+  blanks: {
+    'ア': { options: ['yuusha > 0 and monster > 0', 'yuusha > 0 or monster > 0', 'yuusha <= 0 or monster <= 0', 'yuusha <= 0 and monster <= 0'], answer: 0 },
+    'イ': { options: ['monster > 0', 'yuusha > 0', 'monster <= 0', 't < 5'], answer: 0 },
+  },
+  src: `yuusha = 30
+monster = 25
+Kougeki = [8, 5, 9, 7, 6]
+t = 0
+{{ア}} の間繰り返す:
+  monster = monster - Kougeki[t]
+  t = t + 1
+  もし {{イ}} ならば:
+    yuusha = yuusha - 6
+もし monster <= 0 ならば:
+  表示する(t, "ターンで勝利！ 残りHP ", yuusha)
+そうでなければ:
+  表示する("負けてしまった…")`,
+  blankExplain: 'ア：「どちらかが 0 以下になるまで」＝「どちらかが 0 以下になったら終わり」＝「両方とも 0 より大きい間は続ける」。〜まで → 〜の間 に直すと、条件が反対になり、「どちらか（or）」は「両方（and）」に変わります。イ：「0 以下になったら攻撃できない」＝「0 より大きければ攻撃する」。この例では4ターン目にモンスターの HP が -4 になり、モンスターは反撃できないので、勇者の HP は 30 − 6×3 = 12 が残ります。',
+  blankHint: 'ア：「どちらかが0以下になるまで」続ける＝「〜の間」続ける、に言いかえると？',
+},
+// ------------------------------------------------------------
+{ id: 's6', title: '映画館の空席さがし', lv: 3, kind: 'kyote',
+  text: '映画館の座席を二次元配列 Seki で表す。⟦a|Seki[r, c] は r 行目の c 番の席で、1 は予約済み、0 は空席を表す（3行×5席）⟧。⟦b|前の行から順に、各行では左の席から順に調べ⟧、⟦c|最初に見つかった空席の場所を表示したい⟧。⟦d|空席が見つかったら、見つかったことを記録しておき⟧、それより後ろの空席では場所を書きかえないようにする。⟦e|1つも空席がなければ「満席」と表示する⟧。なお、二次元配列の添字は、行も席の番号も 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [1], think: '行と席番号の2つで場所が決まる → 二次元配列。[行, 番] の順で書くんだな。' },
+    b: { tags: ['loop'], lines: [3, 4], think: '「前の行から順に、各行では左から順に」…行の繰り返しの中に、席の繰り返しが入る二重ループだ。外側が行、内側が席。' },
+    c: { tags: ['goal'], ok: ['out', 'if', 'loop'], okNote: '「場所を表示したい」には表示、「最初に見つかった」には調べる（繰り返し）・空席かどうか（条件分岐）の要素もふくまれるので、それらに✓をつけても正解。', lines: [10], think: '「最初に見つかった」…全部調べるとき、最後に見つかったものに上書きされないように工夫がいるな。' },
+    d: { tags: ['if', 'upd'], lines: [2, 5, 6], think: '「見つかったことを記録」…見つかったかどうかを表す変数（フラグ）を 0 で用意して、見つけたら 1 にする。「まだ見つかっていない かつ 空席」なら記録する、という条件になりそう。' },
+    e: { tags: ['if', 'out'], lines: [9, 11, 12], think: '「1つもなければ」…全部調べたあとにフラグを見て判定。フラグが 0 のままなら満席だ。' },
+  },
+  shape: { options: [
+    ['準備：Seki（座席の二次元配列）を用意、見つかったか ＝ 0（まだ）', '繰り返し：各行について', '  繰り返し：各席について', '    もし：まだ見つかっていない かつ 空席', '      フラグを 1 に、場所を記録', 'もし：フラグが 1', '  場所を表示', 'そうでなければ', '  「満席」と表示'],
+    ['準備：Seki（座席の二次元配列）を用意、見つかったか ＝ 0（まだ）', '繰り返し：各行について', '  繰り返し：各席について', '    もし：空席', '      場所を表示', '    そうでなければ', '      「満席」と表示'],
+    ['準備：Seki（座席の二次元配列）を用意、見つかったか ＝ 0（まだ）', '繰り返し：各行について', '  もし：まだ見つかっていない かつ 空席', '    フラグを 1 に、場所を記録', 'もし：フラグが 1', '  場所を表示', 'そうでなければ', '  「満席」と表示'],
+  ], answer: 0,
+    explain: '「行ごと」「席ごと」の2段階で調べるので二重ループ。「満席」かどうかは全部調べ終わらないと分からないので、繰り返しの外でフラグを見て判定します。2つ目は、席を1つ見るたびに「満席」と表示してしまいます。' },
+  blanks: { 'ア': { options: ['mitsuketa == 0 and Seki[r, c] == 0', 'Seki[r, c] == 0', 'mitsuketa == 0 or Seki[r, c] == 0', 'mitsuketa == 1 and Seki[r, c] == 0'], answer: 0 } },
+  src: `Seki = [[1, 1, 1, 1, 1], [1, 1, 0, 1, 0], [0, 0, 1, 1, 1]]
+mitsuketa = 0
+r を 0 から 2 まで 1 ずつ増やしながら繰り返す:
+  c を 0 から 4 まで 1 ずつ増やしながら繰り返す:
+    もし {{ア}} ならば:
+      mitsuketa = 1
+      gyo = r
+      ban = c
+もし mitsuketa == 1 ならば:
+  表示する(gyo, "行目の", ban, "番が空いています")
+そうでなければ:
+  表示する("満席")`,
+  blankExplain: '「まだ見つかっていない（mitsuketa == 0）」かつ「空席（Seki[r, c] == 0）」のときだけ記録します。Seki[r, c] == 0 だけだと、後ろの空席で上書きされ「最後に見つかった空席」（2行目の1番）になってしまいます。正しくは「1行目の2番」。文章の「それより後ろでは書きかえない」がこの条件にあたります。',
+  blankHint: '文章④の「後ろの空席では書きかえない」を条件にするには？',
+},
+// ------------------------------------------------------------
+{ id: 's7', title: 'スロットマシン', lv: 2, kind: 'game',
+  text: 'スロットマシンを作る。⟦a|3つのリールには、それぞれ 0〜9 のどれかの数字がランダムに出る⟧。⟦b|3つとも同じ数字なら「大当たり」⟧、⟦c|そうでなくても2つが同じなら「当たり」⟧、⟦d|それ以外は「はずれ」と表示する⟧。⟦e|これを5回くり返し⟧、⟦f|大当たりと当たりの回数をそれぞれ数えて⟧、最後に表示する。（乱数() は 0 以上 1 未満の小数を、整数(x) は x の小数点以下を切り捨てた値を返す）',
+  phrases: {
+    a: { tags: ['upd'], ok: ['data'], okNote: '3つのリールの数字は、そのあと調べる「データ」でもあるので、データに✓をつけても正解。', lines: [4, 5, 6], think: '「ランダムに出る」…乱数で値を決めて変数に入れる。0〜9 だから 整数(乱数() * 10) だな。3つあるから3回書く（または配列）。' },
+    b: { tags: ['if', 'out'], lines: [7, 8], think: '「3つとも同じなら」…a と b、b と c が等しい、を and でつなぐ条件分岐。' },
+    c: { tags: ['if', 'out'], lines: [10, 11], think: '「そうでなくても〜なら」…「そうでなくもし」だ！ 大当たりでないときだけ調べる。2つが同じ＝どの2つの組でもいいから or になりそう。' },
+    d: { tags: ['if', 'out'], lines: [13, 14], think: '「それ以外は」…「そうでなければ」。もし・そうでなくもし・そうでなければ の3つで、どれか1つだけが実行される。' },
+    e: { tags: ['loop'], lines: [3], think: '「5回くり返し」…回数が決まっているので、増やしながら繰り返す、で書けるな。' },
+    f: { tags: ['upd'], lines: [1, 2, 9, 12], think: '「それぞれ数えて」…カウンタが2つ要る。繰り返しの前に 0 にして、当たったところで1増やす。' },
+  },
+  shape: { options: [
+    ['準備：大当たりの回数 ＝ 0、当たりの回数 ＝ 0', '繰り返し：5回', '  3つのリールの数字を乱数で決める', '  もし：3つとも同じ', '    「大当たり」、回数を1増やす', '  そうでなくもし：2つが同じ', '    「当たり」、回数を1増やす', '  そうでなければ', '    「はずれ」', '表示：大当たり・当たりの回数'],
+    ['準備：大当たりの回数 ＝ 0、当たりの回数 ＝ 0', '3つのリールの数字を乱数で決める', '繰り返し：5回', '  もし：3つとも同じ', '    「大当たり」、回数を1増やす', '  そうでなくもし：2つが同じ', '    「当たり」、回数を1増やす', '  そうでなければ', '    「はずれ」', '表示：大当たり・当たりの回数'],
+    ['準備：大当たりの回数 ＝ 0、当たりの回数 ＝ 0', '繰り返し：5回', '  3つのリールの数字を乱数で決める', '  もし：3つとも同じ', '    「大当たり」、回数を1増やす', '  もし：2つが同じ', '    「当たり」、回数を1増やす', '  もし：それ以外', '    「はずれ」', '表示：大当たり・当たりの回数'],
+  ], answer: 0,
+    explain: '1回まわすごとに数字が変わるので、乱数は繰り返しの中。「そうでなくても」「それ以外は」は、もし／そうでなくもし／そうでなければ の1組で書きます。3つの別々の「もし」にすると、大当たりのとき「2つが同じ」も成り立って「当たり」も同時に数えてしまいます。' },
+  blanks: { 'ア': { options: ['a == b or b == c or a == c', 'a == b or b == c', 'a == b and b == c', 'a == b'], answer: 0 } },
+  random: true,
+  src: `oo = 0
+atari = 0
+k を 1 から 5 まで 1 ずつ増やしながら繰り返す:
+  a = 整数(乱数() * 10)
+  b = 整数(乱数() * 10)
+  c = 整数(乱数() * 10)
+  もし a == b and b == c ならば:
+    表示する(a, " ", b, " ", c, "：大当たり")
+    oo = oo + 1
+  そうでなくもし {{ア}} ならば:
+    表示する(a, " ", b, " ", c, "：当たり")
+    atari = atari + 1
+  そうでなければ:
+    表示する(a, " ", b, " ", c, "：はずれ")
+表示する("大当たり", oo, "回　当たり", atari, "回")`,
+  blankExplain: '「2つが同じ」には a と b、b と c、a と c の3つの組がある。どれか1つでも同じなら当たりなので or で3つつなぎます。a == b or b == c だけだと「3と5と3」のような a と c だけが同じ場合を見のがします。文章の「2つ」がどの組み合わせかを全部書き出すのがコツです。',
+  blankHint: '3つの数字から2つを選ぶ組は何通り？',
+},
+// ------------------------------------------------------------
+{ id: 's8', title: '真夏日は何日続いた？', lv: 3, kind: 'kyote',
+  text: '⟦a|ある期間の毎日の最高気温が配列 Kion に入っている⟧。⟦b|最高気温が 30 度以上の日が連続した日数のうち、最も長いものを求めたい⟧。そこで、⟦c|1日ずつ順に見ていき⟧、⟦d|30 度以上の日なら、今続いている日数を1増やし⟧、⟦e|そうでなければ、今続いている日数を 0 にもどす⟧。さらに、⟦f|今続いている日数がそれまでの最長より長くなったら、最長を更新する⟧。⟦g|最後に最長の日数を表示する⟧。なお、配列の添字は 0 から始まる。',
+  phrases: {
+    a: { tags: ['data'], lines: [1], think: '毎日の値が順に入った配列。添字が「何日目か」を表すんだな。' },
+    b: { tags: ['goal'], ok: ['if', 'upd', 'loop', 'out'], okNote: '「最も長いもの」には、くらべる（条件分岐）・覚える（変数の更新）・1日ずつ見る（繰り返し）の要素もふくまれるので、それらに✓をつけても正解。', lines: [11], think: '「〜のうち、最も長いもの」…最大値を求める型だ。でも、くらべる「連続した日数」は配列に入っていないから、自分で数えながら求める必要がある。変数が2つ（今の連続と最長）いりそう。' },
+    c: { tags: ['loop'], lines: [4], think: '「1日ずつ順に」…繰り返し。添字 0 から最後まで。' },
+    d: { tags: ['if', 'upd'], lines: [5, 6], think: '「30度以上なら〜1増やし」…条件分岐とカウンタの更新。' },
+    e: { tags: ['if', 'upd'], lines: [7, 8], think: '「そうでなければ 0 にもどす」…連続が途切れたらリセット。もしとセットの「そうでなければ」だな。' },
+    f: { tags: ['if', 'upd'], lines: [9, 10], think: '「より長くなったら最長を更新」…最大値の型の「くらべて入れかえる」部分。毎日チェックするから繰り返しの中。④・⑤ の もし とは別のもしだ。' },
+    g: { tags: ['out'], lines: [11], think: '「最後に」…繰り返しの外で表示。' },
+  },
+  shape: { options: [
+    ['準備：Kion（気温の配列）を用意、今の連続 ＝ 0、最長 ＝ 0', '繰り返し：1日ずつ', '  もし：30度以上', '    今の連続を1増やす', '  そうでなければ', '    今の連続を 0 に', '  もし：今の連続 ＞ 最長', '    最長を更新', '表示：最長'],
+    ['準備：Kion（気温の配列）を用意、今の連続 ＝ 0、最長 ＝ 0', '繰り返し：1日ずつ', '  もし：30度以上', '    今の連続を1増やす', '  そうでなければ', '    今の連続を 0 に', 'もし：今の連続 ＞ 最長', '  最長を更新', '表示：最長'],
+    ['準備：Kion（気温の配列）を用意、今の連続 ＝ 0、最長 ＝ 0', '繰り返し：1日ずつ', '  もし：30度以上', '    今の連続を1増やす', '  そうでなければ', '    今の連続を 0 に', '    もし：今の連続 ＞ 最長', '      最長を更新', '表示：最長'],
+  ], answer: 0,
+    explain: '最長の更新は「毎日」チェックするので繰り返しの中。繰り返しの外だと、最後の日の連続しか見ません。また、今の連続を 0 にもどした直後は最長より長くなることはないので、更新のチェックは30度以上の日に意味があります。「そうでなければ」の中に入れると、連続が途切れた日しかチェックされず、伸びている途中の記録を取りのがします。' },
+  blanks: {
+    'ア': { options: ['tsuzuki + 1', 'saichou + 1', '1', 'i'], answer: 0 },
+    'イ': { options: ['tsuzuki', 'saichou', 'i', 'Kion[i]'], answer: 0 },
+  },
+  src: `Kion = [28, 31, 32, 29, 30, 33, 34, 31, 27, 30]
+tsuzuki = 0
+saichou = 0
+i を 0 から 要素数(Kion) - 1 まで 1 ずつ増やしながら繰り返す:
+  もし Kion[i] >= 30 ならば:
+    tsuzuki = {{ア}}
+  そうでなければ:
+    tsuzuki = 0
+  もし tsuzuki > saichou ならば:
+    saichou = {{イ}}
+表示する("最長", saichou, "日連続")`,
+  blankExplain: 'ア：「今続いている日数を1増やす」なので tsuzuki + 1。イ：「最長を更新する」＝ 最長を、今続いている日数にする、なので tsuzuki。この例では 30, 33, 34, 31 の4日が最長で「最長4日連続」です。文章の「何を」「どうする」を、変数の名前と結びつけて読みましょう。',
+  blankHint: 'tsuzuki＝今続いている日数、saichou＝それまでの最長。',
+},
+];
+SETS.forEach(S => {
+  // 語句の出現順に番号をふる
+  S.order = []; S.text.replace(/⟦(\w+)\|/g, (m, id) => { S.order.push(id); return m; });
+  S.order.forEach((id, i) => { S.phrases[id].no = i + 1; S.phrases[id].id = id; });
+  S.qs = [
+    { type: 'tag', step: 1 }, { type: 'shape', step: 2 }, { type: 'link', step: 3 }, { type: 'blank', step: 4, ask: Object.keys(S.blanks) },
+  ];
+  S.qs.forEach((q, qi) => { q.id = S.id + '-' + (qi + 1); q.set = S.id; q.no = qi + 1; });
+});
+
+
+</script>
+<script>
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SMAP = Object.fromEntries(SETS.map(s => [s.id, s]));
+const QS = SETS.flatMap(s => s.qs);
+const QMAP = Object.fromEntries(QS.map(q => [q.id, q]));
+const setNo = id => SETS.findIndex(s => s.id === id) + 1;
+const STEPS = {
+  tag: { name: 'ステップ1 言葉に印をつける', short: '印をつける', icon: '🖍️' },
+  shape: { name: 'ステップ2 形を予想する', short: '形を予想', icon: '🧩' },
+  link: { name: 'ステップ3 文章とプログラムを結ぶ', short: '結びつける', icon: '🔗' },
+  blank: { name: 'ステップ4 仕上げ（空欄補充）', short: '仕上げ', icon: '✏️' },
+};
+const KIND = { kyote: '🏫 身近なテーマ', game: '🎮 ゲーム' };
+const NUM = '①②③④⑤⑥⑦⑧⑨';
+const MARK = ['⓪', '①', '②', '③', '④', '⑤'];
+const TAGKEYS = Object.keys(TAGS);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const linkRight = (sel, p) => !!sel && sel.length > 0 && sel.every(n => p.lines.includes(n));
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+// 必ずつける印（tags）をすべてふくみ、それ以外は「つけてもよい印」（ok）だけなら正解
+const tagRight = (sel, p) => p.tags.every(t => sel.includes(t)) && sel.every(t => p.tags.includes(t) || (p.ok || []).includes(t));
+// 答え合わせ後：印ごとの判定を言葉で示す
+function judgeHTML(sel, p) {
+  const ok = p.ok || [];
+  const items = [];
+  TAGKEYS.forEach(t => {
+    const on = sel.includes(t), need = p.tags.includes(t), may = ok.includes(t);
+    if (need && on) items.push(['good', '✓ 正しい', t]);
+    else if (need && !on) items.push(['miss', '＋ つけわすれ', t]);
+    else if (may && on) items.push(['may', '○ つけてもOK', t]);
+    else if (on) items.push(['bad', '✕ よけい', t]);
+  });
+  const mayRest = ok.filter(t => !sel.includes(t));
+  return `<div class="judge">${items.map(([k, lb, t]) => `<span class="jd jd-${k}"><b>${lb}</b>${TAGS[t].icon} ${TAGS[t].name}</span>`).join('')}</div>` +
+    (mayRest.length ? `<div class="jdnote">つけてもよかった印：${mayRest.map(t => TAGS[t].name).join('・')}</div>` : '');
+}
+const okChips = p => (p.ok && p.ok.length) ? `<span class="okmark">＋つけてもよい：</span>${p.ok.map(t => tagChip(t, 'sm maybe')).join('')}` : '';
+
+// ---------------- 保存 ----------------
+const KEY = 'yomitoki-dojo3-v1';
+let S = { rec: {}, star: {}, days: {}, font: 1 };
+try { const t = localStorage.getItem(KEY); if (t) S = Object.assign(S, JSON.parse(t)); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const needReview = id => { const r = S.rec[id]; return !!r && r.w > 0 && (r.last === 0 || r.st < 2); };
+const reviewIds = () => QS.filter(q => needReview(q.id)).map(q => q.id);
+const starIds = () => QS.filter(q => S.star[q.id]).map(q => q.id);
+document.documentElement.style.setProperty('--fs', S.font || 1);
+
+// ---------------- マスコット（めがねフクロウ） ----------------
+function owl(mood, size) {
+  size = size || 64; mood = mood || 'normal';
+  let eyes;
+  if (mood === 'happy') eyes = '<path d="M30 48 Q37 40 44 48" stroke="#2B2D42" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M56 48 Q63 40 70 48" stroke="#2B2D42" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="25" cy="62" r="5" fill="#FF9AA2" opacity=".7"/><circle cx="75" cy="62" r="5" fill="#FF9AA2" opacity=".7"/>';
+  else if (mood === 'sad') eyes = '<circle cx="37" cy="51" r="5" fill="#2B2D42"/><circle cx="63" cy="51" r="5" fill="#2B2D42"/><path d="M82 36 q4 7 0 10 q-4 -3 0 -10z" fill="#7CC6F2"/>';
+  else if (mood === 'think') eyes = '<circle cx="40" cy="45" r="5" fill="#2B2D42"/><circle cx="66" cy="45" r="5" fill="#2B2D42"/>';
+  else eyes = '<circle cx="38" cy="48" r="5.5" fill="#2B2D42"/><circle cx="62" cy="48" r="5.5" fill="#2B2D42"/><circle cx="40" cy="46" r="1.8" fill="#fff"/><circle cx="64" cy="46" r="1.8" fill="#fff"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+<path d="M20 30 L27 9 L41 23 Z" fill="#C8752F"/><path d="M80 30 L73 9 L59 23 Z" fill="#C8752F"/>
+<ellipse cx="50" cy="58" rx="35" ry="38" fill="#E8964A"/>
+<ellipse cx="17" cy="64" rx="8" ry="17" fill="#D07F37" transform="rotate(12 17 64)"/><ellipse cx="83" cy="64" rx="8" ry="17" fill="#D07F37" transform="rotate(-12 83 64)"/>
+<ellipse cx="50" cy="74" rx="22" ry="19" fill="#FFE3BF"/>
+<path d="M17 28 Q50 18 83 28 L84 35 Q50 25 16 35 Z" fill="#5E8C31"/><path d="M83 30 l12 -6 l-3 10 z M83 32 l10 6 l-11 1 z" fill="#5E8C31"/>
+<circle cx="50" cy="27" r="5.5" fill="#fff"/><text x="50" y="30" text-anchor="middle" font-size="8" font-weight="900" fill="#5E8C31" font-family="sans-serif">3</text>
+<circle cx="37" cy="48" r="12.5" fill="#fff"/><circle cx="63" cy="48" r="12.5" fill="#fff"/>
+${eyes}
+<circle cx="37" cy="48" r="13" fill="none" stroke="#3A3A3A" stroke-width="2.5"/><circle cx="63" cy="48" r="13" fill="none" stroke="#3A3A3A" stroke-width="2.5"/><path d="M50 47 h0" stroke="#3A3A3A" stroke-width="2.5"/><path d="M49.5 46 q0.5 -2 1 0" stroke="#3A3A3A" stroke-width="2.5" fill="none"/>
+<path d="M45 59 L55 59 L50 66 Z" fill="#FFB703"/>
+<rect x="32" y="78" width="36" height="14" rx="2" fill="#fff" stroke="#5E8C31" stroke-width="2"/><path d="M50 78 v14" stroke="#5E8C31" stroke-width="2"/>
+<ellipse cx="40" cy="95" rx="6" ry="3" fill="#FFB703"/><ellipse cx="60" cy="95" rx="6" ry="3" fill="#FFB703"/>
+</svg>`;
+}
+$('#logoOwl').innerHTML = owl('normal', 38);
+
+// ---------------- 文章・コード表示 ----------------
+const tagChip = (t, cls) => `<span class="tg tg-${t}${cls ? ' ' + cls : ''}">${TAGS[t].icon} ${TAGS[t].name}</span>`;
+function textHTML(set, opt) {
+  opt = opt || {};
+  return set.text.replace(/⟦(\w+)\|([^⟧]+)⟧/g, (m, id, t) => {
+    const p = set.phrases[id];
+    let cls = 'ph';
+    if (opt.color) cls += ' col tgc-' + p.tags[0];
+    if (opt.active === id) cls += ' cur';
+    const act = opt.clickable ? ` data-act="linkphrase" data-p="${id}" role="button"` : '';
+    return `<span class="${cls}"${act}><span class="pn">${NUM[p.no - 1]}</span>${esc(t)}</span>`;
+  });
+}
+const phraseText = (set, id) => set.text.match(new RegExp('⟦' + id + '\\|([^⟧]+)⟧'))[1];
+const KW_RE = /("[^"]*")|(\d+(?:\.\d+)?)|(そうでなくもし|そうでなければ|もし|ならば|の間繰り返す|ずつ増やしながら繰り返す|ずつ減らしながら繰り返す|を|から|まで|\b(?:and|or|not)\b)|([A-Za-z_぀-ヿ㐀-鿿][A-Za-z0-9_぀-ヿ㐀-鿿]*(?=\())|([A-Za-z_][A-Za-z0-9_]*)/g;
+function hl(t) {
+  let out = '', last = 0, m; KW_RE.lastIndex = 0;
+  while ((m = KW_RE.exec(t))) {
+    out += esc(t.slice(last, m.index));
+    const cls = m[1] ? 's' : m[2] ? 'nmb' : m[3] ? 'k' : m[4] ? 'fn' : 'v';
+    out += `<span class="${cls}">${esc(m[0])}</span>`; last = KW_RE.lastIndex;
+  }
+  return out + esc(t.slice(last));
+}
+function lineHTML(text, set, opt) {
+  return text.split(/(\{\{[^}]+\}\})/).map(part => {
+    const m = part.match(/^\{\{(.+)\}\}$/);
+    if (!m) return hl(part);
+    const l = m[1], b = set && set.blanks[l];
+    const asked = opt.ask && opt.ask.includes(l);
+    let pick = null, cls = 'blank';
+    if (asked) { pick = opt.picks ? opt.picks[l] : null; if (pick != null && opt.checked) cls += pick === b.answer ? ' ok' : ' ng'; }
+    else if (opt.fillAll && b) { pick = b.answer; cls += ' given'; }
+    if (pick != null && b) return `<span class="${cls} filled"><span class="bl">${esc(l)}</span>${hl(b.options[pick])}</span>`;
+    return `<span class="${cls}">${esc(l)}</span>`;
+  }).join('');
+}
+function renderCode(src, set, opt) {
+  opt = opt || {};
+  const lines = src.split('\n').map(s => { const m = s.match(/^( *)(.*)$/); return { ind: Math.floor(m[1].length / 2), text: m[2] }; });
+  return '<div class="code">' + lines.map((L, i) => {
+    const n = i + 1, next = lines[i + 1];
+    let g = '';
+    for (let k = 1; k <= L.ind; k++) g += `<span class="g${!next || next.ind < k ? ' end' : ''}"></span>`;
+    let cls = 'cl';
+    if (opt.select) cls += ' sel';
+    if (opt.hl === n) cls += opt.err ? ' errl' : ' hl';
+    if (opt.mark && opt.mark[n]) cls += ' ' + opt.mark[n];
+    const badge = opt.badge && opt.badge[n] ? `<span class="lbadge">${opt.badge[n]}</span>` : '';
+    const act = opt.select ? ` data-act="linkline" data-n="${n}" role="button"` : '';
+    return `<div class="${cls}" data-line="${n}"${act}><span class="no">(${String(n).padStart(2, '0')})</span>${g}<span class="tx">${lineHTML(L.text, set, opt)}</span>${badge}</div>`;
+  }).join('') + '</div>';
+}
+function renderShape(lines) {
+  const L = lines.map(s => { const m = s.match(/^( *)(.*)$/); return { ind: m[1].length / 2, text: m[2] }; });
+  const kind = t => /^繰り返し/.test(t) ? 'loop' : /^(もし|そうでなくもし|そうでなければ)/.test(t) ? 'if' : /^表示/.test(t) ? 'out' : /^準備/.test(t) ? 'data' : 'upd';
+  return '<div class="shape">' + L.map((x, i) => {
+    const next = L[i + 1]; let g = '';
+    for (let k = 1; k <= x.ind; k++) g += `<span class="g${!next || next.ind < k ? ' end' : ''}"></span>`;
+    const k = kind(x.text);
+    const t = x.text.replace(/^(繰り返し|もし|そうでなくもし|そうでなければ|表示|準備)(：?)/, (m, a, b) => `<b class="sk sk-${k}">${a}</b>${b}`);
+    return `<div class="sl">${g}<span class="st">${t}</span></div>`;
+  }).join('') + '</div>';
+}
+function filled(set) { return set.src.replace(/\{\{(.+?)\}\}/g, (m, l) => set.blanks[l].options[set.blanks[l].answer]); }
+
+// ---------------- 状態 ----------------
+let view = 'home', Q = null, pendingRestore = null, mapSet = null;
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1900); }
+function go(v) { view = v; render(); window.scrollTo(0, 0); }
+function newCur(q) {
+  const set = SMAP[q.set];
+  const c = { checked: false, ok: null, hint: false };
+  if (q.type === 'tag') { c.tags = {}; set.order.forEach(id => { c.tags[id] = []; }); }
+  if (q.type === 'shape') { c.order = shuffle(set.shape.options.map((_, i) => i)); c.choice = null; }
+  if (q.type === 'link') { c.link = {}; c.active = set.order[0]; }
+  if (q.type === 'blank') { c.picks = {}; c.bord = {}; q.ask.forEach(l => { c.picks[l] = null; c.bord[l] = shuffle(set.blanks[l].options.map((_, i) => i)); }); }
+  return c;
+}
+function startSession(ids, title) {
+  if (!ids.length) { toast('出題できる問題がありません'); return; }
+  Q = { ids, i: 0, title, res: {}, curs: [] }; Q.cur = newCur(QMAP[ids[0]]); Q.curs[0] = Q.cur; go('quiz');
+}
+const setIds = sid => SMAP[sid].qs.map(q => q.id);
+const byOrder = ids => ids.slice().sort((a, b) => QS.findIndex(q => q.id === a) - QS.findIndex(q => q.id === b));
+function omakase() {
+  const score = s => s.qs.filter(q => !(S.rec[q.id] && S.rec[q.id].last)).length;
+  const max = Math.max(...SETS.map(score));
+  const cand = max > 0 ? SETS.filter(s => score(s) === max) : SETS;
+  const s = cand[Math.floor(Math.random() * cand.length)];
+  startSession(setIds(s.id), `問題${setNo(s.id)} ${s.title}`);
+}
+const results = () => Q.ids.map((id, i) => Q.res[i] == null ? null : { id, ok: Q.res[i], i }).filter(Boolean);
+function gotoStep(k) {
+  if (k < 0 || k >= Q.ids.length) return;
+  Q.curs[Q.i] = Q.cur; Q.i = k;
+  Q.cur = Q.curs[k] || newCur(QMAP[Q.ids[k]]); Q.curs[k] = Q.cur;
+  render(); window.scrollTo(0, 0);
+}
+function record(id, ok) {
+  const r = S.rec[id] || { n: 0, c: 0, st: 0, w: 0 };
+  const wasReview = needReview(id);
+  r.n++; r.t = Date.now();
+  if (ok) { r.c++; r.st++; } else { r.w++; r.st = 0; }
+  r.last = ok ? 1 : 0; S.rec[id] = r;
+  const d = today(); S.days[d] = (S.days[d] || 0) + 1; save();
+  if (wasReview && ok && r.st >= 2) setTimeout(() => toast('🎉 2回連続正解！復習リストから卒業'), 300);
+}
+
+// ---------------- ホーム ----------------
+function vHome() {
+  const done = QS.filter(q => S.rec[q.id]).length;
+  let n = 0, c = 0; Object.values(S.rec).forEach(r => { n += r.n; c += r.c; });
+  const rv = reviewIds().length, st = starIds().length, td = S.days[today()] || 0;
+  return `<div class="fade">
+  <section class="card hero">
+    <div class="owl">${owl('normal', 92)}</div>
+    <div style="flex:1;min-width:0">
+      <h1>文章を読んで「こう書くはず」と予想する力をつけよう</h1>
+      <div class="bubble">問題文には、プログラムのヒントがかくれているよ。「すべての〜」なら繰り返し、「〜なら」なら条件分岐…と、<b>読みながら予想する</b>のがコツ！</div>
+      <div class="stats">
+        <span class="stat">取り組んだステップ<b>${done}</b> / ${QS.length}</span>
+        <span class="stat">正答率<b>${n ? Math.round(c / n * 100) : '-'}</b>${n ? '%' : ''}</span>
+        <span class="stat">今日<b>${td}</b>回</span>
+      </div>
+    </div>
+  </section>
+  <h2 class="sec">この道場の4ステップ</h2>
+  <div class="steps4">${Object.entries(STEPS).map(([k, s], i) => `<div class="card st4"><span class="sn">${i + 1}</span><b>${s.icon} ${s.short}</b><small>${[
+    '問題文の大事な言葉が、プログラムのどの部品（繰り返し・条件分岐など）を表すか印をつける',
+    'プログラムを見る前に、全体がどんな形（どこに繰り返しや条件分岐が入るか）になるか予想する',
+    'プログラムを見て、文章のそれぞれの言葉がどの行になったかを結びつける',
+    '文章の言葉を手がかりに、空欄に入る式を選んで完成させる'][i]}</small></div>`).join('')}</div>
+  <div class="acts three">
+    <button class="act o" data-act="omakase"><span class="ic">🎯</span><span class="nm">おまかせ1題</span><span class="ds">まだ取り組んでいない問題から</span></button>
+    <button class="act m" data-act="review" ${rv ? '' : 'disabled'}><span class="ic">🔁</span><span class="nm">復習する</span><span class="ds">${rv ? 'まちがえたステップにもう一度' : 'まちがえたステップはまだなし'}</span>${rv ? `<span class="badge">${rv}</span>` : ''}</button>
+    <button class="act y" data-act="stars" ${st ? '' : 'disabled'}><span class="ic">⭐</span><span class="nm">チェックしたステップ</span><span class="ds">${st ? '★をつけたステップを解く' : '問題画面の☆で登録'}</span>${st ? `<span class="badge" style="color:#4A7024">${st}</span>` : ''}</button>
+  </div>
+  <h2 class="sec">問題を選ぶ <span class="pill">全${SETS.length}題・各4ステップ</span></h2>
+  <div class="units">${SETS.map(s => {
+    const ok = s.qs.filter(q => S.rec[q.id] && S.rec[q.id].c > 0).length;
+    return `<div class="unitwrap"><button class="unit" data-act="set" data-s="${s.id}">
+      <span class="ui">${setNo(s.id)}</span>
+      <span style="flex:1;min-width:0"><span class="un">${esc(s.title)}</span><span class="us" style="display:block">${KIND[s.kind]}　${'★'.repeat(s.lv)}</span>
+      <span class="bar" style="display:block"><i style="width:${ok / s.qs.length * 100}%"></i></span>
+      <span class="cnt" style="display:block">クリアしたステップ ${ok} / 4</span></span></button>
+      <div class="stepjump"><span>ステップから：</span>${s.qs.map((q, k) => { const r = S.rec[q.id]; return `<button class="sj ${r ? (r.last ? 'done' : 'miss') : ''}" data-act="setstep" data-s="${s.id}" data-k="${k}" title="${STEPS[q.type].name}">${k + 1} ${STEPS[q.type].short}${r ? (r.last ? ' ⭕' : ' ❌') : ''}</button>`; }).join('')}</div></div>`;
+  }).join('')}</div>
+  <h2 class="sec">もっと</h2>
+  <div class="links">
+    <button class="lnk" data-act="guide"><span class="ic">📖</span><span><b>言葉→プログラム辞典</b><small>「すべての」「〜まで」「最も」…の読み方</small></span></button>
+    <button class="lnk" data-act="records"><span class="ic">📊</span><span><b>記録・読みとき図</b><small>問題ごとの記録と、先生の読み方のまとめ</small></span></button>
+    <button class="lnk" data-act="savepage"><span class="ic">💾</span><span><b>記録のセーブ</b><small>ファイルに保存・読みこみ</small></span></button>
+  </div>
+  <p class="note">※ 記録はこの端末のブラウザに保存されます。共用のパソコンなどで記録が消えてしまう場合は、「記録のセーブ」でファイルに保存しておくと、次回つづきから始められます。</p>
+  </div>`;
+}
+
+// ---------------- 問題 ----------------
+function leftCard(q, c, set) {
+  const step = q.type;
+  const colored = step !== 'tag' || c.checked;
+  let body = `<p class="qtext story">${textHTML(set, { color: colored, active: step === 'link' && !c.checked ? c.active : null, clickable: step === 'link' && !c.checked })}</p>`;
+  if (colored) body += `<div class="legend2">${TAGKEYS.map(t => tagChip(t)).join('')}</div>`;
+  if (step === 'tag' || step === 'shape') {
+    body += `<div class="hidden-code">🔒 プログラムはステップ3で見られます。まずは文章から予想しよう！</div>`;
+  } else if (step === 'link') {
+    const mark = {}, badge = {};
+    if (!c.checked) {
+      Object.entries(c.link).forEach(([id, ns]) => ns.forEach(n => { badge[n] = (badge[n] || '') + NUM[set.phrases[id].no - 1]; mark[n] = 'linked'; }));
+      (c.link[c.active] || []).forEach(n => { mark[n] = 'linked cur'; });
+    } else {
+      set.order.forEach(id => { set.phrases[id].lines.forEach(n => { badge[n] = (badge[n] || '') + NUM[set.phrases[id].no - 1]; mark[n] = 'right'; }); });
+    }
+    body += renderCode(set.src, set, { select: !c.checked, mark, badge });
+  } else {
+    body += renderCode(set.src, set, { ask: q.ask, picks: c.picks, checked: c.checked });
+  }
+  return body;
+}
+function vQuiz() {
+  const id = Q.ids[Q.i], q = QMAP[id], c = Q.cur, set = SMAP[q.set];
+  const pct = (Q.i + (c.checked ? 1 : 0)) / Q.ids.length * 100;
+  return `<div class="fade">
+  <div class="qtop">
+    <button class="xbtn" data-act="quit" aria-label="やめる">✕</button>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <span class="qnum">${Q.i + 1} / ${Q.ids.length}</span>
+    <button class="star ${S.star[id] ? 'on' : ''}" data-act="star" title="あとで見直す（★チェック）">${S.star[id] ? '★' : '☆'}</button>
+  </div>
+  <div class="stepbar">${set.qs.map(x => { const k = Q.ids.indexOf(x.id); const can = k >= 0 && k !== Q.i; const r = k >= 0 ? Q.res[k] : null;
+    return `<${can ? 'button' : 'span'} class="sb ${x.id === id ? 'on' : ''} ${r === true ? 'done' : r === false ? 'miss' : ''} ${can ? 'can' : ''}" ${can ? `data-act="gostep" data-k="${k}" title="このステップへ移動"` : ''}>${STEPS[x.type].icon} ${x.no}. ${STEPS[x.type].short}${r === true ? ' ⭕' : r === false ? ' ❌' : ''}</${can ? 'button' : 'span'}>`; }).join('<span class="arrow">›</span>')}</div>
+  <div class="qgrid">
+    <section class="card qcard">
+      <div class="tags"><span class="tag big">問題${setNo(set.id)}</span><span class="tag">${KIND[set.kind]}</span><span class="tag">${'★'.repeat(set.lv)}</span></div>
+      <div class="qtitle">${esc(set.title)}</div>
+      ${leftCard(q, c, set)}
+    </section>
+    <section class="card acard" id="acard">
+      <div class="tags"><span class="tag big">${STEPS[q.type].icon} ${STEPS[q.type].name}</span>${needReview(id) ? '<span class="tag rv">復習</span>' : ''}</div>
+      ${answerUI(q, c, set)}
+      ${c.checked ? feedback(q, c, set) : `
+        ${c.hint ? `<div class="hintbox">💡 ${esc(hintOf(q, set))}</div>` : ''}
+        <div class="btnrow">
+          ${Q.i > 0 ? '<button class="btn ghost sm" data-act="prevstep">← 前のステップ</button>' : ''}
+          ${!c.hint ? '<button class="btn ghost sm" data-act="hint">💡 ヒント</button>' : ''}
+          <button class="btn pri" data-act="check">答え合わせ</button>
+          <button class="btn ghost sm" data-act="skip">${Q.i < Q.ids.length - 1 ? '答えずに次へ →' : '答えずに終わる'}</button>
+        </div>`}
+    </section>
+  </div></div>`;
+}
+function hintOf(q, set) {
+  if (q.type === 'tag') return '「すべて・順に・〜まで」→繰り返し、「〜なら・それ以外は」→条件分岐、「数える・合計・覚える・入れかえる」→変数の更新。1つの言葉に2つの印がつくこともあります（例：「〜なら表示する」は 条件分岐＋表示）。「〜を表示したい」のような目的の言葉には、表示などの印をいっしょにつけても正解です。';
+  if (q.type === 'shape') return '「最後に」「終わったら」は繰り返しの外。「〜ごとに」「1つずつ」調べて判定するなら、もしは繰り返しの中。「〜にかかわらず」は別のもし。';
+  if (q.type === 'link') return '「〜なら」は「もし」の行、「すべて・順に」は「繰り返す」の行、「数える・覚える」は「＝」で変数を変える行に対応します。1つの言葉が複数の行に対応する場合は、あてはまる行をすべて選ぼう（選んだ行がすべて正しければ正解）。';
+  return set.blankHint;
+}
+function answerUI(q, c, set) {
+  if (q.type === 'tag') {
+    return `<p class="qq">文章の ${NUM.slice(0, set.order.length).split('').join('')} の言葉は、プログラムのどの部品になりそうかな？ あてはまる印をすべてえらぼう。</p>
+    <details class="tagdef"><summary>印の意味</summary>${TAGKEYS.map(t => `<div>${tagChip(t)} ${esc(TAGS[t].desc)}</div>`).join('')}</details>` +
+    set.order.map(id => {
+      const p = set.phrases[id], sel = c.tags[id];
+      const rowOk = c.checked ? tagRight(sel, p) : null;
+      return `<div class="trow ${c.checked ? (rowOk ? 'ok' : 'ng') : ''}">
+        <div class="tq">${c.checked ? `<span class="verdict">${rowOk ? '⭕' : '❌'}</span>` : ''}<span class="pn">${NUM[p.no - 1]}</span>${esc(phraseText(set, id))}</div>
+        <div class="tchips">${TAGKEYS.map(t => {
+          const on = sel.includes(t), need = p.tags.includes(t), may = (p.ok || []).includes(t);
+          let cls = 'tchip tg-' + t + (on ? ' on' : ''), mark = '';
+          if (c.checked) {
+            if (on && (need || may)) { cls += ' jok'; mark = '<span class="mk2 o">⭕</span>'; }
+            else if (on) { cls += ' jng'; mark = '<span class="mk2 x">❌</span>'; }
+            else if (need) { cls += ' jmiss'; mark = '<span class="mk2 o">⭕</span>'; }
+            else cls += ' jdim';
+          }
+          return `<button class="${cls}" data-act="tagt" data-p="${id}" data-t="${t}" ${c.checked ? 'disabled' : ''}>${mark}${TAGS[t].icon} ${TAGS[t].name}</button>`;
+        }).join('')}</div>
+        ${c.checked ? `<div class="think">${owl('think', 30)}<span><b>先生の頭の中：</b>${esc(p.think)}${p.okNote ? `<br><span class="oknote">○ ${esc(p.okNote)}</span>` : ''}</span></div>` : ''}
+      </div>`;
+    }).join('');
+  }
+  if (q.type === 'shape') {
+    return `<p class="qq">文章から考えると、プログラム全体はどんな形になりそう？ 最も適当なものを選ぼう。（字下げされた部分は、その上の「繰り返し」や「もし」の中に入ることを表す）</p><div class="opts">` +
+      c.order.map((oi, pos) => {
+        let cls = 'opt shapeopt';
+        if (c.checked) { if (oi === set.shape.answer) cls += ' ok'; else if (c.choice === oi) cls += ' ng'; }
+        else if (c.choice === oi) cls += ' on';
+        const res = c.checked ? (oi === set.shape.answer ? '<span class="res">⭕</span>' : c.choice === oi ? '<span class="res">❌</span>' : '') : '';
+        return `<button class="${cls}" data-act="pickopt" data-o="${oi}" ${c.checked ? 'disabled' : ''}><span class="mk">${MARK[pos]}</span><span class="ot">${renderShape(set.shape.options[oi])}</span>${res}</button>`;
+      }).join('') + '</div>';
+  }
+  if (q.type === 'link') {
+    const n = set.src.split('\n').length;
+    const ln = x => '(' + String(x).padStart(2, '0') + ')';
+    return `<p class="qq">文章のそれぞれの言葉は、プログラムのどの行になったかな？ 言葉をえらんでから、その言葉にあたる行を<b>すべて</b>タップしよう（もう一度タップで取り消し）。</p>` +
+      set.order.map(id => {
+        const p = set.phrases[id], v = (c.link[id] || []).slice().sort((x, y) => x - y);
+        const ok = c.checked ? linkRight(v, p) : null;
+        let right = '';
+        if (c.checked) {
+          const miss = p.lines.filter(x => !v.includes(x));
+          right = `<span class="lchips">${v.map(x => `<span class="lc ${p.lines.includes(x) ? 'o' : 'x'}">${p.lines.includes(x) ? '⭕' : '❌'}${ln(x)}</span>`).join('')}${miss.map(x => `<span class="lc miss">⭕${ln(x)}</span>`).join('')}</span>`;
+        } else {
+          right = `<span class="lchips">${v.length ? v.map(x => `<span class="lc sel">${ln(x)}</span>`).join('') : '<span class="lc none">行を選ぶ</span>'}</span>`;
+        }
+        const picker = (!c.checked && c.active === id) ? `<div class="lpick">${Array.from({ length: n }, (_, i) => `<button class="lp ${v.includes(i + 1) ? 'on' : ''}" data-act="linktoggle" data-p="${id}" data-n="${i + 1}">${ln(i + 1)}</button>`).join('')}</div>` : '';
+        return `<div class="lrow ${!c.checked && c.active === id ? 'cur' : ''} ${c.checked ? (ok ? 'ok' : 'ng') : ''}" ${c.checked ? '' : `data-act="linkphrase" data-p="${id}"`}>
+          <div class="lhead">${c.checked ? `<span class="verdict">${ok ? '⭕' : '❌'}</span>` : ''}<span class="pn">${NUM[p.no - 1]}</span>
+          <span class="lt">${esc(phraseText(set, id))}<span class="ltags">${p.tags.map(t => tagChip(t, 'sm')).join('')}</span></span>${right}</div>
+          ${picker}
+        </div>`;
+      }).join('');
+  }
+  // blank
+  return `<p class="qq">文章の言葉を手がかりに、空欄 ${q.ask.join('・')} に入るものを選ぼう。</p>` +
+    q.ask.map(l => { const b = set.blanks[l]; return `<div class="bgroup"><div class="bhead"><span class="bx">${esc(l)}</span></div><div class="opts">` +
+      c.bord[l].map((oi, pos) => {
+        let cls = 'opt';
+        if (c.checked) { if (oi === b.answer) cls += ' ok'; else if (c.picks[l] === oi) cls += ' ng'; }
+        else if (c.picks[l] === oi) cls += ' on';
+        const res = c.checked ? (oi === b.answer ? '<span class="res">⭕</span>' : c.picks[l] === oi ? '<span class="res">❌</span>' : '') : '';
+        return `<button class="${cls}" data-act="pickblank" data-l="${esc(l)}" data-o="${oi}" ${c.checked ? 'disabled' : ''}><span class="mk">${MARK[pos]}</span><span class="ot mono">${hl(b.options[oi])}</span>${res}</button>`;
+      }).join('') + '</div></div>'; }).join('');
+}
+const PRAISE = ['正解！', 'すばらしい！', 'よく読めたね！', 'バッチリ！', 'その調子！'];
+const ENC = ['おしい！', 'もう一歩！', 'ここで覚えよう！', '読み方をくらべてみよう！'];
+function feedback(q, c, set) {
+  const ok = c.ok; let body = '';
+  if (q.type === 'tag') {
+    const k = set.order.filter(id => tagRight(c.tags[id], set.phrases[id])).length;
+    body = `<div class="exp"><span class="lb">📝 ふりかえり</span>${k} / ${set.order.length} 個の言葉が正解。⭕がついているのが正しい印、❌は選んだけれどつけなくてよかった印です。点線の枠で⭕がついている印は、つけわすれた印です。上の「先生の頭の中」を読んで、自分の読み方とくらべてみよう。文章の色分けは、どの言葉がどの部品になるかを表しています。</div>`;
+  } else if (q.type === 'shape') {
+    body = `<div class="exp"><span class="lb">📝 解説</span>${esc(set.shape.explain)}</div>`;
+  } else if (q.type === 'link') {
+    const k = set.order.filter(id => linkRight(c.link[id] || [], set.phrases[id])).length;
+    body = `<div class="exp"><span class="lb">📝 ふりかえり</span>${k} / ${set.order.length} 個が正解。⭕は正しい行、❌はちがう行、点線の⭕はほかにも対応している行です（選んだ行がすべて正しければ⭕）。プログラムの行の右にある番号（①②…）が、文章のどの言葉から生まれた行かを表しています。どの言葉からも生まれていない行（変数を 0 にする準備など）は、文章を読んで「必要になるはず」と自分で補う部分です。</div>`;
+  } else {
+    if (!ok) body = `<div class="correct-ans">正解：${q.ask.map(l => `${l} <code class="mono">${esc(set.blanks[l].options[set.blanks[l].answer])}</code>`).join('　')}</div>`;
+    body += `<div class="exp"><span class="lb">📝 解説</span>${esc(set.blankExplain)}</div>`;
+  }
+  const last = Q.i === Q.ids.length - 1;
+  const canTrace = q.type === 'link' || q.type === 'blank';
+  return `<div class="fb ${ok ? 'ok' : 'ng'} pop" id="fb">
+    <div class="fbhead">${owl(ok ? 'happy' : 'sad', 54)}<div>${ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : ENC[Math.floor(Math.random() * ENC.length)]}<small>${ok ? (needReview(q.id) ? 'あと1回正解で復習リストから卒業' : '') : 'このステップは「復習」に追加されました'}</small></div></div>
+    ${body}
+  </div>
+  <div class="btnrow">
+    ${Q.i > 0 ? '<button class="btn ghost sm" data-act="prevstep">← 前のステップ</button>' : ''}
+    <button class="btn ghost sm" data-act="retry">↺ もう一度解く</button>
+    ${canTrace ? '<button class="btn mint" data-act="trace">▶ トレースで確かめる</button>' : ''}
+    ${q.type === 'blank' ? `<button class="btn ghost" data-act="map" data-s="${set.id}">🗺️ 読みとき図</button>` : ''}
+    <button class="btn nav" data-act="next">${last ? '結果を見る' : '次のステップへ →'}</button>
+  </div>`;
+}
+function check() {
+  const q = QMAP[Q.ids[Q.i]], c = Q.cur, set = SMAP[q.set];
+  let ok;
+  if (q.type === 'tag') {
+    if (set.order.some(id => c.tags[id].length === 0)) { toast('すべての言葉に印をつけてね'); return; }
+    ok = set.order.every(id => tagRight(c.tags[id], set.phrases[id]));
+  } else if (q.type === 'shape') {
+    if (c.choice == null) { toast('選択肢をえらんでね'); return; }
+    ok = c.choice === set.shape.answer;
+  } else if (q.type === 'link') {
+    if (set.order.some(id => !(c.link[id] || []).length)) { toast('すべての言葉に行を結びつけてね'); return; }
+    ok = set.order.every(id => linkRight(c.link[id], set.phrases[id]));
+  } else {
+    if (q.ask.some(l => c.picks[l] == null)) { toast('すべての空欄をえらんでね'); return; }
+    ok = q.ask.every(l => c.picks[l] === set.blanks[l].answer);
+  }
+  c.checked = true; c.ok = ok; record(q.id, ok); Q.res[Q.i] = ok; render();
+  requestAnimationFrame(() => { const fb = $('#fb'); if (fb && window.innerWidth <= 900) fb.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+function next() {
+  if (Q.i >= Q.ids.length - 1) { Q.curs[Q.i] = Q.cur; go('result'); return; }
+  gotoStep(Q.i + 1);
+}
+
+// ---------------- 読みとき図 ----------------
+function mapHTML(set) {
+  const L = filled(set).split('\n');
+  return `<section class="card" style="padding:16px 18px">
+    <div class="tags"><span class="tag big">問題${setNo(set.id)}</span><span class="tag">${KIND[set.kind]}</span></div>
+    <div class="qtitle">🗺️ 読みとき図：${esc(set.title)}</div>
+    <p class="qtext story">${textHTML(set, { color: true })}</p>
+    <div class="legend2">${TAGKEYS.map(t => tagChip(t)).join('')}</div>
+    <div class="maptbl">${set.order.map(id => { const p = set.phrases[id]; return `<div class="mrow">
+      <div class="mph"><span class="pn">${NUM[p.no - 1]}</span>${esc(phraseText(set, id))}<div>${p.tags.map(t => tagChip(t, 'sm')).join('')}${okChips(p)}</div></div>
+      <div class="mthink">${owl('think', 26)}<span>${esc(p.think)}${p.okNote ? `<br><span class="oknote">○ ${esc(p.okNote)}</span>` : ''}</span></div>
+      <div class="mcode">${p.lines.map(n => `<div><span class="no">(${String(n).padStart(2, '0')})</span> <code class="mono">${hl(L[n - 1].trim())}</code></div>`).join('')}</div>
+    </div>`; }).join('')}</div>
+    <p class="note" style="margin:12px 2px 6px">完成したプログラム（右の番号は対応する言葉）</p>
+    ${renderCode(filled(set), set, { badge: Object.fromEntries(L.map((_, i) => [i + 1, set.order.filter(id => set.phrases[id].lines.includes(i + 1)).map(id => NUM[set.phrases[id].no - 1]).join('')])) })}
+  </section>`;
+}
+function vMap() {
+  const set = SMAP[mapSet];
+  return `<div class="fade"><div class="qtop"><button class="xbtn" data-act="${Q ? 'backquiz' : 'records'}" aria-label="もどる">←</button><b style="color:var(--navy);font-size:1.1rem">読みとき図</b></div>${mapHTML(set)}
+  <div class="btnrow"><button class="btn pri" data-act="set" data-s="${set.id}">この問題に挑戦する</button>${Q ? '<button class="btn ghost" data-act="backquiz">もどる</button>' : ''}</div></div>`;
+}
+
+// ---------------- 結果 ----------------
+function vResult() {
+  const RS = results(); const n = RS.length, ok = RS.filter(r => r.ok).length, rate = n ? ok / n : 0;
+  const msg = rate === 1 ? '全ステップ正解！文章からプログラムが見えてきたね！' : rate >= .7 ? 'よくできました！読みとき図で先生の読み方を確かめよう' : rate >= .4 ? 'いい調子！言葉→プログラム辞典も見てみよう' : 'まずは「すべて」「〜なら」「最後に」などの言葉に注目して読もう';
+  const wrong = [...new Set(RS.filter(r => !r.ok).map(r => r.id))];
+  const sets = [...new Set(Q.ids.map(id => QMAP[id].set))];
+  return `<div class="fade"><section class="card result">
+    ${owl(rate >= .7 ? 'happy' : rate >= .4 ? 'normal' : 'think', 100)}
+    <div style="color:var(--sub);font-weight:700;margin-top:4px">${esc(Q.title)}</div>
+    <div class="score">${ok}<small> / ${n} ステップ正解</small></div>
+    <p style="font-weight:900;color:var(--navy);margin:10px 0 0">${msg}</p>
+    <div class="rlist">${RS.map(r => { const q = QMAP[r.id], s = SMAP[q.set]; return `<div class="ritem"><span class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '⭕' : '❌'}</span><span class="rt">問題${setNo(s.id)} ${STEPS[q.type].icon} ${STEPS[q.type].short}<br><small>${esc(s.title)}</small></span><button class="btn ghost sm" data-act="gostep" data-k="${r.i}">見直す</button><button class="btn ghost sm" data-act="one" data-id="${q.id}">もう一度</button></div>`; }).join('')}</div>
+    <div class="btnrow">
+      ${wrong.length ? `<button class="btn pri" data-act="retrywrong">まちがえた ${wrong.length} ステップをもう一度</button>` : ''}
+      ${sets.map(sid => `<button class="btn ghost" data-act="map" data-s="${sid}">🗺️ 読みとき図（問題${setNo(sid)}）</button>`).join('')}
+      <button class="btn nav" data-act="home">ホームへ</button>
+    </div>
+  </section></div>`;
+}
+
+// ---------------- 記録 ----------------
+function vRecords() {
+  let n = 0, c = 0; Object.values(S.rec).forEach(r => { n += r.n; c += r.c; });
+  const done = QS.filter(q => S.rec[q.id]).length;
+  const statusOf = id => { const r = S.rec[id]; if (!r) return ''; if (needReview(id)) return 'rv'; return r.last ? 'ok' : 'ng'; };
+  const byStep = Object.keys(STEPS).map(k => { let a = 0, b = 0; QS.filter(q => q.type === k).forEach(q => { const r = S.rec[q.id]; if (r) { a += r.n; b += r.c; } }); return [k, a, b]; });
+  return `<div class="fade">
+  <div class="qtop"><button class="xbtn" data-act="home" aria-label="もどる">←</button><b style="color:var(--navy);font-size:1.1rem">記録・読みとき図</b></div>
+  <div class="rec-top">
+    <div class="card rbox"><div class="n">${done}<small style="font-size:.9rem;color:var(--sub)">/${QS.length}</small></div><div class="l">取り組んだステップ</div></div>
+    <div class="card rbox"><div class="n">${n ? Math.round(c / n * 100) + '%' : '-'}</div><div class="l">正答率（のべ ${n} 回）</div></div>
+    <div class="card rbox"><div class="n">${reviewIds().length}</div><div class="l">復習待ち</div></div>
+    <div class="card rbox"><div class="n">${Object.keys(S.days).length}</div><div class="l">練習した日数</div></div>
+  </div>
+  <h2 class="sec">ステップごとの正答率 <span class="pill">苦手な読み方が分かる</span></h2>
+  <section class="card" style="padding:12px 16px">${byStep.map(([k, a, b]) => `<div class="urow"><span style="font-weight:700;font-size:.9rem">${STEPS[k].icon} ${STEPS[k].short}</span><span class="ubar"><i style="width:${a ? b / a * 100 : 0}%"></i></span><span class="pct">${a ? Math.round(b / a * 100) + '%' : '<span style="color:var(--sub);font-weight:500">未挑戦</span>'}</span></div>`).join('')}</section>
+  <h2 class="sec">問題ごとの記録 <span class="pill">ステップをタップで1つだけ練習</span></h2>
+  <div class="legend"><span><i class="dot" style="background:var(--mint)"></i>正解</span><span><i class="dot" style="background:var(--orange)"></i>復習待ち</span><span><i class="dot" style="background:#DCE6CF"></i>未挑戦</span><span>★ チェック</span></div>
+  ${SETS.map((s, i) => `<section class="card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">問題${i + 1} ${esc(s.title)}</b><button class="btn ghost sm" data-act="map" data-s="${s.id}">🗺️ 読みとき図</button></div>
+      <div class="qlist">${s.qs.map(q => { const r = S.rec[q.id]; return `<button class="qi" data-act="one" data-id="${q.id}"><span class="dot ${statusOf(q.id)}"></span><span class="qt">${STEPS[q.type].icon} ${STEPS[q.type].short}<br><small style="color:var(--sub);font-weight:500">${r ? `${r.c}/${r.n}回正解` : '未挑戦'}</small></span>${S.star[q.id] ? '<span class="st">★</span>' : ''}</button>`; }).join('')}</div>
+    </section>`).join('')}
+  <div class="btnrow" style="margin-top:16px"><button class="btn ghost" data-act="savepage">💾 記録のセーブ・読みこみ</button></div>
+  </div>`;
+}
+
+// ---------------- ガイド（言葉→プログラム辞典） ----------------
+function vGuide() {
+  const dict = [
+    ['loop', '「すべての〜」「〜ごとに」「順に」「1つずつ」「〜回」', '回数の決まった繰り返し', 'i を 0 から 要素数(A) - 1 まで 1 ずつ増やしながら繰り返す:'],
+    ['loop', '「〜まで」「〜になるまで」「〜の間」', '条件による繰り返し。「〜まで」は「〜でない間」に言いかえる（条件が反対になる）', 'yosou != seikai の間繰り返す:'],
+    ['loop', '「どちらかが〜になるまで」', '「両方とも〜でない間」。「どちらか（or）」は「両方（and）」に変わる', 'a > 0 and b > 0 の間繰り返す:'],
+    ['if', '「〜なら」「〜の場合」「〜より大きければ」', '条件分岐', 'もし x > 0 ならば:'],
+    ['if', '「そうでなくても〜なら」', 'そうでなくもし（前の条件が成り立たなかったときだけ調べる）', 'そうでなくもし … ならば:'],
+    ['if', '「それ以外は」「そうでなければ」', 'そうでなければ', 'そうでなければ:'],
+    ['if', '「〜にかかわらず」「また、〜なら」', '前の「もし」の中に入れず、別の「もし」にする', 'もし A ならば: … / もし B ならば: …'],
+    ['upd', '「〜の数を数える」「何人」「何回」', 'カウンタ：0 で準備して、見つけるたびに +1', 'kosu = 0 … kosu = kosu + 1'],
+    ['upd', '「合計」「総額」', '累計：0 で準備して、1つずつ足す', 'goukei = goukei + A[i]'],
+    ['upd', '「最も大きい／小さい」「最高」「最長」', '仮の1位を覚えて、くらべて、入れかえる', 'もし A[i] > saidai ならば: saidai = A[i]'],
+    ['upd', '「最初に見つかった」「見つかったかどうか」', 'フラグ（0/1 や -1）で「もう見つけた」を記録', 'もし mitsuketa == 0 and … ならば:'],
+    ['upd', '「入れかえる」', '一時的に値を置いておく変数を使う', 't = a / a = b / b = t'],
+    ['upd', '「交互に」「順番に回す」「〜おきに」', '割り算の余り ％ を使う', '(d - 1) ％ n'],
+    ['upd', '「ランダムに」', '乱数を使う', '整数(乱数() * 10)'],
+    ['data', '「〜ごとに〜が入っている」「同じ順番で」', '配列。同じ添字が同じものを表す', 'Namae[i] と Kiroku[i]'],
+    ['data', '「〜行〜列」「表」「盤面」「座席」', '二次元配列', 'Seki[r, c]'],
+    ['out', '「最後に」「終わったら」', '繰り返しの外（後ろ）に書く', '（字下げしない）'],
+    ['out', '「〜ごとに表示」「そのたびに表示」', '繰り返しの中に書く', '（字下げする）'],
+  ];
+  return `<div class="fade">
+  <div class="qtop"><button class="xbtn" data-act="home" aria-label="もどる">←</button><b style="color:var(--navy);font-size:1.1rem">言葉→プログラム辞典</b></div>
+  <section class="card" style="padding:16px 18px"><div style="display:flex;gap:12px;align-items:center">${owl('normal', 60)}<div class="bubble">問題文の言葉は、プログラムの部品と結びついているよ。読みながら「この言葉が出たから、こう書くはず」と予想できるようになろう。なお、この道場の問題では、配列の添字はすべて 0 から始まるよ。</div></div></section>
+  <h2 class="sec">読み方の手順</h2>
+  <div class="tips">${[
+    ['目的をつかむ', '「〜を求めたい」「〜を表示したい」から、最後に何を表示するのかを最初につかむ。'],
+    ['データを確認', '配列や変数に「何が」「どんな順で」入っているか。添字が何を表すかをメモする。'],
+    ['くり返す範囲を見つける', '「すべて」「順に」「〜まで」があれば繰り返し。何について、どこからどこまで？'],
+    ['条件を見つける', '「〜なら」「それ以外は」があれば条件分岐。それは繰り返しの中？外？'],
+    ['覚えておく値を見つける', '「数える」「合計」「最も」「見つかったら」があれば、そのための変数が必要。最初の値は？'],
+    ['形を組み立てる', '最後に、繰り返し・もし・表示の入れ子（字下げ）を組み立ててから、プログラムを読む。'],
+  ].map((t, i) => `<div class="card tip"><h3><span class="tn">${i + 1}</span>${esc(t[0])}</h3><p>${esc(t[1])}</p></div>`).join('')}</div>
+  <h2 class="sec">言葉→プログラム辞典</h2>
+  <section class="card gwrap"><table class="gtable"><thead><tr><th>部品</th><th>文章の言葉</th><th>プログラムでは</th><th>例</th></tr></thead><tbody>
+  ${dict.map(r => `<tr><td>${tagChip(r[0], 'sm')}</td><td style="font-weight:700">${esc(r[1])}</td><td style="font-size:.88rem">${esc(r[2])}</td><td><code class="mono" style="font-size:.82rem;white-space:pre-wrap">${hl(r[3])}</code></td></tr>`).join('')}
+  </tbody></table></section>
+  </div>`;
+}
+
+// ---------------- セーブ ----------------
+const PREFIX = 'YMD3-';
+function encodeSave() { return PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, rec: S.rec, star: S.star, days: S.days })))); }
+function decodeSave(s) {
+  const m = String(s).replace(/\s/g, '').match(/YMD3-[A-Za-z0-9+/=]+/);
+  if (!m) { if (/YMD[12]-|FYD1-/.test(s)) throw new Error('これは別の道場のセーブデータです'); throw new Error('セーブデータが見つかりません'); }
+  let d; try { d = JSON.parse(decodeURIComponent(escape(atob(m[0].slice(PREFIX.length))))); } catch (e) { throw new Error('セーブデータがこわれているようです'); }
+  if (!d.rec) throw new Error('読みこめませんでした');
+  return d;
+}
+function vSave() {
+  return `<div class="fade">
+  <div class="qtop"><button class="xbtn" data-act="home" aria-label="もどる">←</button><b style="color:var(--navy);font-size:1.1rem">記録のセーブ・読みこみ</b></div>
+  <section class="card sel-sec">
+    <p class="sel-h">① 今の記録を保存する</p>
+    <p style="margin:0 0 4px;font-size:.92rem">「ファイルに保存」でセーブファイル（.txt）を作り、自分のフォルダに保存しておこう。</p>
+    <div class="btnrow" style="margin-top:8px"><button class="btn pri" data-act="filesave">💾 ファイルに保存</button><button class="btn ghost" data-act="copysave">📋 セーブコードをコピー</button></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:.85rem;color:var(--sub);font-weight:700">セーブコードを表示する（メモ帳などに貼りつけて保存することもできます）</summary>
+    <textarea class="code-area" readonly id="savecode" style="margin-top:8px">${esc(encodeSave())}</textarea></details>
+  </section>
+  <section class="card sel-sec">
+    <p class="sel-h">② 保存しておいた記録を読みこむ</p>
+    <p style="margin:0 0 4px;font-size:.92rem">保存したセーブファイルを選ぶか、セーブコードを貼りつけてください。</p>
+    <div class="btnrow" style="margin-top:8px"><label class="btn nav" style="text-align:center;cursor:pointer">📂 ファイルから読みこむ<input type="file" id="loadfile" accept=".txt,text/plain" hidden></label></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:.85rem;color:var(--sub);font-weight:700">セーブコードを貼りつけて読みこむ</summary>
+    <textarea class="code-area" id="loadcode" placeholder="YMD3- から始まるコードを貼りつけ" style="margin-top:8px"></textarea>
+    <div class="btnrow"><button class="btn ghost" data-act="loadsave">貼りつけたコードを読みこむ</button></div></details>
+    ${pendingRestore ? `<div class="hintbox" style="margin-top:12px"><b>このセーブデータには ${Object.keys(pendingRestore.rec).length} ステップぶんの記録があります。</b><br>どうしますか？
+      <div class="btnrow"><button class="btn mint sm" data-act="restore" data-m="merge">今の記録と合わせる</button><button class="btn ghost sm" data-act="restore" data-m="replace">置きかえる</button><button class="btn ghost sm" data-act="restore" data-m="cancel">やめる</button></div></div>` : ''}
+  </section>
+  <section class="card sel-sec">
+    <p class="sel-h">③ 記録を消す</p>
+    <div class="btnrow" style="margin-top:0">${S._askReset ? '<button class="btn sm" style="background:var(--red);color:#fff" data-act="reset" data-m="yes">本当に消す</button><button class="btn ghost sm" data-act="reset" data-m="no">やめる</button>' : '<button class="btn ghost sm" data-act="reset" data-m="ask">すべての記録を消す</button>'}</div>
+  </section></div>`;
+}
+
+// ---------------- トレース ----------------
+let T = null;
+function openTrace() {
+  const q = QMAP[Q.ids[Q.i]], set = SMAP[q.set];
+  T = { q, set, i: 0, playing: false, timer: null, speed: 650 };
+  runTrace(); document.body.style.overflow = 'hidden'; renderTrace();
+}
+function runTrace() { T.src = filled(T.set); T.res = DNCL.trace(T.src); T.i = 0; }
+function closeTrace() { stopPlay(); T = null; $('#ov').innerHTML = ''; document.body.style.overflow = ''; }
+function stopPlay() { if (T && T.timer) { clearInterval(T.timer); T.timer = null; } if (T) T.playing = false; }
+function togglePlay() {
+  if (T.playing) { stopPlay(); renderTrace(); return; }
+  if (T.i >= T.res.events.length - 1) T.i = 0;
+  T.playing = true;
+  T.timer = setInterval(() => { if (T.i < T.res.events.length - 1) { T.i++; renderTrace(); } else { stopPlay(); renderTrace(); } }, T.speed);
+  renderTrace();
+}
+function varHTML(name, v, pv) {
+  const fv = x => typeof x === 'string' ? '"' + esc(x) + '"' : esc(DNCL.fmt(x));
+  const changed = JSON.stringify(v) !== JSON.stringify(pv);
+  if (Array.isArray(v) && v.length && Array.isArray(v[0])) {
+    const cols = Math.max(...v.map(r => r.length));
+    let h = `<table class="grid2"><tr><th></th>${Array.from({ length: cols }, (_, j) => `<th>${j}</th>`).join('')}</tr>`;
+    v.forEach((row, i) => { h += `<tr><th>${i}</th>` + row.map((x, j) => `<td class="${pv && pv[i] && pv[i][j] !== x ? 'chg' : ''}">${fv(x)}</td>`).join('') + '</tr>'; });
+    return `<div class="var${changed ? ' chg' : ''}"><span class="vn">${esc(name)}</span>${h}</table></div>`;
+  }
+  if (Array.isArray(v)) return `<div class="var${changed ? ' chg' : ''}"><span class="vn">${esc(name)}</span><span class="arr">${v.map((x, i) => `<span class="cell"><span class="ix">${i}</span><span class="cv${pv && pv[i] !== x ? ' chg' : ''}">${fv(x)}</span></span>`).join('')}</span></div>`;
+  return `<div class="var${changed ? ' chg' : ''}"><span class="vn">${esc(name)}</span><span class="vv">${fv(v)}</span></div>`;
+}
+function renderTrace() {
+  if (!T) return;
+  const ev = T.res.events[T.i], prev = T.i > 0 ? T.res.events[T.i - 1] : null, N = T.res.events.length, set = T.set;
+  const out = T.res.out.slice(0, ev.outLen);
+  const noteCls = ev.error ? 'e' : ev.cond === true ? 't' : ev.cond === false ? 'f' : '';
+  const badge = {}; set.order.forEach(id => set.phrases[id].lines.forEach(n => { badge[n] = (badge[n] || '') + NUM[set.phrases[id].no - 1]; }));
+  const curPh = ev.line ? set.order.filter(id => set.phrases[id].lines.includes(ev.line)) : [];
+  const sc = $('#trcode'); const keepTop = sc ? sc.scrollTop : 0;
+  $('#ov').innerHTML = `<div class="ov" data-act="ovbg"><div class="tr" role="dialog" aria-label="トレース">
+    <div class="tr-h"><div class="tt">▶ トレース：問題${setNo(set.id)} ${esc(set.title)}<small>1行ずつ実行して、文章のどの部分が動いているか確かめよう${set.random ? '（乱数を使うので実行するたびに結果が変わります）' : ''}</small></div><button class="xbtn" style="background:transparent;border-color:#9cc07a;color:#fff" data-act="tclose" aria-label="閉じる">✕</button></div>
+    <div class="tr-b">
+      <div><div class="tr-code" id="trcode">${renderCode(T.src, set, { hl: ev.line, err: ev.error, badge })}</div></div>
+      <div>
+        <div class="tnote ${noteCls}"><span class="stp">${ev.end ? '終了' : (T.i + 1) + '/' + (N - 1)}</span><span>${ev.line ? `(${String(ev.line).padStart(2, '0')}) ` : ''}${esc(ev.note)}</span></div>
+        <div class="nowph">${curPh.length ? curPh.map(id => `<div><span class="pn">${NUM[set.phrases[id].no - 1]}</span>「${esc(phraseText(set, id))}」</div>`).join('') : '<span style="color:var(--sub)">この行は、文章には直接書かれていない準備・補助の部分です</span>'}</div>
+        <div class="vh">📦 変数</div>
+        <div class="vlist">${ev.snap.order.length ? ev.snap.order.map(k => varHTML(k, ev.snap.vars[k], prev ? prev.snap.vars[k] : undefined)).join('') : '<div class="empty-state" style="padding:8px">まだ変数はありません</div>'}</div>
+        <div class="vh">🖥️ 表示</div>
+        <div class="console">${out.length ? out.map((l, i) => `<div class="ln${ev.show && i === out.length - 1 ? ' new' : ''}">${esc(l)}</div>`).join('') : '<span class="empty">（まだ何も表示されていません）</span>'}</div>
+      </div>
+    </div>
+    <div class="tr-c">
+      <button class="cb" data-act="tfirst" title="最初へ">⏮</button>
+      <button class="cb" data-act="tprev" title="1つもどる">◀</button>
+      <button class="cb main" data-act="tnext">1行すすむ ▶</button>
+      <button class="cb play ${T.playing ? 'on' : ''}" data-act="tplay" title="自動再生">${T.playing ? '⏸' : '⏵'}</button>
+      <button class="cb" data-act="tlast" title="最後へ">⏭</button>
+      ${set.random ? '<button class="cb" data-act="trerun" title="もう一度実行（乱数が変わる）">🎲</button>' : ''}
+      <input type="range" min="0" max="${N - 1}" value="${T.i}" id="tslider" aria-label="ステップ">
+    </div>
+  </div></div>`;
+  const box = $('#trcode'); box.scrollTop = keepTop;
+  const cur = box.querySelector('.cl.hl, .cl.errl');
+  if (cur) { const br = box.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.top < br.top + 8 || cr.bottom > br.bottom - 8) box.scrollTop += (cr.top + cr.height / 2) - (br.top + br.height / 2); }
+}
+
+// ---------------- 描画・操作 ----------------
+function render() {
+  const V = { home: vHome, quiz: vQuiz, result: vResult, records: vRecords, guide: vGuide, savepage: vSave, map: vMap };
+  $('#app').innerHTML = V[view]();
+}
+function setLink(id, n) {
+  const c = Q.cur;
+  const a = c.link[id] || (c.link[id] = []);
+  const i = a.indexOf(n);
+  if (i >= 0) a.splice(i, 1); else a.push(n);
+  render();
+}
+const ACT = {
+  home: () => { Q = null; go('home'); },
+  guide: () => go('guide'),
+  records: () => { Q = null; go('records'); },
+  savepage: () => { pendingRestore = null; S._askReset = false; go('savepage'); },
+  map: el => { mapSet = el.dataset.s; go('map'); },
+  backquiz: () => go(Q && results().length < Q.ids.length ? 'quiz' : 'result'),
+  font: () => {
+    const steps = [0.9, 1, 1.12, 1.25]; const i = steps.indexOf(S.font || 1);
+    S.font = steps[(i + 1) % steps.length]; save();
+    document.documentElement.style.setProperty('--fs', S.font);
+    toast('文字の大きさ：' + ['小', '標準', '大', '特大'][steps.indexOf(S.font)]);
+  },
+  omakase: () => omakase(),
+  review: () => startSession(byOrder(reviewIds()), '復習'),
+  stars: () => startSession(byOrder(starIds()), 'チェックしたステップ'),
+  set: el => { const s = SMAP[el.dataset.s]; startSession(setIds(s.id), `問題${setNo(s.id)} ${s.title}`); },
+  one: el => { const q = QMAP[el.dataset.id]; startSession([q.id], `問題${setNo(q.set)} ${STEPS[q.type].short}`); },
+  quit: () => { if (results().length) { Q.curs[Q.i] = Q.cur; go('result'); } else ACT.home(); },
+  prevstep: () => gotoStep(Q.i - 1),
+  skip: () => { if (Q.i < Q.ids.length - 1) gotoStep(Q.i + 1); else { Q.curs[Q.i] = Q.cur; if (results().length) go('result'); else ACT.home(); } },
+  setstep: el => { const s = SMAP[el.dataset.s]; startSession(setIds(s.id), `問題${setNo(s.id)} ${s.title}`); gotoStep(+el.dataset.k); },
+  gostep: el => { view = 'quiz'; gotoStep(+el.dataset.k); },
+  retry: () => { Q.cur = newCur(QMAP[Q.ids[Q.i]]); Q.curs[Q.i] = Q.cur; render(); window.scrollTo(0, 0); },
+  star: () => { const id = Q.ids[Q.i]; if (S.star[id]) delete S.star[id]; else S.star[id] = 1; save(); render(); toast(S.star[id] ? '★ チェックしました' : 'チェックをはずしました'); },
+  hint: () => { Q.cur.hint = true; render(); },
+  tagt: el => {
+    const c = Q.cur; if (c.checked) return;
+    const a = c.tags[el.dataset.p], t = el.dataset.t, i = a.indexOf(t);
+    if (i >= 0) a.splice(i, 1); else a.push(t);
+    render();
+  },
+  pickopt: el => { if (Q.cur.checked) return; Q.cur.choice = +el.dataset.o; render(); },
+  pickblank: el => { if (Q.cur.checked) return; Q.cur.picks[el.dataset.l] = +el.dataset.o; render(); },
+  linkphrase: el => { if (Q.cur.checked) return; Q.cur.active = el.dataset.p; render(); },
+  linktoggle: (el, e) => { e.stopPropagation(); if (Q.cur.checked) return; Q.cur.active = el.dataset.p; setLink(el.dataset.p, +el.dataset.n); },
+  linkline: el => { if (Q.cur.checked || !Q.cur.active) return; setLink(Q.cur.active, +el.dataset.n); },
+  check: () => check(),
+  next: () => next(),
+  retrywrong: () => startSession(byOrder([...new Set(results().filter(r => !r.ok).map(r => r.id))]), 'まちがえたステップ'),
+  trace: () => openTrace(),
+  tclose: () => closeTrace(),
+  ovbg: (el, e) => { if (e.target === el) closeTrace(); },
+  tnext: () => { stopPlay(); if (T.i < T.res.events.length - 1) T.i++; renderTrace(); },
+  tprev: () => { stopPlay(); if (T.i > 0) T.i--; renderTrace(); },
+  tfirst: () => { stopPlay(); T.i = 0; renderTrace(); },
+  tlast: () => { stopPlay(); T.i = T.res.events.length - 1; renderTrace(); },
+  tplay: () => togglePlay(),
+  trerun: () => { stopPlay(); runTrace(); renderTrace(); toast('🎲 もう一度実行しました'); },
+  filesave: async () => {
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '_' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    const filename = `よみとき道場3_セーブ_${stamp}.txt`;
+    const done = QS.filter(q => S.rec[q.id]).length;
+    const text = `よみとき道場3 セーブデータ\r\n保存日時：${d.toLocaleString('ja-JP')}\r\n取り組んだステップ：${done} / ${QS.length}\r\n\r\n※ このファイルは「記録のセーブ」→「ファイルから読みこむ」で選んでください。\r\n※ 下の行は書きかえないでください。\r\n\r\n${encodeSave()}\r\n`;
+    let dl = null;
+    try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+    if (dl) {
+      try { await dl.save({ filename, data: text }); toast('💾 保存しました'); }
+      catch (e) {
+        if (e && e.code === 'declined') toast('保存をキャンセルしました');
+        else if (e && e.code === 'rate_limited') toast('少し待ってからもう一度おしてね');
+        else toast('⚠ ここでは保存できませんでした。「セーブコードをコピー」を使ってね');
+      }
+      return;
+    }
+    try {
+      const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain' }));
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast('💾 保存しました（ダウンロードフォルダを確認してね）');
+    } catch (e) { toast('⚠ 保存できませんでした。「セーブコードをコピー」を使ってね'); }
+  },
+  copysave: async () => {
+    const ta = $('#savecode');
+    try { await navigator.clipboard.writeText(ta.value); toast('📋 コピーしました'); }
+    catch (e) { ta.closest('details').open = true; ta.focus(); ta.select(); toast('選択しました。Ctrl+C（長押し→コピー）でコピーしてね'); }
+  },
+  loadsave: () => { try { pendingRestore = decodeSave($('#loadcode').value); render(); } catch (e) { toast('⚠ ' + e.message); } },
+  restore: el => {
+    const m = el.dataset.m, d = pendingRestore;
+    if (m === 'cancel' || !d) { pendingRestore = null; render(); return; }
+    if (m === 'replace') { S.rec = d.rec || {}; S.star = d.star || {}; S.days = d.days || {}; }
+    else {
+      Object.entries(d.rec || {}).forEach(([id, r]) => { const a = S.rec[id]; if (!a || (r.t || 0) > (a.t || 0)) S.rec[id] = r; });
+      Object.assign(S.star, d.star || {});
+      Object.entries(d.days || {}).forEach(([k, v]) => { S.days[k] = Math.max(S.days[k] || 0, v); });
+    }
+    save(); pendingRestore = null; toast('✅ 記録を読みこみました'); go('home');
+  },
+  reset: el => {
+    const m = el.dataset.m;
+    if (m === 'ask') S._askReset = true; else if (m === 'no') S._askReset = false;
+    else { S.rec = {}; S.star = {}; S.days = {}; S._askReset = false; save(); toast('記録を消しました'); }
+    render();
+  },
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('select')) return;
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const f = ACT[el.dataset.act]; if (f) f(el, e);
+});
+document.addEventListener('change', e => {
+  if (e.target.classList && e.target.classList.contains('lsel') && Q) {
+    const v = +e.target.value; const id = e.target.dataset.p;
+    if (v) setLink(id, v); else { delete Q.cur.link[id]; render(); }
+    return;
+  }
+  if (e.target.id === 'loadfile') {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { try { pendingRestore = decodeSave(String(rd.result)); render(); } catch (err) { toast('⚠ ' + err.message); } };
+    rd.readAsText(f); e.target.value = '';
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'tslider' && T) { stopPlay(); T.i = +e.target.value; renderTrace(); const s = $('#tslider'); if (s) s.focus(); }
+});
+document.addEventListener('keydown', e => {
+  if (!T) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); ACT.tnext(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); ACT.tprev(); }
+  else if (e.key === 'Escape') closeTrace();
+});
+render();
+})();
+
+</script>
+</body>
+</html>
