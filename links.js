@@ -89,6 +89,14 @@ const APPS = [
     added: "2026-11-03"
   },
   {
+    title: "データ分析ラボ",
+    url: "https://a-atsu-lab.github.io/data-lab.html",
+    description: "データの整理からやります。相関分析や回帰分析で、データを予測しましょう。",
+    category: ["情報Ⅰ"],
+    icon: "📈",
+    added: "2026-12-03"
+  },
+  {
     title: "プログラムよみとき道場１（基礎編）",
     url: "https://a-atsu-lab.github.io/pro-yomitoki-v1",
     description: "共通テスト用の言語表記のプログラミング練習問題です。スマホでもできます。入試まで使ってください。B社の分析では、共通テストの情報Ⅰではプログラミングができるかで最も差が付くようです。近道はありません。とにかくプログラムを読みまくりましょう。そのうちできるようになります。",
