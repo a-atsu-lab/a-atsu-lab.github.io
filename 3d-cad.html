@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>かたちラボ3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ecef;--panel:#f7f7f7;--panel2:#fff;--line:#cfd4da;--text:#202428;--sub:#5d6670;--accent:#1f6feb;--dark:#2b2f33}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;color:var(--text);background:var(--bg);font-size:12.5px;overflow:hidden}
+button{font-family:inherit}
+#app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh}
+#topbar{display:flex;align-items:center;gap:4px;padding:4px 8px;background:var(--dark);color:#fff}
+.logo{font-weight:700;display:flex;align-items:center;gap:6px;margin-right:6px;white-space:nowrap}
+.logo svg{width:20px;height:20px}
+#projName{background:transparent;border:1px solid transparent;color:#fff;font:inherit;padding:3px 6px;border-radius:4px;width:170px}
+#projName:hover,#projName:focus{border-color:#555c63;outline:none;background:#383d42}
+.tb{background:transparent;color:#dde2e7;border:1px solid transparent;border-radius:5px;padding:3px 8px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tb:hover{background:#40464c;color:#fff}.tb:disabled{opacity:.35;cursor:default;background:transparent}
+.tb svg{width:15px;height:15px}
+.sep{width:1px;height:18px;background:#50565c;margin:0 4px}
+.spacer{flex:1}
+#toolbar{display:flex;align-items:center;gap:1px;padding:3px 6px;background:linear-gradient(#fbfbfb,#ececec);border-bottom:1px solid var(--line);overflow-x:auto}
+.tsep{width:1px;height:30px;background:var(--line);margin:0 5px;flex:none}
+.tool{width:38px;height:36px;flex:none;border:1px solid transparent;border-radius:4px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;color:#2b2f33;padding:0}
+.tool svg{width:24px;height:24px}
+.tool:hover{background:#fff;border-color:#c2c8ce}
+.tool.on{background:#dbe8ff;border-color:#7aa5ee}
+.tool .k{position:absolute;right:2px;bottom:0;font-size:8.5px;color:#7d868f;font-weight:700}
+#main{display:grid;grid-template-columns:1fr 290px;min-height:0}
+#viewport{position:relative;overflow:hidden;min-height:0;background:linear-gradient(#a9c7e6 0%,#d8e6f3 45%,#eef3f7 100%)}
+#viewport canvas{display:block;touch-action:none}
+#tray{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+.sec{border-bottom:1px solid var(--line)}
+.sec>h3{margin:0;font-size:12px;font-weight:700;padding:6px 10px;background:linear-gradient(#f3f4f5,#e4e7ea);cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
+.sec>h3::before{content:'▾';font-size:10px;color:var(--sub)}
+.sec.closed>h3::before{content:'▸'}
+.sec.closed>.body{display:none}
+.sec>.body{padding:8px 10px;background:var(--panel2)}
+.ins-title{font-weight:700;font-size:13px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.ins-title svg{width:22px;height:22px}
+.ins-desc{color:var(--sub);margin-bottom:6px;line-height:1.6}
+.ins ol{margin:4px 0 6px;padding-left:18px;line-height:1.7}
+.ins .keys{background:#f3f6fa;border-radius:6px;padding:5px 8px;line-height:1.75;font-size:11.5px}
+.kbd{display:inline-block;border:1px solid #c3cad1;border-bottom-width:2px;border-radius:3px;padding:0 4px;font-size:10.5px;background:#fff;font-family:ui-monospace,monospace;color:#2b333b;line-height:1.4}
+.ei-row{display:flex;align-items:center;gap:6px;margin:4px 0}
+.ei-row label{width:76px;flex:none;color:#3c454e}
+.ei-row input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:3px;padding:3px 6px;font:inherit}
+.ei-val{font-variant-numeric:tabular-nums}
+.ei-head{font-weight:700;margin-bottom:4px}
+.btnrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.btn{border:1px solid #bfc6cd;background:#fff;border-radius:4px;padding:4px 9px;font-size:12px;cursor:pointer;color:var(--text)}
+.btn:hover{background:#f0f4f8}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.danger{color:#b42318}
+.sw-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.sw{aspect-ratio:1;border-radius:4px;border:1px solid #b8bfc6;cursor:pointer;position:relative}
+.sw.on{outline:2px solid var(--accent);outline-offset:1px}
+.sw.def{background:linear-gradient(135deg,#f3f2ec 50%,#a7b4c8 50%)}
+.matname{margin-top:6px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.ol-row{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:3px;cursor:pointer}
+.ol-row:hover{background:#eef3f9}.ol-row.sel{background:#dbe8ff}.ol-row.edit{background:#fff3d6}
+.ol-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-row .eye{border:0;background:transparent;cursor:pointer;color:var(--sub)}
+.stat{display:flex;justify-content:space-between;padding:2px 0}.stat b{font-variant-numeric:tabular-nums}
+.check{display:flex;align-items:center;gap:6px;margin:4px 0;cursor:pointer}
+.note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:6px;background:#f3f6fa;border-radius:6px;padding:6px 8px}
+#status{display:flex;align-items:center;gap:10px;padding:3px 8px;background:linear-gradient(#f2f2f2,#e2e2e2);border-top:1px solid var(--line);white-space:nowrap}
+#hint{flex:1;overflow:hidden;text-overflow:ellipsis;color:#30373d}
+#vcbWrap{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);padding-left:10px}
+#vcbLabel{color:var(--sub);min-width:40px;text-align:right}
+#vcb{width:170px;border:1px solid #aeb6be;border-radius:3px;padding:3px 6px;font:inherit;font-variant-numeric:tabular-nums;background:#fff}
+#vcb:focus{outline:2px solid #9ec0f7}
+#tip{position:absolute;pointer-events:none;background:#fffbe0;border:1px solid #c9b96a;color:#3a3200;font-size:11.5px;padding:1px 6px;border-radius:3px;white-space:nowrap;display:none;z-index:5}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mlabel{position:absolute;transform:translate(-50%,-130%);background:rgba(255,255,255,.95);border:1px solid #8c959e;color:#1d232a;font-size:11.5px;padding:1px 6px;border-radius:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#selbox{position:absolute;border:1px solid #1f6feb;background:rgba(31,111,235,.08);display:none;pointer-events:none}
+#selbox.cross{border-style:dashed;background:rgba(31,180,80,.08);border-color:#178a3c}
+#bzbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border:1px solid #9ec0f7;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 10px;display:none;align-items:center;gap:8px;z-index:5;white-space:nowrap}
+#ctxmenu{position:fixed;background:#fff;border:1px solid #aeb6be;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0;display:none;z-index:40;min-width:180px}
+#ctxmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 14px;font-size:12.5px;cursor:pointer}
+#ctxmenu button:hover{background:#e8f0fe}
+#ctxmenu hr{border:0;border-top:1px solid #e3e6e9;margin:4px 0}
+#ctxbar{position:absolute;left:10px;top:10px;background:#fff7dc;border:1px solid #e0c56b;border-radius:6px;padding:4px 10px;display:none;z-index:4}
+#welcome{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:18px 22px;max-width:460px;z-index:6;line-height:1.8}
+#welcome h2{margin:0 0 4px;font-size:17px}
+#welcome ol{margin:6px 0 10px;padding-left:20px}
+.modal{position:fixed;inset:0;background:rgba(20,26,32,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.mbox{background:#fff;border-radius:10px;max-width:840px;width:calc(100% - 40px);max-height:calc(100% - 60px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.mhead h3{margin:0;font-size:15px}
+.mbody{padding:12px 18px;line-height:1.75}
+.mbody table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0 10px}
+.mbody th,.mbody td{border:1px solid var(--line);padding:3px 7px;text-align:left}.mbody th{background:#f1f3f5}
+.mbody pre{background:#22272e;color:#e1e7ee;padding:10px 12px;border-radius:8px;font-size:11px;max-height:320px;overflow:auto}
+.tabs{display:flex;gap:4px;margin-bottom:6px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:3px 10px;cursor:pointer}.tabs button.on{background:var(--dark);color:#fff}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(32,36,40,.94);color:#fff;padding:7px 16px;border-radius:7px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:80vw;text-align:center}
+#toast.show{opacity:1}
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;flex-direction:column;gap:8px;color:var(--sub);text-align:center;line-height:1.8;padding:20px}
+@media (max-width:900px){#main{grid-template-columns:1fr 0}#tray{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="loading"><div style="font-size:16px;font-weight:700;color:#202428">かたちラボ3D</div><div id="loadingMsg">読み込み中…</div></div>
+<div id="app">
+  <header id="topbar">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#e5534b" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 12 21 7M12 12 3 7M12 12v10" stroke="#8fb8ff"/></svg>かたちラボ3D</div>
+    <input id="projName" value="無題のモデル" title="モデルの名前（保存するときのファイル名になります）">
+    <div class="sep"></div>
+    <button class="tb" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>新規</button>
+    <button class="tb" id="btnOpen" title="開く（Ctrl+O）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h7l2 2h9v11H3z"/></svg>開く</button>
+    <button class="tb" id="btnSave" title="保存（Ctrl+S）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>保存</button>
+    <button class="tb" id="btnExport" title="3Dプリンタ用のSTLファイルを書き出し"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>STL書き出し</button>
+    <div class="sep"></div>
+    <button class="tb" id="btnUndo" title="元に戻す（Ctrl+Z）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="tb" id="btnRedo" title="やり直し（Ctrl+Y）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <div class="spacer"></div>
+    <button class="tb" id="btnSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
+    <button class="tb" id="btnHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>操作ガイド</button>
+  </header>
+  <nav id="toolbar"></nav>
+  <div id="main">
+    <div id="viewport">
+      <div id="labels"></div>
+      <div id="selbox"></div>
+      <div id="tip"></div>
+      <div id="bzbar"><span>ペン：点 <b id="bzCount">0</b> 個　最初の点をクリックで閉じる</span><button class="btn primary" id="bzOk">ここで終わる (Enter)</button><button class="btn" id="bzCancel">やめる (Esc)</button></div>
+      <div id="ctxbar">グループを編集中：<b id="ctxName"></b>　<button class="btn" id="ctxExit">編集を終わる (Esc)</button></div>
+      <div id="welcome">
+        <h2>かたちラボ3D へようこそ</h2>
+        <div style="color:#5d6670">面を描いて、押し出して、形を作るCADです（SketchUpと同じ考え方）。</div>
+        <ol>
+          <li><b>長方形</b>ツール（<span class="kbd">R</span>）で床に長方形を描く</li>
+          <li><b>プッシュ/プル</b>（<span class="kbd">P</span>）で面をクリックし、引き上げてクリック</li>
+          <li>上の面に<b>線</b>（<span class="kbd">L</span>）を引き、その線を<b>移動</b>（<span class="kbd">M</span>）で持ち上げると屋根になる</li>
+        </ol>
+        <div style="font-size:12px;color:#5d6670">視点：<span id="welcomeMouse"></span><br>右の「インストラクター」に、いま使っている道具の使い方が出ます。</div>
+        <div class="btnrow" style="margin-top:10px"><button class="btn primary" id="welcomeClose">はじめる</button><button class="btn" id="welcomeHelp">操作ガイド</button></div>
+      </div>
+    </div>
+    <aside id="tray">
+      <div class="sec" id="secIns"><h3>インストラクター</h3><div class="body ins" id="insBody"></div></div>
+      <div class="sec" id="secEi"><h3>エンティティ情報</h3><div class="body" id="eiBody"></div></div>
+      <div class="sec closed" id="secImg"><h3>下絵（画像）</h3><div class="body" id="imgBody"></div></div>
+      <div class="sec" id="secMat"><h3>マテリアル（色）</h3><div class="body"><div class="sw-grid" id="swatches"></div><div class="matname"><span id="matName"></span><input type="color" id="matCustom" title="好きな色を作る" style="width:30px;height:22px;border:1px solid #bbb;padding:0;margin-left:auto"></div></div></div>
+      <div class="sec" id="secOl"><h3>アウトライナー（グループ）</h3><div class="body" id="olBody"></div></div>
+      <div class="sec" id="secShikumi"><h3>しくみを見る（情報Ⅰ）</h3><div class="body">
+        <label class="check"><input type="checkbox" id="chkTris">面を三角形に分けて表示</label>
+        <div class="stat"><span>面（多角形）の数</span><b id="stFaces">0</b></div>
+        <div class="stat"><span>線（エッジ）の数</span><b id="stEdges">0</b></div>
+        <div class="stat"><span>頂点の数</span><b id="stVerts">0</b></div>
+        <div class="stat"><span>表示用の三角形の数</span><b id="stTris">0</b></div>
+        <div class="stat"><span>STLにしたときのサイズ</span><b id="stSize">0 B</b></div>
+        <div class="btnrow"><button class="btn" id="btnData">データの中身を見る</button></div>
+        <div class="note">このアプリは形を「頂点・線・面」で記録しています。画面に表示するときや3Dプリンタ用のSTLにするときは、面を三角形に分けます。同じ形でも、表し方によってデータの量が変わります。</div>
+      </div></div>
+    </aside>
+  </div>
+  <footer id="status"><span id="hint"></span><div id="vcbWrap"><span id="vcbLabel">寸法</span><input id="vcb" autocomplete="off" title="数値を入力してEnter（例：1200、3m、1800,900）"></div></footer>
+</div>
+<div id="ctxmenu"></div>
+<div class="modal" id="modal"><div class="mbox"><div class="mhead"><h3 id="modalTitle"></h3><button class="btn" id="modalClose">閉じる</button></div><div class="mbody" id="modalBody"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fileInput" accept=".json" style="display:none">
+<input type="file" id="imgInput" accept="image/*" style="display:none">
+<script>
+setTimeout(function(){ if(!window.__cadReady){ var m=document.getElementById('loadingMsg'); if(m) m.innerHTML='3D表示用のライブラリ（Three.js）を読み込めませんでした。<br>インターネット接続や、学校のネットワークのフィルタ（cdn.jsdelivr.net）を確認してください。'; } }, 12000);
+window.addEventListener('error', function(e){ if(!window.__cadReady){ var m=document.getElementById('loadingMsg'); if(m) m.textContent='起動に失敗しました：'+(e.message||''); } });
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+// ==KERNEL-START==
+// 面と線で形を表すモデル（SketchUp方式）。単位はmm。
+const TOL = 1e-3, PTOL = 0.01;
+const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const vsc = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vlen = a => Math.hypot(a[0], a[1], a[2]);
+const vnorm = a => { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const vdist = (a, b) => vlen(vsub(a, b));
+const rnd = x => { const y = Math.round(x * 1e4) / 1e4; return Object.is(y, -0) ? 0 : y; };
+function basisU(n) { return Math.abs(n[2]) > 0.999 ? [1, 0, 0] : vnorm(vcross([0, 0, 1], n)); }
+function canon(n, w) { const s = Math.abs(n[0]) > 1e-6 ? n[0] : Math.abs(n[1]) > 1e-6 ? n[1] : n[2]; return s < 0 ? [vsc(n, -1), -w] : [n.slice(), w]; }
+const plKey = (n, w) => n.map(x => Math.round(x * 1e4)).join(',') + '@' + Math.round(w * 100);
+function segParam(p, a, b) {
+  const ab = vsub(b, a), L2 = vdot(ab, ab); if (L2 < 1e-12) return null;
+  const t = vdot(vsub(p, a), ab) / L2; const L = Math.sqrt(L2);
+  if (t * L < TOL || (1 - t) * L < TOL) return null;
+  if (vdist(p, vadd(a, vsc(ab, t))) > TOL) return null;
+  return t;
+}
+function segInt2(p1, p2, p3, p4) {
+  const r = [p2[0] - p1[0], p2[1] - p1[1]], s = [p4[0] - p3[0], p4[1] - p3[1]];
+  const d = r[0] * s[1] - r[1] * s[0]; if (Math.abs(d) < 1e-12) return null;
+  const q = [p3[0] - p1[0], p3[1] - p1[1]];
+  const t = (q[0] * s[1] - q[1] * s[0]) / d, u = (q[0] * r[1] - q[1] * r[0]) / d;
+  const L1 = Math.hypot(r[0], r[1]), L2 = Math.hypot(s[0], s[1]);
+  if (t * L1 > TOL && (1 - t) * L1 > TOL && u * L2 > TOL && (1 - u) * L2 > TOL) return [t, u];
+  return null;
+}
+function pip2(pt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+function area2(poly) { let s = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; }
+// 2D多角形（穴なし）の耳切り三角形分割。戻り値は添字の三つ組
+function earClip(pts) {
+  const n = pts.length; if (n < 3) return [];
+  let idx = [...Array(n).keys()]; if (area2(pts) < 0) idx.reverse();
+  const tris = []; let guard = 0;
+  const cross = (a, b, c) => (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0]);
+  while (idx.length > 3 && guard++ < 10000) {
+    let cut = false;
+    for (let i = 0; i < idx.length; i++) {
+      const a = idx[(i - 1 + idx.length) % idx.length], b = idx[i], c = idx[(i + 1) % idx.length];
+      if (cross(a, b, c) <= 1e-12) continue;
+      let ok = true;
+      for (const k of idx) { if (k === a || k === b || k === c) continue; if (cross(a, b, k) >= 0 && cross(b, c, k) >= 0 && cross(c, a, k) >= 0) { ok = false; break; } }
+      if (!ok) continue;
+      tris.push([a, b, c]); idx.splice(i, 1); cut = true; break;
+    }
+    if (!cut) break;
+  }
+  if (idx.length === 3) tris.push(idx.slice());
+  return tris;
+}
+
+class Geo {
+  constructor() { this.V = new Map(); this.E = new Map(); this.F = new Map(); this.ek = new Map(); this.nid = 1; this._vi = null; }
+  cellKey(p, dx = 0, dy = 0, dz = 0) { return (Math.floor(p[0]) + dx) + ',' + (Math.floor(p[1]) + dy) + ',' + (Math.floor(p[2]) + dz); }
+  vindex() { if (!this._vi) { this._vi = new Map(); for (const [id, v] of this.V) this.viAdd(id, v.p); } return this._vi; }
+  viAdd(id, p) { if (!this._vi) return; const k = this.cellKey(p); if (!this._vi.has(k)) this._vi.set(k, new Set()); this._vi.get(k).add(id); }
+  delV(id) { const v = this.V.get(id); if (!v) return; if (this._vi) { const s = this._vi.get(this.cellKey(v.p)); if (s) s.delete(id); } this.V.delete(id); }
+  static fromJSON(o) {
+    const g = new Geo(); g.nid = o.nid || 1;
+    for (const [id, x, y, z] of o.V) g.V.set(id, { p: [x, y, z] });
+    for (const [id, a, b, fl] of o.E) { g.E.set(id, Object.assign({ a, b }, fl || {})); g.ek.set(g.key(a, b), id); }
+    for (const [id, outer, holes, mat] of o.F) { const f = { outer, holes: holes || [], mat: mat || null }; f.n = g.newell(outer); g.F.set(id, f); }
+    return g;
+  }
+  toJSON() {
+    return {
+      nid: this.nid,
+      V: [...this.V].map(([id, v]) => [id, v.p[0], v.p[1], v.p[2]]),
+      E: [...this.E].map(([id, e]) => [id, e.a, e.b, (e.curve || e.soft) ? Object.assign({}, e.curve ? { curve: 1 } : {}, e.soft ? { soft: 1 } : {}) : 0]),
+      F: [...this.F].map(([id, f]) => [id, f.outer, f.holes, f.mat || 0])
+    };
+  }
+  clone() { return Geo.fromJSON(JSON.parse(JSON.stringify(this.toJSON()))); }
+  id() { return this.nid++; }
+  key(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+  P(id) { return this.V.get(id).p; }
+  // ---- 頂点・エッジ ----
+  findVertex(p) {
+    const vi = this.vindex();
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const s = vi.get(this.cellKey(p, dx, dy, dz)); if (!s) continue;
+      for (const id of s) { const q = this.V.get(id).p; if (Math.abs(q[0] - p[0]) < TOL && Math.abs(q[1] - p[1]) < TOL && Math.abs(q[2] - p[2]) < TOL) return id; }
+    }
+    return null;
+  }
+  addVertex(p, split = true) {
+    p = p.map(rnd); let id = this.findVertex(p); if (id != null) return id;
+    id = this.id(); this.V.set(id, { p }); this.viAdd(id, p);
+    if (split) for (const [eid, e] of [...this.E]) { if (!this.E.has(eid)) continue; if (segParam(p, this.P(e.a), this.P(e.b)) != null) this.splitEdge(eid, id); }
+    return id;
+  }
+  edgeId(a, b) { return this.ek.get(this.key(a, b)); }
+  rawAddEdge(a, b, fl = {}) {
+    if (a === b) return null; const k = this.key(a, b); let id = this.ek.get(k);
+    if (id != null) { const e = this.E.get(id); if (fl.soft) e.soft = true; if (fl.curve) e.curve = true; return id; }
+    id = this.id(); this.E.set(id, Object.assign({ a, b }, fl.soft ? { soft: true } : {}, fl.curve ? { curve: true } : {})); this.ek.set(k, id); return id;
+  }
+  removeEdge(id) { const e = this.E.get(id); if (!e) return; this.ek.delete(this.key(e.a, e.b)); this.E.delete(id); }
+  addEdge(a, b, fl = {}) {
+    if (a === b) return [];
+    const pa = this.P(a), pb = this.P(b), pts = [];
+    for (const [id, v] of this.V) { if (id === a || id === b) continue; const t = segParam(v.p, pa, pb); if (t != null) pts.push([t, id]); }
+    pts.sort((x, y) => x[0] - y[0]);
+    const chain = [a, ...pts.map(x => x[1]), b], out = [];
+    for (let i = 0; i < chain.length - 1; i++) { const id = this.rawAddEdge(chain[i], chain[i + 1], fl); if (id != null) out.push(id); }
+    return out;
+  }
+  splitEdge(eid, vid) {
+    const e = this.E.get(eid); if (!e || e.a === vid || e.b === vid) return;
+    this.removeEdge(eid); const fl = { curve: e.curve, soft: e.soft };
+    this.rawAddEdge(e.a, vid, fl); this.rawAddEdge(vid, e.b, fl);
+    for (const f of this.F.values()) for (const loop of [f.outer, ...f.holes]) {
+      for (let i = 0; i < loop.length; i++) {
+        const x = loop[i], y = loop[(i + 1) % loop.length];
+        if ((x === e.a && y === e.b) || (x === e.b && y === e.a)) { loop.splice(i + 1, 0, vid); break; }
+      }
+    }
+  }
+  isCurveEdge(a, b) { const id = this.edgeId(a, b); return id != null && !!this.E.get(id).curve; }
+  incident() { const m = new Map(); for (const [id, e] of this.E) { for (const v of [e.a, e.b]) { if (!m.has(v)) m.set(v, []); m.get(v).push(id); } } return m; }
+  // ---- 面 ----
+  newell(loop) {
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < loop.length; i++) { const c = this.P(loop[i]), n = this.P(loop[(i + 1) % loop.length]); x += (c[1] - n[1]) * (c[2] + n[2]); y += (c[2] - n[2]) * (c[0] + n[0]); z += (c[0] - n[0]) * (c[1] + n[1]); }
+    const l = Math.hypot(x, y, z); return l < 1e-12 ? [0, 0, 0] : [x / l, y / l, z / l];
+  }
+  areaVec(loop) { let s = [0, 0, 0]; for (let i = 0; i < loop.length; i++) s = vadd(s, vcross(this.P(loop[i]), this.P(loop[(i + 1) % loop.length]))); return vsc(s, 0.5); }
+  faceArea(fid) { const f = this.F.get(fid); let a = vdot(this.areaVec(f.outer), f.n); for (const h of f.holes) a += vdot(this.areaVec(h), f.n); return Math.abs(a); }
+  addFace(outer, holes = [], mat = null) {
+    if (outer.length < 3) return null;
+    const n = this.newell(outer); if (vlen(n) < 0.5) return null;
+    for (const l of [outer, ...holes]) for (let i = 0; i < l.length; i++) this.rawAddEdge(l[i], l[(i + 1) % l.length]);
+    const id = this.id(); this.F.set(id, { outer, holes, mat, n }); return id;
+  }
+  planeOf(fid) { const f = this.F.get(fid); return canon(f.n, vdot(f.n, this.P(f.outer[0]))); }
+  edgeFaces() {
+    const m = new Map();
+    for (const [fid, f] of this.F) for (const l of [f.outer, ...f.holes]) for (let i = 0; i < l.length; i++) { const k = this.key(l[i], l[(i + 1) % l.length]); if (!m.has(k)) m.set(k, []); const arr = m.get(k); if (!arr.includes(fid)) arr.push(fid); }
+    return m;
+  }
+  faceVerts(fid) { const f = this.F.get(fid); const s = new Set(f.outer); f.holes.forEach(h => h.forEach(v => s.add(v))); return s; }
+  faceEdges(fid) { const f = this.F.get(fid), out = []; for (const l of [f.outer, ...f.holes]) for (let i = 0; i < l.length; i++) { const id = this.edgeId(l[i], l[(i + 1) % l.length]); if (id != null) out.push(id); } return out; }
+  // ---- ある平面の面を作り直す（交差で分割・囲まれた部分を面に・重なりを整理） ----
+  reface(nc, w, opts = {}) {
+    const inP = vid => Math.abs(vdot(nc, this.P(vid)) - w) < PTOL;
+    const oldF = []; for (const [id, f] of this.F) if (Math.abs(vdot(f.n, nc)) > 0.9999 && inP(f.outer[0])) oldF.push([id, f]);
+    const u = basisU(nc), v = vcross(nc, u);
+    const to2 = p => [vdot(p, u), vdot(p, v)];
+    const planeEdges = () => { const es = []; for (const [id, e] of this.E) if (inP(e.a) && inP(e.b)) es.push([id, e]); return es; };
+    // 交差点・T字で分割
+    for (let guard = 0; guard < 2000; guard++) {
+      const es = planeEdges(); let hit = null;
+      for (let i = 0; i < es.length && !hit; i++) for (let j = i + 1; j < es.length; j++) {
+        const ea = es[i][1], eb = es[j][1];
+        if (ea.a === eb.a || ea.a === eb.b || ea.b === eb.a || ea.b === eb.b) continue;
+        const r = segInt2(to2(this.P(ea.a)), to2(this.P(ea.b)), to2(this.P(eb.a)), to2(this.P(eb.b)));
+        if (r) { const pa = this.P(ea.a), pb = this.P(ea.b); hit = vadd(pa, vsc(vsub(pb, pa), r[0])); break; }
+      }
+      if (!hit) break;
+      const before = this.E.size; this.addVertex(hit, true); if (this.E.size === before) break;
+    }
+    for (let guard = 0; guard < 2000; guard++) {
+      const es = planeEdges(); const vs = new Set(); es.forEach(([, e]) => { vs.add(e.a); vs.add(e.b); }); let did = false;
+      outer: for (const [eid, e] of es) for (const x of vs) { if (x === e.a || x === e.b) continue; if (segParam(this.P(x), this.P(e.a), this.P(e.b)) != null) { this.splitEdge(eid, x); did = true; break outer; } }
+      if (!did) break;
+    }
+    const es = planeEdges();
+    const adj = new Map(); const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
+    for (const [, e] of es) { link(e.a, e.b); link(e.b, e.a); }
+    // 行き止まりの線は面の境界にならないので外す
+    const deg = new Map([...adj].map(([k, s]) => [k, s.size])), dead = new Set(), q = [...deg].filter(([, d]) => d <= 1).map(x => x[0]);
+    while (q.length) { const x = q.pop(); if (dead.has(x)) continue; dead.add(x); for (const y of adj.get(x)) { if (dead.has(y)) continue; deg.set(y, deg.get(y) - 1); if (deg.get(y) <= 1) q.push(y); } }
+    const p2 = new Map(), nb = new Map();
+    for (const x of adj.keys()) if (!dead.has(x)) p2.set(x, to2(this.P(x)));
+    const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+    for (const [x, s] of adj) { if (dead.has(x)) continue; const arr = [...s].filter(y => !dead.has(y)); const px = p2.get(x); arr.sort((a, b) => ang(px, p2.get(a)) - ang(px, p2.get(b))); nb.set(x, arr); }
+    const vis = new Set(), cycles = [];
+    for (const [a, arr] of nb) for (const b of arr) {
+      if (vis.has(a + '>' + b)) continue;
+      const cyc = []; let x = a, y = b, g = 0;
+      while (g++ < 200000) { vis.add(x + '>' + y); cyc.push(x); const l = nb.get(y); const i = l.indexOf(x); const z = l[(i - 1 + l.length) % l.length]; x = y; y = z; if (x === a && y === b) break; }
+      cycles.push(cyc);
+    }
+    const parent = new Map(); const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+    for (const x of nb.keys()) parent.set(x, x);
+    for (const [x, arr] of nb) for (const y of arr) { const a = find(x), b = find(y); if (a !== b) parent.set(a, b); }
+    const regions = [], cws = [];
+    for (const c of cycles) { const A = area2(c.map(i => p2.get(i))); if (A > 1e-9) regions.push({ outer: c, holes: [], A, comp: find(c[0]) }); else if (A < -1e-9) cws.push({ c, comp: find(c[0]) }); }
+    for (const h of cws) {
+      const pt = p2.get(h.c[0]); let best = null;
+      for (const r of regions) { if (r.comp === h.comp) continue; if (pip2(pt, r.outer.map(i => p2.get(i))) && (!best || r.A < best.A)) best = r; }
+      if (best) best.holes.push(h.c);
+    }
+    const inFace = (pt, f) => { if (!pip2(pt, f.outer.map(i => to2(this.P(i))))) return false; for (const h of f.holes) if (pip2(pt, h.map(i => to2(this.P(i))))) return false; return true; };
+    const onNewSeg = (a, b) => { if (!opts.newSegs) return false; const m = vsc(vadd(this.P(a), this.P(b)), 0.5); return opts.newSegs.some(([s0, s1]) => { if (vdist(m, s0) < TOL || vdist(m, s1) < TOL) return true; return segParam(m, s0, s1) != null; }); };
+    const results = [];
+    for (const r of regions) {
+      const pts = r.outer.map(i => p2.get(i)); let bi = 0, bl = -1;
+      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > bl) { bl = l; bi = i; } }
+      const a = pts[bi], b = pts[(bi + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), eps = Math.min(0.05, L * 0.01);
+      const sp = [(a[0] + b[0]) / 2 - dy / L * eps, (a[1] + b[1]) / 2 + dx / L * eps];
+      let plus = null, minus = null;
+      for (const [, f] of oldF) if (inFace(sp, f)) { if (vdot(f.n, nc) > 0) { if (!plus) plus = f; } else if (!minus) minus = f; }
+      let s = 0, mat = null;
+      if (plus && minus) s = 0;
+      else if (plus) { s = 1; mat = plus.mat; }
+      else if (minus) { s = -1; mat = minus.mat; }
+      else if (opts.newSegs) {
+        let isNew = false;
+        for (const l of [r.outer, ...r.holes]) { for (let i = 0; i < l.length && !isNew; i++) if (onNewSeg(l[i], l[(i + 1) % l.length])) isNew = true; }
+        if (isNew) s = opts.prefN ? (vdot(opts.prefN, nc) >= 0 ? 1 : -1) : 1;
+      }
+      let fresh = false;
+      if (opts.freshOut && opts.newSegs) for (const l of [r.outer, ...r.holes]) { for (let i = 0; i < l.length && !fresh; i++) if (onNewSeg(l[i], l[(i + 1) % l.length])) fresh = true; }
+      if (s) results.push({ r, s, mat, fresh });
+    }
+    for (const [id] of oldF) this.F.delete(id);
+    const created = [];
+    for (const { r, s, mat, fresh } of results) {
+      let outer = r.outer.slice(), holes = r.holes.map(h => h.slice());
+      if (s < 0) { outer.reverse(); holes.forEach(h => h.reverse()); }
+      const id = this.addFace(outer, holes, mat); if (id != null) { created.push(id); if (fresh) opts.freshOut.push(id); }
+    }
+    return created;
+  }
+  refacePlanes(planes, opts) { const out = []; for (const [n, w] of planes.values()) out.push(...this.reface(n, w, opts)); return out; }
+  // ---- 後片付け ----
+  removeOrphans() { const inc = this.incident(); for (const id of [...this.V.keys()]) if (!inc.has(id)) this.delV(id); }
+  removeBareEdges(vset) { const ef = this.edgeFaces(); for (const [id, e] of [...this.E]) if (vset.has(e.a) && vset.has(e.b) && !ef.has(this.key(e.a, e.b))) this.removeEdge(id); }
+  mergeCoplanar(vset) {
+    for (let guard = 0; guard < 500; guard++) {
+      const ef = this.edgeFaces(); let did = null;
+      for (const [id, e] of this.E) {
+        if (!vset.has(e.a) || !vset.has(e.b)) continue; const fs = ef.get(this.key(e.a, e.b)); if (!fs || fs.length !== 2) continue;
+        const f1 = this.F.get(fs[0]), f2 = this.F.get(fs[1]); if (vdot(f1.n, f2.n) < 0.99999) continue;
+        const p1 = this.planeOf(fs[0]), p2 = this.planeOf(fs[1]); if (Math.abs(p1[1] - p2[1]) > PTOL) continue;
+        did = { id, pl: p1 }; break;
+      }
+      if (!did) break;
+      this.removeEdge(did.id); this.reface(did.pl[0], did.pl[1], {});
+    }
+  }
+  healCollinear(vset) {
+    for (const v of vset) {
+      if (!this.V.has(v)) continue; const inc = this.incident().get(v); if (!inc || inc.length !== 2) continue;
+      const e1 = this.E.get(inc[0]), e2 = this.E.get(inc[1]);
+      const o1 = e1.a === v ? e1.b : e1.a, o2 = e2.a === v ? e2.b : e2.a; if (o1 === o2) continue;
+      const d1 = vsub(this.P(o1), this.P(v)), d2 = vsub(this.P(o2), this.P(v));
+      if (vdot(d1, d2) >= 0 || vlen(vcross(vnorm(d1), vnorm(d2))) > 1e-6) continue;
+      if (this.edgeId(o1, o2) != null) continue;
+      if (!!e1.curve !== !!e2.curve || !!e1.soft !== !!e2.soft) continue;
+      const fl = { curve: e1.curve, soft: e1.soft };
+      for (const f of this.F.values()) { f.outer = f.outer.filter(x => x !== v); f.holes = f.holes.map(h => h.filter(x => x !== v)); }
+      this.removeEdge(inc[0]); this.removeEdge(inc[1]); this.rawAddEdge(o1, o2, fl); this.delV(v);
+    }
+  }
+  finish(vset) { this.removeBareEdges(vset); this.mergeCoplanar(vset); this.removeBareEdges(vset); this.healCollinear(vset); this.removeOrphans(); }
+  // ---- 線を引く ----
+  prefFor(n, w, cam) {
+    if (Math.abs(n[2]) > 0.999 && Math.abs(w) < PTOL) return [0, 0, 1];
+    if (!cam) return n;
+    const p = vsc(n, w); return vdot(n, vsub(cam, p)) >= 0 ? n : vsc(n, -1);
+  }
+  drawPolyline(pts, cam, fl = {}) { return this.drawPath([{ pts, fl }], cam); }
+  // 複数の区間（直線・曲線）をまとめて描き、面ができるか一度に調べる
+  drawPath(pieces, cam) {
+    const segs = [], newE = [];
+    for (const { pts, fl = {} } of pieces) {
+      const vids = pts.map(p => this.addVertex(p));
+      for (let i = 0; i < vids.length - 1; i++) { if (vids[i] === vids[i + 1]) continue; newE.push(...this.addEdge(vids[i], vids[i + 1], fl)); segs.push([this.P(vids[i]).slice(), this.P(vids[i + 1]).slice()]); }
+    }
+    const planes = new Map(); const add = (n, w) => { const [cn, cw] = canon(n, w); planes.set(plKey(cn, cw), [cn, cw]); };
+    const inc = this.incident();
+    for (const eid of newE) {
+      const e = this.E.get(eid); if (!e) continue; const pa = this.P(e.a), pb = this.P(e.b), dir = vsub(pb, pa);
+      for (const [fid, f] of this.F) { const w = vdot(f.n, this.P(f.outer[0])); if (Math.abs(vdot(f.n, pa) - w) < PTOL && Math.abs(vdot(f.n, pb) - w) < PTOL) add(f.n, w); }
+      for (const x of [e.a, e.b]) for (const e2id of inc.get(x) || []) {
+        if (e2id === eid) continue; const e2 = this.E.get(e2id); const o = e2.a === x ? e2.b : e2.a;
+        const n = vcross(dir, vsub(this.P(o), this.P(x))); if (vlen(n) < 1e-6 * vlen(dir) * vdist(this.P(o), this.P(x))) continue;
+        const nn = vnorm(n); add(nn, vdot(nn, pa));
+      }
+    }
+    const fresh = [];
+    for (const [n, w] of planes.values()) this.reface(n, w, { newSegs: segs, prefN: this.prefFor(n, w, cam), freshOut: fresh });
+    return fresh.filter(id => this.F.has(id));
+  }
+  drawLoop(pts, n, cam, fl = {}) {
+    const vids = pts.map(p => this.addVertex(p)); const segs = [];
+    for (let i = 0; i < vids.length; i++) { const a = vids[i], b = vids[(i + 1) % vids.length]; if (a === b) continue; this.addEdge(a, b, fl); segs.push([this.P(a).slice(), this.P(b).slice()]); }
+    const [cn, cw] = canon(n, vdot(n, pts[0]));
+    const fresh = []; this.reface(cn, cw, { newSegs: segs, prefN: this.prefFor(cn, cw, cam), freshOut: fresh }); return fresh;
+  }
+  // ---- プッシュ/プル ----
+  pushPull(fid, d) {
+    const f = this.F.get(fid); if (!f || Math.abs(d) < 1e-6) return false;
+    const ef = this.edgeFaces(); let L = [f.outer, ...f.holes].map(l => l.slice()); let n = f.n.slice(); const mat = f.mat;
+    let free = true; for (const l of L) for (let i = 0; i < l.length; i++) if ((ef.get(this.key(l[i], l[(i + 1) % l.length])) || []).some(x => x !== fid)) free = false;
+    if (free && d < 0) { L = L.map(l => l.slice().reverse()); n = vsc(n, -1); d = -d; }
+    const t = vsc(n, d);
+    const planes = new Map(); const addPl = ([cn, cw]) => planes.set(plKey(cn, cw), [cn, cw]);
+    addPl(this.planeOf(fid));
+    this.F.delete(fid);
+    const vset = new Set(), m = new Map(), curveV = new Set();
+    for (const l of L) for (let i = 0; i < l.length; i++) { const a = l[i], pr = l[(i - 1 + l.length) % l.length], b = l[(i + 1) % l.length]; if (this.isCurveEdge(pr, a) && this.isCurveEdge(a, b)) curveV.add(a); }
+    const curveE = new Set(); for (const l of L) for (let i = 0; i < l.length; i++) if (this.isCurveEdge(l[i], l[(i + 1) % l.length])) curveE.add(i + ':' + l[i]);
+    for (const l of L) for (const x of l) { vset.add(x); if (!m.has(x)) m.set(x, this.addVertex(vadd(this.P(x), t))); }
+    for (const x of m.values()) vset.add(x);
+    const mm = x => m.get(x);
+    for (const l of L) for (let i = 0; i < l.length; i++) {
+      const a = l[i], b = l[(i + 1) % l.length];
+      this.rawAddEdge(a, mm(a), curveV.has(a) ? { soft: true } : {});
+      this.rawAddEdge(mm(a), mm(b), curveE.has(i + ':' + a) ? { curve: true } : {});
+    }
+    const added = [];
+    if (free) added.push(this.addFace(L[0].slice().reverse(), L.slice(1).map(h => h.slice().reverse()), mat));
+    added.push(this.addFace(L[0].map(mm), L.slice(1).map(h => h.map(mm)), mat));
+    for (const l of L) for (let i = 0; i < l.length; i++) { const a = l[i], b = l[(i + 1) % l.length]; added.push(this.addFace([a, b, mm(b), mm(a)], [], null)); }
+    for (const id of added) if (id != null && this.F.has(id)) addPl(this.planeOf(id));
+    this.refacePlanes(planes, {});
+    // 分割で生まれた途中の頂点も対象に
+    for (const [, e] of this.E) { if (vset.has(e.a) || vset.has(e.b)) { vset.add(e.a); vset.add(e.b); } }
+    this.finish(vset);
+    return true;
+  }
+  // ---- 消す ----
+  deleteEdge(eid) {
+    const e = this.E.get(eid); if (!e) return; const fs = this.edgeFaces().get(this.key(e.a, e.b)) || [];
+    const vset = new Set([e.a, e.b]);
+    if (fs.length === 2) {
+      const f1 = this.F.get(fs[0]), f2 = this.F.get(fs[1]); const p1 = this.planeOf(fs[0]), p2 = this.planeOf(fs[1]);
+      if (vdot(f1.n, f2.n) > 0.99999 && Math.abs(p1[1] - p2[1]) < PTOL) { this.removeEdge(eid); this.reface(p1[0], p1[1], {}); this.healCollinear(vset); this.removeOrphans(); return; }
+    }
+    for (const fid of fs) this.F.delete(fid);
+    this.removeEdge(eid); this.healCollinear(vset); this.removeOrphans();
+  }
+  deleteFace(fid) { this.F.delete(fid); }
+  // ---- オフセット ----
+  offsetFace(fid, d, cam) {
+    const f = this.F.get(fid); if (!f || Math.abs(d) < 1e-6) return [];
+    return this.drawLoop(this.offsetPoints(fid, d), f.n, cam);
+  }
+  offsetPoints(fid, d) {
+    const f = this.F.get(fid);
+    const n = f.n, w = vdot(n, this.P(f.outer[0])), u = basisU(n), v = vcross(n, u);
+    const pts = f.outer.map(i => { const p = this.P(i); return [vdot(p, u), vdot(p, v)]; });
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p0 = pts[(i - 1 + pts.length) % pts.length], p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      const nl = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
+      const n1 = nl(p0, p1), n2 = nl(p1, p2);
+      const a1 = [p0[0] + n1[0] * d, p0[1] + n1[1] * d], d1 = [p1[0] - p0[0], p1[1] - p0[1]];
+      const a2 = [p1[0] + n2[0] * d, p1[1] + n2[1] * d], d2 = [p2[0] - p1[0], p2[1] - p1[1]];
+      const den = d1[0] * d2[1] - d1[1] * d2[0];
+      let q;
+      if (Math.abs(den) < 1e-9) q = [p1[0] + n1[0] * d, p1[1] + n1[1] * d];
+      else { const tt = ((a2[0] - a1[0]) * d2[1] - (a2[1] - a1[1]) * d2[0]) / den; q = [a1[0] + d1[0] * tt, a1[1] + d1[1] * tt]; }
+      out.push(vadd(vadd(vsc(u, q[0]), vsc(v, q[1])), vsc(n, w)));
+    }
+    return out;
+  }
+  // ---- 頂点を動かした後の整理 ----
+  mergeVertex(a, b) {
+    for (const [id, e] of [...this.E]) {
+      if (e.a !== a && e.b !== a) continue;
+      const o = e.a === a ? e.b : e.a; const fl = { curve: e.curve, soft: e.soft }; this.removeEdge(id);
+      if (o !== b) this.rawAddEdge(o, b, fl);
+    }
+    for (const [fid, f] of [...this.F]) {
+      const fix = l => { const r = []; for (const x of l.map(x => x === a ? b : x)) if (r[r.length - 1] !== x) r.push(x); if (r.length > 1 && r[0] === r[r.length - 1]) r.pop(); return r; };
+      f.outer = fix(f.outer); f.holes = f.holes.map(fix).filter(h => h.length >= 3);
+      if (f.outer.length < 3) this.F.delete(fid);
+    }
+    this.delV(a);
+  }
+  afterMove(vset) {
+    for (const v of [...vset]) { if (!this.V.has(v)) continue; const p = this.P(v); for (const [id, x] of this.V) { if (id === v) continue; if (vdist(p, x.p) < TOL) { this.mergeVertex(v, id); vset.delete(v); vset.add(id); break; } } }
+    for (const [fid, f] of [...this.F]) {
+      if (![f.outer, ...f.holes].some(l => l.some(x => vset.has(x)))) continue;
+      f.n = this.newell(f.outer); if (vlen(f.n) < 0.5) { this.F.delete(fid); continue; }
+      const w = vdot(f.n, this.P(f.outer[0]));
+      const planar = [f.outer, ...f.holes].every(l => l.every(x => Math.abs(vdot(f.n, this.P(x)) - w) < PTOL));
+      if (planar || f.holes.length) continue;
+      // 平らでなくなった面は三角形に分ける（分けた線は柔らかい線として隠す）
+      const u = basisU(f.n), vv = vcross(f.n, u); const pts = f.outer.map(x => { const p = this.P(x); return [vdot(p, u), vdot(p, vv)]; });
+      const tris = earClip(pts); if (!tris.length) continue;
+      this.F.delete(fid);
+      for (const [i, j, k] of tris) {
+        const A = f.outer[i], B = f.outer[j], C = f.outer[k];
+        for (const [x, y] of [[A, B], [B, C], [C, A]]) { const adjacent = Math.abs(f.outer.indexOf(x) - f.outer.indexOf(y)); if (adjacent !== 1 && adjacent !== f.outer.length - 1) this.rawAddEdge(x, y, { soft: true }); }
+        const id = this.addFace([A, B, C], [], f.mat); if (id != null && vdot(this.F.get(id).n, f.n) < 0) { const g = this.F.get(id); g.outer.reverse(); g.n = this.newell(g.outer); }
+      }
+    }
+    this.removeOrphans();
+  }
+  transformVerts(vset, fn) { for (const v of vset) { const x = this.V.get(v); if (x) x.p = fn(x.p).map(rnd); } this._vi = null; this.afterMove(new Set(vset)); }
+  // ---- コピー・取り出し・合体 ----
+  vertsOf(faceIds, edgeIds) { const s = new Set(); for (const fid of faceIds) { const f = this.F.get(fid); if (f) this.faceVerts(fid).forEach(v => s.add(v)); } for (const eid of edgeIds) { const e = this.E.get(eid); if (e) { s.add(e.a); s.add(e.b); } } return s; }
+  copyInto(target, faceIds, edgeIds, fn = p => p) {
+    const m = new Map(); const mv = v => { if (!m.has(v)) m.set(v, target.addVertex(fn(this.P(v)), false)); return m.get(v); };
+    const nf = [], ne = new Set();
+    for (const eid of edgeIds) { const e = this.E.get(eid); if (!e) continue; const id = target.rawAddEdge(mv(e.a), mv(e.b), { curve: e.curve, soft: e.soft }); if (id != null) ne.add(id); }
+    for (const fid of faceIds) {
+      const f = this.F.get(fid); if (!f) continue;
+      for (const l of [f.outer, ...f.holes]) for (let i = 0; i < l.length; i++) { const e = this.E.get(this.edgeId(l[i], l[(i + 1) % l.length])); const id = target.rawAddEdge(mv(l[i]), mv(l[(i + 1) % l.length]), e ? { curve: e.curve, soft: e.soft } : {}); if (id != null) ne.add(id); }
+      const id = target.addFace(f.outer.map(mv), f.holes.map(h => h.map(mv)), f.mat); if (id != null) nf.push(id);
+    }
+    return { faces: nf, edges: [...ne] };
+  }
+  removeEntities(faceIds, edgeIds) {
+    const vs = this.vertsOf(faceIds, edgeIds); const cand = new Set(edgeIds); faceIds.forEach(fid => { if (this.F.has(fid)) this.faceEdges(fid).forEach(e => cand.add(e)); });
+    faceIds.forEach(fid => this.F.delete(fid));
+    const ef = this.edgeFaces(); for (const eid of cand) { const e = this.E.get(eid); if (e && !ef.has(this.key(e.a, e.b))) this.removeEdge(eid); }
+    this.healCollinear(vs); this.removeOrphans();
+  }
+  connected(seedFaces, seedEdges) {
+    const inc = this.incident(), ef = this.edgeFaces(), fs = new Set(), es = new Set(), stackV = [];
+    for (const fid of seedFaces) this.faceVerts(fid).forEach(v => stackV.push(v));
+    for (const eid of seedEdges) { const e = this.E.get(eid); if (e) stackV.push(e.a, e.b); }
+    const seenV = new Set();
+    while (stackV.length) { const v = stackV.pop(); if (seenV.has(v)) continue; seenV.add(v); for (const eid of inc.get(v) || []) { es.add(eid); const e = this.E.get(eid); stackV.push(e.a, e.b); for (const fid of ef.get(this.key(e.a, e.b)) || []) fs.add(fid); } }
+    return { faces: [...fs], edges: [...es] };
+  }
+  // 球（経線 nLon 本・緯線で nLat 段に分けた多面体。継ぎ目の線はすべて柔らかい線）
+  addSphere(c, r, nLon, nLat) {
+    const P = (phi, th) => [c[0] + r * Math.sin(phi) * Math.cos(th), c[1] + r * Math.sin(phi) * Math.sin(th), c[2] + r * Math.cos(phi)];
+    const N = this.addVertex([c[0], c[1], c[2] + r], false), S = this.addVertex([c[0], c[1], c[2] - r], false);
+    const rings = []; for (let i = 1; i < nLat; i++) { const ring = []; for (let j = 0; j < nLon; j++) ring.push(this.addVertex(P(Math.PI * i / nLat, 2 * Math.PI * j / nLon), false)); rings.push(ring); }
+    const soft = { soft: true, curve: true }; const E = (a, b) => this.rawAddEdge(a, b, soft); const faces = [];
+    for (let j = 0; j < nLon; j++) {
+      const j2 = (j + 1) % nLon; const top = rings[0], bot = rings[rings.length - 1];
+      E(N, top[j]); E(top[j], top[j2]); faces.push(this.addFace([N, top[j], top[j2]]));
+      for (let i = 0; i < rings.length - 1; i++) { const A = rings[i], B = rings[i + 1]; E(A[j], B[j]); E(B[j], B[j2]); faces.push(this.addFace([A[j], B[j], B[j2], A[j2]])); }
+      E(bot[j], S); faces.push(this.addFace([S, bot[j2], bot[j]]));
+    }
+    return faces.filter(f => f != null);
+  }
+  // 柔らかい線（曲面の継ぎ目）でつながった面どうしの法線を平均して、曲面をなめらかに見せる
+  smoothNormals() {
+    const byV = new Map(), fn = new Map();
+    for (const [fid, f] of this.F) {
+      fn.set(fid, this.newell(f.outer));
+      for (const l of [f.outer, ...f.holes]) for (let i = 0; i < l.length; i++) {
+        const v = l[i]; if (!byV.has(v)) byV.set(v, []); byV.get(v).push({ fid, nb: [l[(i - 1 + l.length) % l.length], l[(i + 1) % l.length]] });
+      }
+    }
+    const out = new Map();
+    for (const [v, list] of byV) {
+      if (list.length < 2) continue; const par = list.map((_, i) => i); const find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const x = list[i].nb.find(q => list[j].nb.includes(q)); if (x == null) continue;
+        const eid = this.edgeId(v, x); if (eid == null || !this.E.get(eid).soft) continue; par[find(i)] = find(j);
+      }
+      const groups = new Map(); list.forEach((it, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(it.fid); });
+      for (const fids of groups.values()) { if (fids.length < 2) continue; let s = [0, 0, 0]; for (const f of fids) s = vadd(s, fn.get(f)); const n = vnorm(s); for (const f of fids) out.set(f + ':' + v, n); }
+    }
+    return { out, fn };
+  }
+  bbox() { let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (const v of this.V.values()) for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], v.p[i]); mx[i] = Math.max(mx[i], v.p[i]); } return this.V.size ? [mn, mx] : null; }
+}
+// ==KERNEL-END==
+
+// ===================== 画面と操作 =====================
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const $ = s => document.querySelector(s);
+const V3 = THREE.Vector3;
+const toV = a => new V3(a[0], a[1], a[2]);
+const DEG = Math.PI / 180;
+const fmtLen = mm => { const a = Math.abs(mm); if (a >= 10000) return (Math.round(mm / 10) / 100) + ' m'; return (Math.round(mm * 10) / 10) + ' mm'; };
+const fmtNum = v => String(Math.round(v * 10) / 10);
+const zen = s => String(s).replace(/[０-９．－＋＊／，ｍｃ×ｘ]/g, c => ({ '，': ',', 'ｍ': 'm', 'ｃ': 'c', '×': 'x', 'ｘ': 'x' }[c] || String.fromCharCode(c.charCodeAt(0) - 0xFEE0)));
+function evalExpr(s) { s = s.trim(); if (!s || !/^[0-9+\-*/(). ]+$/.test(s)) return null; try { const v = Function('"use strict";return (' + s + ')')(); return isFinite(v) ? v : null; } catch (e) { return null; } }
+function parseLen(s) { s = zen(s).trim().toLowerCase(); let mul = 1; const m = s.match(/^(.*?)\s*(mm|cm|m)$/); if (m) { s = m[1]; mul = { mm: 1, cm: 10, m: 1000 }[m[2]]; } const v = evalExpr(s); return v == null ? null : v * mul; }
+
+// ---------- 設定 ----------
+const settings = { mouse: 'middle', circleSegs: 48, bezierSegs: 16, drawPlane: 'auto', xray: false, tris: false, welcome: true, axes: true };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('katachi3d-su-settings') || '{}')); } catch (e) {}
+if (!settings.v2) { settings.v2 = true; if (settings.circleSegs === 24) settings.circleSegs = 48; }
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+let trackpadAuto = false; if (!settings.v3) { settings.v3 = true; if (IS_MAC) { settings.mouse = 'trackpad'; trackpadAuto = true; } }
+const saveSettings = () => { try { localStorage.setItem('katachi3d-su-settings', JSON.stringify(settings)); } catch (e) {} };
+
+// ---------- モデル ----------
+function newModel() { return { name: '無題のモデル', root: new Geo(), groups: [], nextGid: 1 }; }
+let model = newModel();
+const serialize = () => ({ app: 'katachi-lab-3d', format: 'faces', version: 2, name: model.name, nextGid: model.nextGid, root: model.root.toJSON(), groups: model.groups.map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, geo: g.geo.toJSON() })) });
+const deserialize = o => ({ name: o.name || '無題のモデル', nextGid: o.nextGid || 1, root: Geo.fromJSON(o.root), groups: (o.groups || []).map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, geo: Geo.fromJSON(g.geo) })) });
+const groupById = id => model.groups.find(g => g.id === id);
+const geoByKey = k => k === 'root' ? model.root : (groupById(+k.slice(1)) || {}).geo;
+let ctx = null; // 編集中のグループID
+const activeKey = () => ctx ? 'g' + ctx : 'root';
+const activeGeo = () => geoByKey(activeKey());
+const sel = { faces: new Set(), edges: new Set(), groups: new Set() };
+const clearSel = () => { sel.faces.clear(); sel.edges.clear(); sel.groups.clear(); };
+const selEmpty = () => !sel.faces.size && !sel.edges.size && !sel.groups.size;
+function pruneSel() { const g = activeGeo(); for (const f of [...sel.faces]) if (!g.F.has(f)) sel.faces.delete(f); for (const e of [...sel.edges]) if (!g.E.has(e)) sel.edges.delete(e); for (const id of [...sel.groups]) if (!groupById(id)) sel.groups.delete(id); }
+function visibleKeys() { return ['root', ...model.groups.filter(g => !g.hidden).map(g => 'g' + g.id)]; }
+
+// ---------- 元に戻す ----------
+let undoStack = [], redoStack = [], lastSnap = JSON.stringify(serialize()), dirty = false;
+function commit() { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); lastSnap = JSON.stringify(serialize()); redoStack = []; dirty = true; pruneSel(); renderAll(); updatePanels(); }
+function restoreSnap(s) { model = deserialize(JSON.parse(s)); lastSnap = s; if (ctx && !groupById(ctx)) ctx = null; clearSel(); $('#projName').value = model.name; renderAll(); updatePanels(); }
+function undo() { if (!undoStack.length) return; cancelTool(); redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast('元に戻しました'); }
+function redo() { if (!redoStack.length) return; cancelTool(); undoStack.push(lastSnap); restoreSnap(redoStack.pop()); toast('やり直しました'); }
+// 直前の操作を、新しい数値でやり直す（操作の後に数値を入力したとき）
+function redoLastWith(apply) { if (!undoStack.length) return false; model = deserialize(JSON.parse(undoStack[undoStack.length - 1])); apply(); lastSnap = JSON.stringify(serialize()); pruneSel(); renderAll(); updatePanels(); return true; }
+
+// ---------- 3D表示 ----------
+const vp = $('#viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+vp.insertBefore(renderer.domElement, vp.firstChild);
+const canvas = renderer.domElement;
+canvas.addEventListener('pointerdown', onDown); // 視点操作より先に受け取る
+const scene = new THREE.Scene();
+const perspCam = new THREE.PerspectiveCamera(35, 1, 1, 1e7);
+const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e6, 1e6);
+let cam = perspCam;
+perspCam.position.set(7000, -9000, 6000);
+const controls = new OrbitControls(cam, canvas);
+controls.zoomToCursor = true; controls.screenSpacePanning = true; controls.enableDamping = false;
+// ---- トラックパッド操作：2本指スワイプ＝回転、ピンチ＝拡大縮小、Shift＋2本指＝平行移動 ----
+function orbitBy(dx, dy) {
+  const t = controls.target, off = cam.position.clone().sub(t), Z = new V3(0, 0, 1);
+  off.applyAxisAngle(Z, -dx * 0.006);
+  const right = new V3().crossVectors(off, Z); if (right.lengthSq() < 1e-9) right.set(1, 0, 0); right.normalize();
+  const off2 = off.clone().applyAxisAngle(right, -dy * 0.006); const pol = off2.angleTo(Z);
+  if (pol > 0.02 && pol < Math.PI - 0.02) off.copy(off2);
+  cam.position.copy(t).add(off); controls.update();
+}
+function panBy(dx, dy) {
+  const h = vp.clientHeight || 1; const dist = cam.position.distanceTo(controls.target);
+  const unit = cam === perspCam ? 2 * dist * Math.tan(perspCam.fov * Math.PI / 360) / h : (orthoCam.top - orthoCam.bottom) / orthoCam.zoom / h;
+  cam.updateMatrix(); const right = new V3().setFromMatrixColumn(cam.matrix, 0), up = new V3().setFromMatrixColumn(cam.matrix, 1);
+  const mv = right.multiplyScalar(dx * unit).add(up.multiplyScalar(-dy * unit)); cam.position.add(mv); controls.target.add(mv); controls.update();
+}
+function zoomBy(f, e) {
+  if (cam === orthoCam) { orthoCam.zoom = Math.min(1e4, Math.max(1e-4, orthoCam.zoom / f)); orthoCam.updateProjectionMatrix(); controls.update(); return; }
+  // カーソルの方向へ近づく・遠ざかる
+  const t = controls.target, r = canvas.getBoundingClientRect(); const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+  const n = cam.getWorldDirection(new V3()); const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, t); const p = rc.ray.intersectPlane(pl, new V3()) || t.clone();
+  const nd = cam.position.distanceTo(t) * f; if (nd < 1 || nd > 5e6) return;
+  cam.position.sub(p).multiplyScalar(f).add(p); t.sub(p).multiplyScalar(f).add(p); controls.update();
+}
+vp.addEventListener('wheel', e => {
+  if (settings.mouse !== 'trackpad') return;
+  e.preventDefault(); e.stopPropagation(); anim = null;
+  const dm = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * dm, dy = e.deltaY * dm;
+  if (e.ctrlKey) zoomBy(Math.exp(Math.max(-1, Math.min(1, dy * 0.01))), e);
+  else if (e.shiftKey) panBy(dx || 0, dy || 0);
+  else orbitBy(dx, dy);
+}, { capture: true, passive: false });
+// Safari のピンチ（gesture イベント）
+let gScale = 1;
+vp.addEventListener('gesturestart', e => { if (settings.mouse !== 'trackpad') return; e.preventDefault(); gScale = e.scale || 1; });
+vp.addEventListener('gesturechange', e => { if (settings.mouse !== 'trackpad') return; e.preventDefault(); const sc = e.scale || 1; zoomBy(Math.max(0.5, Math.min(2, gScale / sc)), e); gScale = sc; });
+vp.addEventListener('gestureend', e => { if (settings.mouse === 'trackpad') e.preventDefault(); });
+controls.target.set(1500, 1000, 600);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3ad, 1.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(0.5, -0.8, 1); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xffffff, 0.45); sun2.position.set(-0.7, 0.6, 0.3); scene.add(sun2);
+const geoRoot = new THREE.Group(); scene.add(geoRoot);
+const overlay = new THREE.Group(); scene.add(overlay);
+const raycaster = new THREE.Raycaster();
+const FRONT = new THREE.Color('#f4f3ee'), BACK = new THREE.Color('#a9b6ca'), SELC = new THREE.Color('#3d7bf0'), HOVC = new THREE.Color('#79a6ff');
+const EDGE = new THREE.Color('#111418'), SELE = new THREE.Color('#1f5fe0'), MARK = new THREE.Color('#ff7a00'), FADE = new THREE.Color('#9aa1a8');
+const C_END = 0x10a020, C_MID = 0x00a8d8, C_EDGE = 0xd01818, C_FACE = 0x2050ff;
+const AXIS = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], AXIS_COL = [0xd62020, 0x14a03c, 0x1f4fe0], AXIS_LBL = ['赤い軸上', '緑の軸上', '青い軸上'];
+
+// 軸
+const axesObj = new THREE.Group(); scene.add(axesObj);
+(function buildAxes() {
+  const L = 1e6;
+  AXIS.forEach((a, i) => {
+    const pos = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), toV(a).multiplyScalar(L)]), new THREE.LineBasicMaterial({ color: AXIS_COL[i] }));
+    const neg = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), toV(a).multiplyScalar(-L)]), new THREE.LineDashedMaterial({ color: AXIS_COL[i], dashSize: 150, gapSize: 120 }));
+    neg.computeLineDistances(); axesObj.add(pos, neg);
+  });
+})();
+
+// 面の三角形分割
+function triFace(geo, f) {
+  let n = geo.newell(f.outer); if (vlen(n) < 0.5) n = f.n; const u = basisU(n), v = vcross(n, u);
+  const to2 = id => { const p = geo.P(id); return new THREE.Vector2(vdot(p, u), vdot(p, v)); };
+  const all = [...f.outer, ...f.holes.flat()];
+  const pts = all.map(to2);
+  const contour = pts.slice(0, f.outer.length); let o = f.outer.length; const holes = f.holes.map(h => { const r = pts.slice(o, o + h.length); o += h.length; return r; });
+  let tris;
+  try { tris = THREE.ShapeUtils.triangulateShape(contour.slice(), holes.map(h => h.slice())); } catch (e) { tris = []; }
+  const out = [];
+  for (const t of tris) {
+    let [a, b, c] = t; const A = pts[a], B = pts[b], C = pts[c];
+    if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) < 0) [b, c] = [c, b];
+    out.push([all[a], all[b], all[c]]);
+  }
+  return out;
+}
+const objByKey = new Map();
+let hoverFace = null;          // {key,fid}
+const markedEdges = new Set(); // 'key:eid'
+let hoverEdge = null;          // 'key:eid'
+function buildGeoObj(k) {
+  const geo = geoByKey(k); const isActive = k === activeKey(); const faded = !!ctx && !isActive;
+  const pos = [], nor = [], cf = [], cb = [], faceOf = [], wire = [];
+  const SN = geo.smoothNormals();
+  for (const [fid, f] of geo.F) {
+    const fnn = SN.fn.get(fid);
+    const tris = triFace(geo, f);
+    const s = isActive && sel.faces.has(fid), h = hoverFace && hoverFace.key === k && hoverFace.fid === fid;
+    const fc = new THREE.Color(f.mat || FRONT), bc = BACK.clone();
+    if (s) { fc.lerp(SELC, 0.45); bc.lerp(SELC, 0.45); } else if (h) { fc.lerp(HOVC, 0.35); bc.lerp(HOVC, 0.35); }
+    for (const t of tris) {
+      for (const vid of t) { const p = geo.P(vid); pos.push(p[0], p[1], p[2]); const nn = SN.out.get(fid + ':' + vid) || fnn; nor.push(nn[0], nn[1], nn[2]); cf.push(fc.r, fc.g, fc.b); cb.push(bc.r, bc.g, bc.b); }
+      faceOf.push(fid);
+      if (settings.tris) { const P = t.map(id => geo.P(id)); wire.push(...P[0], ...P[1], ...P[1], ...P[2], ...P[2], ...P[0]); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cf, 3));
+  const gb = new THREE.BufferGeometry(); gb.setAttribute('position', g.getAttribute('position')); gb.setAttribute('normal', g.getAttribute('normal')); gb.setAttribute('color', new THREE.Float32BufferAttribute(cb, 3));
+  const opacity = faded ? 0.22 : (settings.xray ? 0.5 : 1), tr = opacity < 1;
+  const mat = side => new THREE.MeshLambertMaterial({ vertexColors: true, side, transparent: tr, opacity, depthWrite: !tr, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const front = new THREE.Mesh(g, mat(THREE.FrontSide)), back = new THREE.Mesh(gb, mat(THREE.BackSide));
+  front.userData = back.userData = { key: k, faceOf };
+  const grp = new THREE.Group(); grp.add(front, back);
+  const ep = [], ec = [];
+  for (const [eid, e] of geo.E) {
+    if (e.soft) continue; const a = geo.P(e.a), b = geo.P(e.b); const id = k + ':' + eid;
+    let c = faded ? FADE : EDGE;
+    if (isActive && sel.edges.has(eid)) c = SELE;
+    if (markedEdges.has(id)) c = MARK; else if (hoverEdge === id) c = MARK;
+    ep.push(...a, ...b); ec.push(c.r, c.g, c.b, c.r, c.g, c.b);
+  }
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); eg.setAttribute('color', new THREE.Float32BufferAttribute(ec, 3));
+  grp.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: faded, opacity: faded ? 0.4 : 1 })));
+  if (wire.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); grp.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2d7be0, transparent: true, opacity: 0.55 }))); }
+  // 選択中・編集中のグループは枠で示す
+  if (k !== 'root' && geo.V.size && ((!ctx && sel.groups.has(+k.slice(1))) || (ctx && isActive))) {
+    const [mn, mx] = geo.bbox(); const box = new THREE.Box3(toV(mn), toV(mx));
+    grp.add(new THREE.Box3Helper(box, ctx ? 0x8a8f96 : 0x1f5fe0));
+  }
+  return { group: grp, front, back };
+}
+function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+function renderAll() {
+  for (const o of objByKey.values()) { geoRoot.remove(o.group); disposeGroup(o.group); }
+  objByKey.clear();
+  for (const k of visibleKeys()) { if (!geoByKey(k)) continue; const o = buildGeoObj(k); geoRoot.add(o.group); objByKey.set(k, o); }
+  axesObj.visible = settings.axes;
+  $('#ctxbar').style.display = ctx ? 'block' : 'none'; if (ctx) $('#ctxName').textContent = groupById(ctx).name;
+  updateStats();
+}
+
+// ---------- 画面座標・選び取り ----------
+let cRect = null;
+function ptr(e) { const r = cRect = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; }
+function setRay(e) { const p = ptr(e); raycaster.setFromCamera(new THREE.Vector2(p.x / p.w * 2 - 1, -(p.y / p.h) * 2 + 1), cam); return raycaster.ray; }
+const _sv = new V3();
+function scr(a) { const v = _sv.set(a[0], a[1], a[2]).project(cam); const r = cRect || (cRect = canvas.getBoundingClientRect()); return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, behind: v.z > 1 || v.z < -1 }; }
+function pickFace(e, o = {}) {
+  setRay(e); const meshes = [];
+  for (const [k, ob] of objByKey) { if (o.activeOnly && k !== activeKey()) continue; meshes.push(ob.front, ob.back); }
+  const hits = raycaster.intersectObjects(meshes, false);
+  for (const h of hits) { const { key, faceOf } = h.object.userData; const fid = faceOf[h.faceIndex]; const geo = geoByKey(key); if (!geo || !geo.F.has(fid)) continue; return { key, geo, fid, point: [h.point.x, h.point.y, h.point.z], n: geo.F.get(fid).n, dist: h.distance }; }
+  return null;
+}
+function rayLineParam(ray, P, d) { const w0 = P.clone().sub(ray.origin); const a = d.dot(d), b = d.dot(ray.direction), c = ray.direction.dot(ray.direction), dd = d.dot(w0), e = ray.direction.dot(w0); const den = a * c - b * b; if (Math.abs(den) < 1e-12) return null; return (b * e - c * dd) / den; }
+function closestOnSeg(ray, a, b) { const d = vsub(b, a); const L = vlen(d); if (L < 1e-9) return a; const t = rayLineParam(ray, toV(a), toV(d)); const tt = Math.max(0, Math.min(1, t == null ? 0 : t)); return vadd(a, vsc(d, tt)); }
+function segDist2(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y; const L2 = dx * dx + dy * dy; let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t)); }
+function pickEdge(e, maxPx = 6, o = {}) {
+  const fh = o.fh !== undefined ? o.fh : pickFace(e);
+  const P = ptr(e); setRay(e); let best = null, bd = maxPx;
+  for (const k of objByKey.keys()) {
+    if (o.activeOnly && k !== activeKey()) continue; const geo = geoByKey(k);
+    for (const [eid, ed] of geo.E) {
+      if (ed.soft) continue; if (o.exclude && (o.exclude.has(k + ':' + ed.a) || o.exclude.has(k + ':' + ed.b))) continue;
+      const A = scr(geo.P(ed.a)), B = scr(geo.P(ed.b)); if (A.behind || B.behind) continue;
+      const d = segDist2(P, A, B); if (d < bd) { const q = closestOnSeg(raycaster.ray, geo.P(ed.a), geo.P(ed.b)); if (behind(q, fh)) continue; bd = d; best = { key: k, geo, eid }; }
+    }
+  }
+  if (best) { const ed = best.geo.E.get(best.eid); best.point = closestOnSeg(raycaster.ray, best.geo.P(ed.a), best.geo.P(ed.b)); }
+  return best;
+}
+function behind(p, fh) { if (!fh || settings.xray) return false; const r = raycaster.ray; const t = (p[0] - r.origin.x) * r.direction.x + (p[1] - r.origin.y) * r.direction.y + (p[2] - r.origin.z) * r.direction.z; return t > fh.dist + Math.max(2, fh.dist * 0.004); }
+function rayPlane(ray, n, w) { const d = vdot(n, [ray.direction.x, ray.direction.y, ray.direction.z]); if (Math.abs(d) < 1e-9) return null; const o = [ray.origin.x, ray.origin.y, ray.origin.z]; const t = (w - vdot(n, o)) / d; if (t < 0 && cam === perspCam) return null; return vadd(o, vsc([ray.direction.x, ray.direction.y, ray.direction.z], t)); }
+const projPlane = (p, n, w) => vsub(p, vsc(n, vdot(n, p) - w));
+
+// ---------- 推定（インファレンス） ----------
+let lockAxis = null; // 矢印キーで固定する軸
+let tracked = [];    // しばらく触れた端点（そこからの軸方向を推定）
+function track(p) { if (tracked.some(q => vdist(q, p) < 1e-6)) return; tracked.unshift(p.slice()); tracked = tracked.slice(0, 2); }
+function infer(e, o = {}) {
+  const fh = pickFace(e, { activeOnly: o.activeOnly });
+  const P = ptr(e); const ray = setRay(e);
+  let res = null, bd = 10;
+  for (const k of objByKey.keys()) {
+    const geo = geoByKey(k);
+    for (const [vid, v] of geo.V) { if (o.exclude && o.exclude.has(k + ':' + vid)) continue; const s = scr(v.p); if (s.behind) continue; const d = Math.hypot(s.x - P.x, s.y - P.y); if (d < bd && !behind(v.p, fh)) { bd = d; res = { p: v.p.slice(), type: 'end', label: '端点', color: C_END }; } }
+  }
+  if (!res) { const s = scr([0, 0, 0]); if (!s.behind && Math.hypot(s.x - P.x, s.y - P.y) < 10) res = { p: [0, 0, 0], type: 'end', label: '原点', color: C_END }; }
+  if (!res) {
+    bd = 8;
+    for (const k of objByKey.keys()) {
+      const geo = geoByKey(k);
+      for (const [, ed] of geo.E) { if (ed.soft) continue; if (o.exclude && (o.exclude.has(k + ':' + ed.a) || o.exclude.has(k + ':' + ed.b))) continue; const m = vsc(vadd(geo.P(ed.a), geo.P(ed.b)), 0.5); const s = scr(m); if (s.behind) continue; const d = Math.hypot(s.x - P.x, s.y - P.y); if (d < bd && !behind(m, fh)) { bd = d; res = { p: m, type: 'mid', label: '中点', color: C_MID }; } }
+    }
+  }
+  if (res && res.type === 'end' && !(o.from && vdist(res.p, o.from) < 1e-6)) track(res.p);
+  setRay(e);
+  const eh = res ? null : pickEdge(e, 6, { exclude: o.exclude, fh });
+  let guide = null;
+  // 始点からの軸方向
+  const axes = o.axes || AXIS;
+  if (o.from) {
+    const cand = lockAxis != null ? [lockAxis] : [0, 1, 2]; let best = null, bdd = lockAxis != null ? Infinity : 14;
+    for (const i of cand) { const d = axes[i]; if (!d) continue; const t = rayLineParam(ray, toV(o.from), toV(d)); if (t == null) continue; const q = vadd(o.from, vsc(d, t)); const s = scr(q); if (s.behind) continue; const dd = Math.hypot(s.x - P.x, s.y - P.y); if (dd < bdd) { bdd = dd; best = { p: q, i }; } }
+    if (best) {
+      const ax = { p: best.p, type: 'axis', axis: best.i, label: (o.axisLabels || AXIS_LBL)[best.i], color: (o.axisColors || AXIS_COL)[best.i] };
+      if (lockAxis != null) { if (res) { const d = axes[lockAxis]; ax.p = vadd(o.from, vsc(d, vdot(vsub(res.p, o.from), d))); } ax.label += '（固定）'; res = ax; }
+      else if (!res) res = ax;
+    }
+  }
+  // 触れた端点からの軸方向（始点の軸、または描く平面と組み合わせる）
+  if ((!res || res.type === 'axis') && tracked.length) {
+    for (const T of tracked) {
+      if (o.from && vdist(T, o.from) < 1e-6) continue;
+      for (let i = 0; i < 3; i++) {
+        const d = AXIS[i]; const t = rayLineParam(ray, toV(T), toV(d)); if (t == null) continue; const q = vadd(T, vsc(d, t)); const s = scr(q); if (s.behind || Math.hypot(s.x - P.x, s.y - P.y) > 9) continue;
+        if (res && res.type === 'axis') {
+          const A0 = o.from, Ad = axes[res.axis]; if (Math.abs(vdot(Ad, d)) > 0.999) continue;
+          const tA = rayLineParamLines(A0, Ad, T, d); if (tA == null) continue; const pA = vadd(A0, vsc(Ad, tA));
+          const tB = vdot(vsub(pA, T), d); const pB = vadd(T, vsc(d, tB)); if (vdist(pA, pB) > 1) continue;
+          res = Object.assign({}, res, { p: pA, label: res.label + '・点から' }); guide = { a: T, b: pA, color: AXIS_COL[i] }; break;
+        } else if (!res && o.plane && Math.abs(vdot(o.plane.n, d)) < 1e-6) {
+          res = { p: projPlane(q, o.plane.n, o.plane.w), type: 'from', label: '点から', color: AXIS_COL[i] }; guide = { a: T, b: res.p, color: AXIS_COL[i] }; break;
+        }
+      }
+      if (guide) break;
+    }
+  }
+  if (!res && eh) res = { p: eh.point, type: 'edge', label: 'エッジ上', color: C_EDGE, edge: eh };
+  if (!res && fh) res = { p: fh.point, type: 'face', label: '面上', color: C_FACE };
+  const ih = fh ? null : pickImage(e);
+  if (!res && ih) res = { p: ih.point, type: 'face', label: '下絵の上', color: C_FACE };
+  if (o.plane) {
+    const { n, w } = o.plane;
+    if (!res || res.type === 'face' || res.type === 'edge') { const q = rayPlane(ray, n, w); if (q) res = { p: q, type: res && res.type === 'face' && fh && Math.abs(Math.abs(vdot(fh.n, n)) - 1) < 1e-6 ? 'face' : 'plane', label: res && res.type === 'edge' ? '' : '', color: C_FACE }; }
+    else res.p = projPlane(res.p, n, w);
+  }
+  if (!res) { const g = rayPlane(ray, [0, 0, 1], 0); if (g) res = { p: g, type: 'ground', label: '', color: C_FACE }; }
+  if (res) { res.face = fh || ih; res.guide = guide; }
+  return res;
+}
+function rayLineParamLines(A, Ad, B, Bd) { const w0 = vsub(A, B); const a = vdot(Ad, Ad), b = vdot(Ad, Bd), c = vdot(Bd, Bd), d = vdot(Ad, w0), e = vdot(Bd, w0); const den = a * c - b * b; if (Math.abs(den) < 1e-12) return null; return (b * e - c * d) / den; }
+
+// 推定の表示（点・ツールチップ・ガイド線）
+const marker = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new V3()]), new THREE.PointsMaterial({ size: 10, sizeAttenuation: false, depthTest: false, transparent: true, color: C_END }));
+marker.renderOrder = 20; marker.visible = false; overlay.add(marker);
+const guideLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ depthTest: false, transparent: true })); guideLine.renderOrder = 19; overlay.add(guideLine);
+const guideDot = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ depthTest: false, transparent: true, dashSize: 1, gapSize: 1 })); guideDot.renderOrder = 19; overlay.add(guideDot);
+function showInf(res, e, from) {
+  const tip = $('#tip');
+  if (!res) { marker.visible = false; tip.style.display = 'none'; guideLine.visible = false; guideDot.visible = false; return; }
+  marker.position.set(...res.p); marker.material.color.set(res.color); marker.visible = ['end', 'mid', 'edge', 'face', 'axis', 'from'].includes(res.type);
+  if (res.label) { const P = ptr(e); tip.textContent = res.label; tip.style.left = (P.x + 16) + 'px'; tip.style.top = (P.y + 14) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none';
+  if (from && vdist(from, res.p) > 1e-6) { guideLine.geometry.dispose(); guideLine.geometry = new THREE.BufferGeometry().setFromPoints([toV(from), toV(res.p)]); guideLine.material.color.set(res.type === 'axis' ? res.color : 0x111418); guideLine.visible = true; } else guideLine.visible = false;
+  if (res.guide) { const L = vdist(res.guide.a, res.guide.b) || 1; guideDot.geometry.dispose(); guideDot.geometry = new THREE.BufferGeometry().setFromPoints([toV(res.guide.a), toV(res.guide.b)]); guideDot.computeLineDistances(); guideDot.material.dashSize = L / 30; guideDot.material.gapSize = L / 40; guideDot.material.color.set(res.guide.color); guideDot.visible = true; } else guideDot.visible = false;
+}
+function hideInf() { showInf(null); }
+
+// ---------- 画面上のラベル ----------
+const labels = new Map();
+function setLabel(key, p, text) { let L = labels.get(key); if (!L) { const el = document.createElement('div'); el.className = 'mlabel'; $('#labels').appendChild(el); L = { el, p: [0, 0, 0] }; labels.set(key, L); } L.p = p.slice(); L.el.textContent = text; }
+function clearLabels(prefix = '') { for (const [k, L] of [...labels]) if (k.startsWith(prefix)) { L.el.remove(); labels.delete(k); } }
+function updateLabels() { for (const L of labels.values()) { const s = scr(L.p); L.el.style.display = s.behind ? 'none' : 'block'; L.el.style.left = s.x + 'px'; L.el.style.top = s.y + 'px'; } }
+
+// ---------- 下書き（プレビュー）用の線と面 ----------
+const prevLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x111418, depthTest: false, transparent: true })); prevLine.renderOrder = 18; overlay.add(prevLine);
+const prevMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x3d7bf0, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); prevMesh.renderOrder = 17; overlay.add(prevMesh);
+function setPreviewLoop(pts, closed = true, fill = true, color = 0x111418) {
+  const seg = []; for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; seg.push(...a, ...b); }
+  prevLine.geometry.dispose(); prevLine.geometry = new THREE.BufferGeometry(); prevLine.geometry.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)); prevLine.material.color.set(color); prevLine.visible = true;
+  if (fill && pts.length >= 3) {
+    const n = vnorm(vcross(vsub(pts[1], pts[0]), vsub(pts[2], pts[0]))); const nn = vlen(n) > 0.5 ? n : [0, 0, 1]; const u = basisU(nn), v = vcross(nn, u);
+    const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(vdot(p, u), vdot(p, v))), []);
+    const pos = []; tri.forEach(t => t.forEach(i => pos.push(...pts[i])));
+    prevMesh.geometry.dispose(); prevMesh.geometry = new THREE.BufferGeometry(); prevMesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); prevMesh.visible = true;
+  } else prevMesh.visible = false;
+}
+function setPreviewSegs(segs, color = 0x111418) { prevLine.geometry.dispose(); prevLine.geometry = new THREE.BufferGeometry(); prevLine.geometry.setAttribute('position', new THREE.Float32BufferAttribute(segs.flat(2), 3)); prevLine.material.color.set(color); prevLine.visible = true; }
+function setPreviewTris(tris, color = 0x3d7bf0, op = 0.25) { const pos = []; tris.forEach(t => t.forEach(p => pos.push(...p))); prevMesh.geometry.dispose(); prevMesh.geometry = new THREE.BufferGeometry(); prevMesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); prevMesh.material.color.set(color); prevMesh.material.opacity = op; prevMesh.visible = true; }
+function clearPreview() { prevLine.visible = false; prevMesh.visible = false; }
+
+// ---------- 測定値ボックス（VCB） ----------
+const vcb = $('#vcb');
+function setVCB(label, value) { $('#vcbLabel').textContent = label; if (document.activeElement !== vcb) vcb.value = value == null ? '' : value; }
+vcb.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { const t = vcb.value; vcb.blur(); vcb.value = ''; if (tool.vcb) tool.vcb(t); }
+  else if (e.key === 'Escape') { vcb.blur(); vcb.value = ''; }
+});
+const camPos = () => [cam.position.x, cam.position.y, cam.position.z];
+
+// ---------- ツール ----------
+const tools = {};
+let tool = null;
+function setTool(id) {
+  if (tool && tool.deactivate) tool.deactivate();
+  hideInf(); clearPreview(); hidePlaneGrid(); lockAxis = null; hoverFace = null; hoverEdge = null; markedEdges.clear();
+  tool = tools[id]; controls.mouseButtons.LEFT = tool.cam || null;
+  canvas.style.cursor = tool.cursor || 'crosshair';
+  if (tool.activate) tool.activate();
+  setVCB(tool.vcbLabel || '寸法', '');
+  setHint(tool.hint || ''); renderInstructor(); updateToolbar(); renderAll();
+}
+function cancelTool() { if (tool && tool.cancel && tool.cancel()) return; if (tool && tool.id !== 'select') { setTool('select'); return; } if (ctx) { exitGroup(); return; } if (!selEmpty()) { clearSel(); renderAll(); updatePanels(); } }
+const setHint = t => { $('#hint').textContent = t; };
+function needSelection(e) {
+  // 何も選んでいなければ、カーソルの下のものを選ぶ（移動・回転などで使う）
+  if (!selEmpty()) return true;
+  const ent = pickEntity(e); if (!ent) return false; applyPick(ent, 1, {}); return !selEmpty();
+}
+
+// ---- 選択 ----
+tools.select = {
+  id: 'select', name: '選択', key: 'Space', cursor: 'default', vcbLabel: '寸法',
+  hint: 'クリックで選択。ダブルクリックで面とその線を、トリプルクリックでつながった形をすべて選択。ドラッグで範囲選択（右へ：囲んだもの／左へ：触れたもの）',
+  down(e) { this.box = { x: ptr(e).x, y: ptr(e).y, active: false }; },
+  move(e) {
+    if (!this.box || !(e.buttons & 1)) return; const P = ptr(e);
+    if (!this.box.active && Math.hypot(P.x - this.box.x, P.y - this.box.y) > 5) this.box.active = true;
+    if (!this.box.active) return; const b = $('#selbox'); const x0 = Math.min(P.x, this.box.x), y0 = Math.min(P.y, this.box.y);
+    b.style.display = 'block'; b.style.left = x0 + 'px'; b.style.top = y0 + 'px'; b.style.width = Math.abs(P.x - this.box.x) + 'px'; b.style.height = Math.abs(P.y - this.box.y) + 'px'; b.classList.toggle('cross', P.x < this.box.x);
+  },
+  up(e) {
+    const b = this.box; this.box = null; $('#selbox').style.display = 'none'; if (!b || !b.active) return; const P = ptr(e);
+    boxSelect({ x0: Math.min(P.x, b.x), y0: Math.min(P.y, b.y), x1: Math.max(P.x, b.x), y1: Math.max(P.y, b.y) }, P.x < b.x, e);
+  },
+  click(e, count) { const ent = pickEntity(e); if (!ent && !ctx) { const im = pickImageAny(e); if (im) { clearSel(); renderAll(); updatePanels(); selectImage(im); return; } } if (!ent && ctx) { exitGroup(); return; } applyPick(ent, count, e); },
+  cancel() { return false; }
+};
+function pickEntity(e) {
+  // 辺（5px以内）→ 面 の順に。ルート編集中はグループ単位で選ぶ
+  const fh = pickFace(e); const ed = pickEdge(e, 5, { fh });
+  let ent = null;
+  if (ed && (!fh || true)) ent = { key: ed.key, kind: 'edge', id: ed.eid };
+  else if (fh) ent = { key: fh.key, kind: 'face', id: fh.fid };
+  if (!ent) return null;
+  if (ctx) { if (ent.key !== activeKey()) return { outside: true }; return ent; }
+  if (ent.key !== 'root') return { kind: 'group', id: +ent.key.slice(1) };
+  return ent;
+}
+function applyPick(ent, count, e) {
+  const add = e.ctrlKey || e.metaKey, toggle = e.shiftKey && !add, remove = e.shiftKey && add;
+  if (!ent || ent.outside) { if (!add && !toggle) { if (ent && ent.outside) exitGroup(); clearSel(); } renderAll(); updatePanels(); return; }
+  const geo = activeGeo();
+  let F = [], Ed = [], G = [];
+  if (ent.kind === 'group') { if (count >= 2) { enterGroup(ent.id); return; } G = [ent.id]; }
+  else if (count >= 3) { const c = geo.connected(ent.kind === 'face' ? [ent.id] : [], ent.kind === 'edge' ? [ent.id] : []); F = c.faces; Ed = c.edges; }
+  else if (count === 2) {
+    if (ent.kind === 'face') { F = [ent.id]; Ed = geo.faceEdges(ent.id); }
+    else { const e2 = geo.E.get(ent.id); Ed = [ent.id]; F = geo.edgeFaces().get(geo.key(e2.a, e2.b)) || []; }
+  } else { if (ent.kind === 'face') F = [ent.id]; else Ed = [ent.id]; }
+  if (!add && !toggle && !remove) clearSel();
+  const op = (set, ids) => ids.forEach(id => { if (remove) set.delete(id); else if (toggle && count === 1) set.has(id) ? set.delete(id) : set.add(id); else set.add(id); });
+  op(sel.faces, F); op(sel.edges, Ed); op(sel.groups, G);
+  renderAll(); updatePanels();
+}
+function boxSelect(r, crossing, e) {
+  const inR = s => !s.behind && s.x >= r.x0 && s.x <= r.x1 && s.y >= r.y0 && s.y <= r.y1;
+  if (!(e.ctrlKey || e.shiftKey)) clearSel();
+  if (!ctx) for (const g of model.groups) {
+    if (g.hidden || !g.geo.V.size) continue; const pts = [...g.geo.V.values()].map(v => scr(v.p));
+    if (crossing ? pts.some(inR) : pts.every(inR)) sel.groups.add(g.id);
+  }
+  const geo = activeGeo(); const vin = new Map(); for (const [id, v] of geo.V) vin.set(id, inR(scr(v.p)));
+  for (const [eid, ed] of geo.E) { const a = vin.get(ed.a), b = vin.get(ed.b); if (crossing ? (a || b) : (a && b)) sel.edges.add(eid); }
+  for (const [fid] of geo.F) { const vs = [...geo.faceVerts(fid)]; if (crossing ? vs.some(v => vin.get(v)) : vs.every(v => vin.get(v))) sel.faces.add(fid); }
+  renderAll(); updatePanels();
+}
+
+// ---- 消しゴム ----
+tools.eraser = {
+  id: 'eraser', name: '消しゴム', key: 'E', cursor: 'crosshair',
+  hint: '消したい線をクリック。ドラッグでなぞると、まとめて消せます。線を消すと、その線で囲まれていた面も消えます（同じ平面の面どうしの境目なら1つの面になります）',
+  down(e) { this.on = true; this.mark(e); },
+  move(e) {
+    const ed = pickEdge(e, 6, { activeOnly: true }); const id = ed ? ed.key + ':' + ed.eid : null;
+    if (this.on && id && !markedEdges.has(id)) { markedEdges.add(id); renderAll(); }
+    else if (!this.on && id !== hoverEdge) { hoverEdge = id; renderAll(); }
+  },
+  mark(e) { const ed = pickEdge(e, 6, { activeOnly: true }); if (ed) markedEdges.add(ed.key + ':' + ed.eid); },
+  up(e) {
+    this.on = false;
+    if (!markedEdges.size) { if (!ctx) { const fh = pickFace(e); if (fh && fh.key !== 'root') { model.groups = model.groups.filter(g => 'g' + g.id !== fh.key); commit(); toast('グループを消しました'); } } return; }
+    const geo = activeGeo(); for (const id of markedEdges) { const eid = +id.split(':')[1]; if (geo.E.has(eid)) geo.deleteEdge(eid); }
+    markedEdges.clear(); hoverEdge = null; commit();
+  },
+  deactivate() { this.on = false; }
+};
+
+// ---- 線 ----
+tools.line = {
+  id: 'line', name: '線', key: 'L', vcbLabel: '長さ',
+  hint: 'クリックで始点、次のクリックで終点。続けて線を引けます。囲むと面ができます。数字を打つと長さを指定。矢印キーで軸を固定（→赤 ←緑 ↑青）',
+  activate() { this.start = null; this.last = null; this.pl = null; },
+  cancel() { if (this.start) { this.start = null; this.pl = null; clearPreview(); hideInf(); clearLabels('ln'); return true; } return false; },
+  onPlaneChange() { this.pl = this.start && fixedN() ? makePlane(fixedN(), this.start) : null; },
+  opts() { return this.pl ? Object.assign({ from: this.start, plane: this.pl }, planeAxes(this.pl)) : { from: this.start }; },
+  move(e) {
+    const r = this.start ? infer(e, this.opts()) : inferStart(e); this.last = r; showInf(r, e, this.start); if (!r) return;
+    if (fixedN()) showPlaneGrid(this.start || r.p);
+    if (this.start) { setPreviewSegs([[this.start, r.p]], r.type === 'axis' ? r.color : 0x111418); const L = vdist(this.start, r.p); setVCB('長さ', fmtNum(L)); setLabel('ln', vsc(vadd(this.start, r.p), 0.5), fmtLen(L)); }
+  },
+  click(e) { const r = this.last || (this.start ? infer(e, this.opts()) : inferStart(e)); if (r) this.addPoint(r.p); },
+  addPoint(p) {
+    if (!this.start) { this.start = p.slice(); this.pl = fixedN() ? makePlane(fixedN(), p) : null; return; }
+    if (vdist(this.start, p) < 0.01) return;
+    const made = activeGeo().drawPolyline([this.start, p], camPos()); commit();
+    if (made.length) { this.start = null; this.pl = null; clearPreview(); clearLabels('ln'); toast('面ができました'); } else this.start = p.slice();
+  },
+  vcb(t) {
+    if (!this.start || !this.last) { toast('先に始点をクリックしてください'); return; }
+    const L = parseLen(t); if (!(L > 0)) { toast('長さを数値で入力してください（例：1200、3m）'); return; }
+    const d = vsub(this.last.p, this.start); if (vlen(d) < 1e-9) return; this.addPoint(vadd(this.start, vsc(vnorm(d), L)));
+  },
+  deactivate() { clearLabels('ln'); }
+};
+
+// ---- 長方形・円（平面を決めて描く） ----
+function planeFromInf(r) {
+  const fn = fixedN(); if (fn) return makePlane(fn, r ? r.p : [0, 0, 0]);
+  if (r && r.face && r.face.n) { const n = r.face.n; const w = vdot(n, r.face.point); if (Math.abs(vdot(n, r.p) - w) < 1) return makePlane(n, r.p); }
+  return makePlane([0, 0, 1], r ? r.p : [0, 0, 0]);
+}
+// ---- 作図平面（何もない所で描くときの平面） ----
+const PLANES = { auto: { name: '自動', n: null, tip: '面の上ならその面、何もない所なら床と平行に描く' }, xy: { name: '床（水平面）', n: [0, 0, 1], col: 0x1f4fe0, ax: [0, 1] }, xz: { name: '正面（赤と青の縦の面）', n: [0, -1, 0], col: 0x14a03c, ax: [0, 2] }, yz: { name: '側面（緑と青の縦の面）', n: [1, 0, 0], col: 0xd62020, ax: [1, 2] } };
+const fixedN = () => (PLANES[settings.drawPlane] || PLANES.auto).n;
+const PLANE_TOOLS = ['line', 'rect', 'circle', 'bezier', 'sphere'];
+function setDrawPlane(m) {
+  if (tool.id === 'bezier' && tool.A && tool.A.length && m !== settings.drawPlane) { toast('ペンで点を置いている途中は平面を変えられません（Enterで終わるかEscでやめてから）'); return; }
+  settings.drawPlane = m; saveSettings(); updateToolbar();
+  toast('作図平面：' + PLANES[m].name + (m === 'auto' ? '（' + PLANES.auto.tip + '）' : ''));
+  if (tool.onPlaneChange) tool.onPlaneChange(); if (!fixedN()) hidePlaneGrid();
+}
+function planeAxes(pl) { const idx = v => [0, 1, 2].reduce((b, i) => Math.abs(v[i]) > Math.abs(v[b]) ? i : b, 0); const a = [idx(pl.u), idx(pl.v)]; return { axes: [pl.u, pl.v], axisLabels: a.map(i => AXIS_LBL[i]), axisColors: a.map(i => AXIS_COL[i]) }; }
+// 1点目を決める推定：作図平面が決まっていれば、何もない所ではその平面（原点を通る）の上の点にする
+function inferStart(e) {
+  const r = infer(e); const fn = fixedN(); if (!fn) return r;
+  if (!r || r.type === 'ground' || r.type === 'plane') {
+    const q = rayPlane(setRay(e), fn, 0); if (!q) return r;
+    return { p: q, type: 'plane', label: PLANES[settings.drawPlane].name.replace(/（.*/, '') + 'の上', color: PLANES[settings.drawPlane].col, face: null };
+  }
+  return r;
+}
+const planeGrid = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false, depthTest: false }));
+planeGrid.renderOrder = -5; planeGrid.visible = false; overlay.add(planeGrid);
+function hidePlaneGrid() { planeGrid.visible = false; }
+function showPlaneGrid(p) {
+  const fn = fixedN(); if (!fn || !p) { hidePlaneGrid(); return; }
+  const pl = makePlane(fn, p); const dist = cam.position.distanceTo(controls.target);
+  const raw = dist / 18, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(k => k * mag).find(x => x >= raw) || raw;
+  const o = vsc(pl.n, pl.w); const d = vsub(p, o); const cu = Math.round(vdot(d, pl.u) / step) * step, cv = Math.round(vdot(d, pl.v) / step) * step;
+  const C = vadd(vadd(o, vsc(pl.u, cu)), vsc(pl.v, cv)); const N = 12, pts = [];
+  for (let i = -N; i <= N; i++) {
+    pts.push(toV(vadd(vadd(C, vsc(pl.u, i * step)), vsc(pl.v, -N * step))), toV(vadd(vadd(C, vsc(pl.u, i * step)), vsc(pl.v, N * step))));
+    pts.push(toV(vadd(vadd(C, vsc(pl.v, i * step)), vsc(pl.u, -N * step))), toV(vadd(vadd(C, vsc(pl.v, i * step)), vsc(pl.u, N * step))));
+  }
+  planeGrid.geometry.dispose(); planeGrid.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  planeGrid.material.color.set(PLANES[settings.drawPlane].col); planeGrid.visible = true;
+}
+function makePlane(n, p) { n = vnorm(n); const u = Math.abs(n[2]) > 0.999 ? [1, 0, 0] : vnorm(vcross([0, 0, 1], n)); const v = vcross(n, u); return { n, w: vdot(n, p), u, v }; }
+tools.rect = {
+  id: 'rect', name: '長方形', key: 'R', vcbLabel: '寸法',
+  hint: '1つ目の角をクリック、2つ目の角をクリック。床でも、面の上でも描けます。数字で「幅,奥行」を入力（例：3600,2700）',
+  activate() { this.c = null; this.pl = null; },
+  cancel() { if (this.c) { this.c = null; clearPreview(); hideInf(); clearLabels('rc'); return true; } return false; },
+  onPlaneChange() { if (this.c) this.pl = planeFromInf({ p: this.c }); },
+  local(p) { const d = vsub(p, this.c); return [vdot(d, this.pl.u), vdot(d, this.pl.v)]; },
+  corners(x, y) { const { u, v } = this.pl; return [this.c, vadd(this.c, vsc(u, x)), vadd(vadd(this.c, vsc(u, x)), vsc(v, y)), vadd(this.c, vsc(v, y))]; },
+  move(e) {
+    if (!this.c) { const r = inferStart(e); this.last = r; showInf(r, e); showPlaneGrid(r && r.p); return; }
+    if (fixedN()) showPlaneGrid(this.c);
+    const r = infer(e, Object.assign({ from: this.c, plane: this.pl }, planeAxes(this.pl)));
+    if (!r) return; let [x, y] = this.local(r.p);
+    const tip = r;
+    if (Math.abs(x) > 1 && Math.abs(Math.abs(x) - Math.abs(y)) < 0.03 * Math.max(Math.abs(x), Math.abs(y)) && r.type !== 'end') { y = Math.sign(y || 1) * Math.abs(x); tip.label = '正方形'; tip.color = 0x7a3fd0; }
+    this.xy = [x, y]; showInf(Object.assign({}, tip, { p: this.corners(x, y)[2] }), e);
+    setPreviewLoop(this.corners(x, y)); setVCB('寸法', fmtNum(Math.abs(x)) + ', ' + fmtNum(Math.abs(y)));
+    setLabel('rc', this.corners(x, y)[2], `${fmtLen(Math.abs(x))} × ${fmtLen(Math.abs(y))}`);
+  },
+  click(e) {
+    if (!this.c) { const r = this.last || inferStart(e); if (!r) return; this.c = r.p.slice(); this.pl = planeFromInf(r); this.xy = [0, 0]; return; }
+    this.finish(...this.xy);
+  },
+  finish(x, y) {
+    if (Math.abs(x) < 0.01 || Math.abs(y) < 0.01) { toast('大きさが0です'); return; }
+    activeGeo().drawLoop(this.corners(x, y), this.pl.n, camPos()); commit();
+    this.c = null; clearPreview(); clearLabels('rc'); hideInf();
+  },
+  vcb(t) {
+    const parts = zen(t).split(/[,，;\s]+/).filter(Boolean).map(parseLen);
+    if (!this.c) { toast('先に1つ目の角をクリックしてください'); return; }
+    if (parts.length < 2 || parts.some(v => !(v > 0))) { toast('「幅,奥行」の形で入力してください（例：3600,2700）'); return; }
+    const sx = Math.sign(this.xy[0] || 1), sy = Math.sign(this.xy[1] || 1); this.finish(sx * parts[0], sy * parts[1]);
+  },
+  deactivate() { clearLabels('rc'); }
+};
+tools.circle = {
+  id: 'circle', name: '円', key: 'C', vcbLabel: '半径',
+  hint: '中心をクリックし、大きさを決めてクリック。数字で半径を入力。「24s」のように入力すると分割数（辺の数）を変えられます',
+  activate() { this.c = null; },
+  cancel() { if (this.c) { this.c = null; clearPreview(); hideInf(); clearLabels('ci'); return true; } return false; },
+  onPlaneChange() { if (this.c) this.pl = planeFromInf({ p: this.c }); },
+  pts(r) { const n = settings.circleSegs, out = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; out.push(vadd(this.c, vadd(vsc(this.pl.u, Math.cos(a) * r), vsc(this.pl.v, Math.sin(a) * r)))); } return out; },
+  move(e) {
+    if (!this.c) { const r = inferStart(e); this.last = r; showInf(r, e); showPlaneGrid(r && r.p); return; }
+    if (fixedN()) showPlaneGrid(this.c);
+    const r = infer(e, Object.assign({ from: this.c, plane: this.pl }, planeAxes(this.pl), { axisLabels: ['', ''] })); if (!r) return;
+    this.r = vdist(r.p, this.c); showInf(r, e, this.c); setPreviewLoop(this.pts(this.r)); setVCB('半径', fmtNum(this.r)); setLabel('ci', r.p, '半径 ' + fmtLen(this.r));
+  },
+  click(e) { if (!this.c) { const r = this.last || inferStart(e); if (!r) return; this.c = r.p.slice(); this.pl = planeFromInf(r); this.r = 0; return; } this.finish(this.r); },
+  finish(r) { if (!(r > 0.01)) { toast('大きさが0です'); return; } activeGeo().drawLoop(this.pts(r), this.pl.n, camPos(), { curve: true }); commit(); this.c = null; clearPreview(); clearLabels('ci'); hideInf(); },
+  vcb(t) {
+    const s = zen(t).trim().toLowerCase(); const m = s.match(/^(\d+)\s*s$/);
+    if (m) { settings.circleSegs = Math.max(3, Math.min(200, +m[1])); saveSettings(); toast(`円の分割数を ${settings.circleSegs} にしました`); return; }
+    const r = parseLen(s); if (!(r > 0)) { toast('半径を数値で入力してください'); return; }
+    if (!this.c) { toast('先に中心をクリックしてください'); return; } this.finish(r);
+  },
+  deactivate() { clearLabels('ci'); }
+};
+
+// ---- ペン（ベジェ曲線） ----
+const bezPt = (P, t) => { const u = 1 - t; return [0, 1, 2].map(i => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]); };
+const bzHandles = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x5b6b7c, depthTest: false, transparent: true, dashSize: 1, gapSize: 1 })); bzHandles.renderOrder = 18; overlay.add(bzHandles);
+const bzPoints = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x1f6feb, size: 11, sizeAttenuation: false, depthTest: false, transparent: true })); bzPoints.renderOrder = 21; overlay.add(bzPoints);
+const bzEnds = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x111418, size: 9, sizeAttenuation: false, depthTest: false, transparent: true })); bzEnds.renderOrder = 21; overlay.add(bzEnds);
+function hideBz() { bzHandles.visible = bzPoints.visible = bzEnds.visible = false; $('#bzbar').style.display = 'none'; }
+tools.bezier = {
+  id: 'bezier', name: 'ペン（ベジェ曲線）', key: 'V', vcbLabel: '分割数',
+  hint: 'クリックで角の点、クリックしたままドラッグでなめらかな点を置いて、点をつないでいきます。最初の点をクリックすると閉じて面になります。Enterで終了、Backspaceで1つ戻す',
+  activate() { this.reset(); },
+  reset() { this.A = []; this.pl = null; this.mode = null; this.cur = null; hideBz(); clearPreview(); clearLabels('bz'); hideInf(); },
+  cancel() { if (this.A.length) { this.reset(); return true; } return false; },
+  planePt(e, from) {
+    if (!this.pl) { const r0 = inferStart(e); showPlaneGrid(r0 && r0.p); return r0; }
+    if (fixedN()) showPlaneGrid(this.A.length ? this.A[0].p : null);
+    const o = Object.assign({ plane: this.pl }, planeAxes(this.pl)); if (from) o.from = from;
+    const r = infer(e, o); if (r) r.p = projPlane(r.p, this.pl.n, this.pl.w); return r;
+  },
+  segPts(a, b) { if (!a.hout && !b.hin) return [a.p, b.p]; const P = [a.p, a.hout || a.p, b.hin || b.p, b.p], n = settings.bezierSegs; return [...Array(n + 1).keys()].map(i => bezPt(P, i / n)); },
+  pieces(A) { const out = []; for (let i = 0; i < A.length - 1; i++) { const a = A[i], b = A[i + 1]; out.push({ pts: this.segPts(a, b), fl: (a.hout || b.hin) ? { curve: true } : {} }); } return out; },
+  draw(cursor) {
+    const segs = []; const add = pts => { for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]); };
+    this.pieces(this.A).forEach(pc => add(pc.pts));
+    if (cursor && this.A.length && !this.mode) add(this.segPts(this.A[this.A.length - 1], { p: cursor, hin: null, hout: null }));
+    if (segs.length) setPreviewSegs(segs, 0x111418); else clearPreview();
+    const hl = [], hp = []; for (const a of this.A) { for (const h of [a.hin, a.hout]) if (h) { hl.push(toV(a.p), toV(h)); hp.push(toV(h)); } }
+    const dash = cam.position.distanceTo(controls.target) * 0.006;
+    bzHandles.geometry.dispose(); bzHandles.geometry = new THREE.BufferGeometry().setFromPoints(hl); bzHandles.computeLineDistances(); bzHandles.material.dashSize = dash; bzHandles.material.gapSize = dash * 0.7;
+    bzPoints.geometry.dispose(); bzPoints.geometry = new THREE.BufferGeometry().setFromPoints(hp);
+    bzEnds.geometry.dispose(); bzEnds.geometry = new THREE.BufferGeometry().setFromPoints(this.A.map(a => toV(a.p)));
+    bzHandles.visible = hl.length > 0; bzPoints.visible = hp.length > 0; bzEnds.visible = this.A.length > 0;
+    $('#bzbar').style.display = this.A.length ? 'flex' : 'none'; $('#bzCount').textContent = this.A.length;
+    setVCB('分割数', String(settings.bezierSegs));
+  },
+  hitAnchor(e) { const P = ptr(e); for (let i = 0; i < this.A.length; i++) { const s = scr(this.A[i].p); if (!s.behind && Math.hypot(s.x - P.x, s.y - P.y) < 9) return i; } return -1; },
+  hitHandle(e) { const P = ptr(e); for (let i = 0; i < this.A.length; i++) for (const w of ['hin', 'hout']) { const h = this.A[i][w]; if (!h) continue; const s = scr(h); if (!s.behind && Math.hypot(s.x - P.x, s.y - P.y) < 9) return { i, w }; } return null; },
+  down(e) {
+    const P = ptr(e);
+    if (this.A.length) {
+      const h = this.hitHandle(e); if (h) { this.mode = { type: 'handle', i: h.i, w: h.w, alt: e.altKey }; return; }
+      const ai = this.hitAnchor(e);
+      if (ai === 0 && this.A.length >= 2) { this.closePath(); return; }
+      if (ai === this.A.length - 1) { this.finish(); return; } // 最後の点をもう一度クリック（ダブルクリック）で終了
+      if (ai > 0) { this.mode = { type: 'anchor', i: ai }; return; }
+    }
+    const r = this.planePt(e, this.A.length ? this.A[this.A.length - 1].p : null); if (!r) return;
+    if (!this.pl) this.pl = planeFromInf(r);
+    const p = projPlane(r.p, this.pl.n, this.pl.w);
+    this.A.push({ p, hin: null, hout: null }); this.mode = { type: 'new', i: this.A.length - 1, sx: P.x, sy: P.y };
+    hideInf(); this.draw();
+  },
+  move(e) {
+    const m = this.mode;
+    if (m && (e.buttons & 1)) {
+      const a = this.A[m.i]; if (!a) return;
+      if (m.type === 'anchor') { const r = this.planePt(e); if (!r) return; const d = vsub(r.p, a.p); a.p = r.p.slice(); if (a.hin) a.hin = vadd(a.hin, d); if (a.hout) a.hout = vadd(a.hout, d); showInf(r, e); this.draw(); return; }
+      if (m.type === 'new') { const P = ptr(e); if (Math.hypot(P.x - m.sx, P.y - m.sy) < 5) return; }
+      const r = this.planePt(e, a.p); if (!r) return; const q = r.p;
+      if (m.type === 'new' || m.w === 'hout') { a.hout = q; if (m.type === 'new' || (!m.alt && a.hin)) a.hin = vsub(vsc(a.p, 2), q); }
+      else { a.hin = q; if (!m.alt && a.hout) a.hout = vsub(vsc(a.p, 2), q); }
+      showInf(r, e, a.p); setLabel('bz', q, m.alt ? '片側だけ動かす' : 'なめらかな点'); this.draw(); return;
+    }
+    if (!this.A.length) { const r = infer(e); showInf(r, e); return; }
+    const last = this.A[this.A.length - 1]; const r = this.planePt(e, last.p); if (!r) return;
+    if (this.A.length >= 2 && this.hitAnchor(e) === 0) { r.label = '始点（クリックで閉じる）'; r.color = C_END; r.p = this.A[0].p.slice(); }
+    showInf(r, e, last.p); this.cur = r.p; clearLabels('bz'); this.draw(this.cur);
+    canvas.style.cursor = this.hitHandle(e) || this.hitAnchor(e) > 0 ? 'grab' : 'crosshair';
+  },
+  up() { if (this.mode) { this.mode = null; clearLabels('bz'); hideInf(); this.draw(this.cur); } },
+  click() {},
+  closePath() { const f = this.A[0]; this.A.push({ p: f.p.slice(), hin: f.hin, hout: null }); this.finish(true); },
+  finish(closed) {
+    if (this.A.length < 2) { this.reset(); return; }
+    const made = activeGeo().drawPath(this.pieces(this.A), camPos()); this.reset(); commit();
+    toast(made.length ? '点をつないだ線で面ができました。プッシュ/プル（P）で立体にできます' : (closed ? '閉じた線を描きました' : '線を描きました'));
+  },
+  onKey(e) {
+    if (!this.A.length) return false;
+    if (e.key === 'Enter') { this.finish(); return true; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { this.A.pop(); if (!this.A.length) this.reset(); else this.draw(this.cur); return true; }
+    return false;
+  },
+  vcb(t) {
+    const m = zen(t).trim().toLowerCase().match(/^(\d+)\s*s?$/); if (!m) { toast('曲線1区間あたりの分割数を数字で入力してください（例：16）'); return; }
+    settings.bezierSegs = Math.max(2, Math.min(128, +m[1])); saveSettings(); if (this.A.length) this.draw(this.cur);
+    toast(`曲線の1区間を ${settings.bezierSegs} 本の線で表します`);
+  },
+  deactivate() { this.reset(); }
+};
+$('#bzOk').onclick = () => tools.bezier.finish(); $('#bzCancel').onclick = () => tools.bezier.reset();
+
+// ---- 下絵（画像） ----
+let images = [];
+const imgRoot = new THREE.Group(); scene.add(imgRoot);
+const imgTex = new Map();
+const imgById = id => images.find(x => x.id === id);
+function imgBasis(im) {
+  if (im.plane === 'front') return { u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0] };
+  if (im.plane === 'right') return { u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0] };
+  return { u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] };
+}
+function renderImages() {
+  imgRoot.children.slice().forEach(m => { imgRoot.remove(m); m.geometry.dispose(); m.material.dispose(); });
+  for (const im of images) {
+    if (im.hidden) continue;
+    let tex = imgTex.get(im.id);
+    if (!tex) { const el = new Image(); tex = new THREE.Texture(el); tex.colorSpace = THREE.SRGBColorSpace; el.onload = () => { tex.needsUpdate = true; }; el.src = im.src; imgTex.set(im.id, tex); }
+    const h = im.w * im.aspect; const { u, v, n } = imgBasis(im);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(im.w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: im.opacity, depthWrite: false, side: THREE.DoubleSide }));
+    const m4 = new THREE.Matrix4().makeBasis(toV(u), toV(v), toV(n)); mesh.quaternion.setFromRotationMatrix(m4);
+    mesh.position.set(...vadd(vadd(im.o, vsc(u, im.w / 2)), vsc(v, h / 2)));
+    mesh.renderOrder = -10; mesh.userData.imgId = im.id; imgRoot.add(mesh);
+  }
+}
+function pickImage(e) {
+  const list = imgRoot.children.filter(m => { const im = imgById(m.userData.imgId); return im && im.plane !== 'floor'; });
+  if (!list.length) return null; setRay(e); const h = raycaster.intersectObjects(list, false)[0]; if (!h) return null;
+  const im = imgById(h.object.userData.imgId); return { point: [h.point.x, h.point.y, h.point.z], n: imgBasis(im).n, dist: h.distance, image: true };
+}
+function pickImageAny(e) { const list = imgRoot.children.filter(m => { const im = imgById(m.userData.imgId); return im && !im.locked; }); if (!list.length) return null; setRay(e); const h = raycaster.intersectObjects(list, false)[0]; return h ? imgById(h.object.userData.imgId) : null; }
+function selectImage(im) { if (tool.id !== 'imgedit') setTool('imgedit'); imgEditId = im.id; tool.draw(); renderImagePanel(); }
+function importImage(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const el = new Image();
+    el.onload = () => {
+      const max = 2048, k = Math.min(1, max / Math.max(el.width, el.height)); const c = document.createElement('canvas'); c.width = Math.round(el.width * k); c.height = Math.round(el.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(el, 0, 0, c.width, c.height);
+      const w = Math.max(100, Math.round(cam.position.distanceTo(controls.target) * 0.6 / 100) * 100);
+      const im = { id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), src: c.toDataURL('image/jpeg', 0.85), plane: 'floor', w, aspect: c.height / c.width, o: [0, 0, 0], opacity: 0.6, hidden: false };
+      images.push(im); renderImages(); renderImagePanel(); dirty = true;
+      $('#secImg').classList.remove('closed');
+      setView([0, 0, 1]); setTimeout(() => zoomToImage(im), 400);
+      toast('下絵を床に置きました。次に「2点で大きさを合わせる」で実際の寸法に合わせましょう');
+    };
+    el.onerror = () => toast('画像を読み込めませんでした（PNG・JPEGなどを使ってください）');
+    el.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function zoomToImage(im) { const { u, v } = imgBasis(im); const h = im.w * im.aspect; const c = vadd(vadd(im.o, vsc(u, im.w / 2)), vsc(v, h / 2)); const r = Math.hypot(im.w, h) / 2; const dir = cam.position.clone().sub(controls.target).normalize(); animateTo(toV(c), toV(c).add(dir.multiplyScalar(r / Math.sin(perspCam.fov * DEG / 2) * 1.05))); }
+let imgCalId = null;
+tools.imgscale = {
+  id: 'imgscale', name: '下絵の大きさ合わせ', key: '', vcbLabel: '実際の長さ',
+  hint: '下絵の上で、長さが分かっている2点（例：図面の寸法線の両端、壁の端から端）をクリックし、実際の長さを入力してEnter',
+  activate() { this.a = null; this.b = null; },
+  cancel() { if (this.a) { this.a = this.b = null; clearPreview(); clearLabels('ic'); return true; } return false; },
+  pt(e) { const im = imgById(imgCalId); if (!im) return null; const { n } = imgBasis(im); return rayPlane(setRay(e), n, vdot(n, im.o)); },
+  move(e) { const q = this.pt(e); if (!q) return; showInf({ p: q, type: 'face', label: this.a ? (this.b ? '' : '2点目') : '1点目', color: 0xff7a00 }, e); if (this.a && !this.b) { setPreviewSegs([[this.a, q]], 0xff7a00); setLabel('ic', q, '画像上で ' + fmtLen(vdist(this.a, q))); } },
+  click(e) { const q = this.pt(e); if (!q) return; if (!this.a) { this.a = q; return; } if (!this.b) { this.b = q; setHint('2点の間の実際の長さを入力してEnter（例：3640、3.64m）'); vcb.focus(); } },
+  vcb(t) {
+    const L = parseLen(t); if (!this.b) { toast('先に2点をクリックしてください'); return; } if (!(L > 0)) { toast('長さを数値で入力してください'); return; }
+    const im = imgById(imgCalId); const k = L / vdist(this.a, this.b); im.o = vadd(this.a, vsc(vsub(im.o, this.a), k)).map(x => Math.round(x * 10) / 10); im.w = Math.round(im.w * k * 10) / 10;
+    renderImages(); renderImagePanel(); dirty = true; clearLabels('ic'); clearPreview(); toast(`大きさを合わせました（画像の幅 ${fmtLen(im.w)}）`); setTool('pen' in tools ? 'select' : 'select'); zoomToImage(im);
+  },
+  deactivate() { clearLabels('ic'); }
+};
+
+// ---- 下絵を画面上で動かす・大きさを変える ----
+const ieBox = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff7a00, depthTest: false, transparent: true })); ieBox.renderOrder = 18; overlay.add(ieBox);
+const iePts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xff7a00, size: 12, sizeAttenuation: false, depthTest: false, transparent: true })); iePts.renderOrder = 21; overlay.add(iePts);
+let imgEditId = null;
+function imgCorners(im) { const { u, v } = imgBasis(im); const h = im.w * im.aspect; const o = im.o; return [o, vadd(o, vsc(u, im.w)), vadd(vadd(o, vsc(u, im.w)), vsc(v, h)), vadd(o, vsc(v, h))]; }
+tools.imgedit = {
+  id: 'imgedit', name: '下絵の調整', key: '', vcbLabel: '幅',
+  hint: '選んだ下絵の四隅のオレンジの点をドラッグすると大きさが変わります（縦横の比率はそのまま）。画像の中をドラッグで移動、Deleteで削除。画像の外をクリックするか Esc で選択をやめます',
+  activate() { this.dr = null; this.draw(); },
+  im() { return imgById(imgEditId); },
+  draw() { const im = this.im(); if (!im) { ieBox.visible = iePts.visible = false; return; } const c = imgCorners(im).map(toV); ieBox.geometry.dispose(); ieBox.geometry = new THREE.BufferGeometry().setFromPoints(c); iePts.geometry.dispose(); iePts.geometry = new THREE.BufferGeometry().setFromPoints(c); ieBox.visible = iePts.visible = true; setVCB('幅', fmtNum(im.w)); },
+  pt(e) { const im = this.im(); const { n } = imgBasis(im); return rayPlane(setRay(e), n, vdot(n, im.o)); },
+  cornerAt(e) { const im = this.im(); if (!im) return -1; const P = ptr(e); const c = imgCorners(im); for (let i = 0; i < 4; i++) { const s = scr(c[i]); if (!s.behind && Math.hypot(s.x - P.x, s.y - P.y) < 12) return i; } return -1; },
+  down(e) {
+    const im = this.im(); if (!im) return; const q = this.pt(e); if (!q) return; const ci = this.cornerAt(e);
+    if (ci >= 0) { const c = imgCorners(im); this.dr = { type: 'size', anchor: c[(ci + 2) % 4], su: ci === 1 || ci === 2 ? 1 : -1, sv: ci >= 2 ? 1 : -1 }; return; }
+    const { u, v } = imgBasis(im); const d = vsub(q, im.o), a = vdot(d, u), b = vdot(d, v);
+    if (a >= 0 && a <= im.w && b >= 0 && b <= im.w * im.aspect) this.dr = { type: 'move', start: q, o0: im.o.slice() };
+  },
+  move(e) {
+    const im = this.im(); if (!im) return;
+    if (!this.dr) { canvas.style.cursor = this.cornerAt(e) >= 0 ? 'nwse-resize' : 'move'; return; }
+    const q = this.pt(e); if (!q) return; const { u, v } = imgBasis(im);
+    if (this.dr.type === 'move') { const d = vsub(q, this.dr.start); im.o = vadd(this.dr.o0, vsub(d, vsc(imgBasis(im).n, vdot(d, imgBasis(im).n)))).map(x => Math.round(x)); setLabel('ie', q, `位置 ${im.o.map(fmtNum).join(', ')}`); }
+    else {
+      const { anchor, su, sv } = this.dr; const d = vsub(q, anchor); const w = Math.max(10, Math.abs(vdot(d, u)), Math.abs(vdot(d, v)) / im.aspect); const h = w * im.aspect;
+      im.w = Math.round(w); im.o = vadd(vadd(anchor, vsc(u, su < 0 ? -im.w : 0)), vsc(v, sv < 0 ? -h : 0));
+      setLabel('ie', q, `幅 ${fmtLen(im.w)} × 高さ ${fmtLen(h)}`);
+    }
+    renderImages(); this.draw();
+  },
+  up() { if (this.dr) { this.dr = null; clearLabels('ie'); renderImagePanel(); dirty = true; } },
+  click(e) {
+    if (this.cornerAt(e) >= 0) return;
+    const ent = pickEntity(e); if (ent && !ent.outside) { setTool('select'); applyPick(ent, 1, e); return; }
+    const im = pickImageAny(e); if (im) { if (im.id !== imgEditId) selectImage(im); return; }
+    setTool('select');
+  },
+  onKey(e) {
+    if (e.key === 'Delete' || e.key === 'Backspace') { const im = this.im(); if (im) { images = images.filter(x => x !== im); imgTex.delete(im.id); renderImages(); setTool('select'); renderImagePanel(); dirty = true; toast('下絵を削除しました'); } return true; }
+    if (e.key === 'Enter') { setTool('select'); return true; }
+    return false;
+  },
+  vcb(t) {
+    const im = this.im(); if (!im) return; const s = zen(t).trim(); let w;
+    const m = s.match(/^([\d.]+)\s*%$/); if (m) w = im.w * (+m[1]) / 100; else w = parseLen(s);
+    if (!(w > 0)) { toast('幅を数値（例：9100、9.1m、50%）で入力してください'); return; }
+    im.w = Math.round(w * 10) / 10; renderImages(); this.draw(); renderImagePanel(); dirty = true; toast(`幅を ${fmtLen(im.w)} にしました`);
+  },
+  deactivate() { ieBox.visible = iePts.visible = false; clearLabels('ie'); this.dr = null; imgEditId = null; renderImagePanel(); }
+};
+function scaleImage(im, k) { const { u, v } = imgBasis(im); const h = im.w * im.aspect; const c = vadd(vadd(im.o, vsc(u, im.w / 2)), vsc(v, h / 2)); im.w = Math.round(im.w * k * 10) / 10; const h2 = im.w * im.aspect; im.o = vsub(vsub(c, vsc(u, im.w / 2)), vsc(v, h2 / 2)).map(x => Math.round(x * 10) / 10); renderImages(); renderImagePanel(); if (tool.id === 'imgedit') tool.draw(); dirty = true; }
+function renderImagePanel() {
+  const el = $('#imgBody'); el.innerHTML = '';
+  const top = document.createElement('div'); top.className = 'btnrow'; top.style.marginTop = '0';
+  const add = document.createElement('button'); add.className = 'btn primary'; add.textContent = '画像を読み込む'; add.onclick = () => $('#imgInput').click(); top.appendChild(add); el.appendChild(top);
+  if (!images.length) { const d = document.createElement('div'); d.className = 'note'; d.innerHTML = '間取り図・立面図・写真などを読み込んで床や壁に置き、<b>ペン</b>や<b>線</b>でなぞって形を作れます。<br>①画像を読み込む ②「2点で大きさを合わせる」③上から見てなぞる ④プッシュ/プルで立体に'; el.appendChild(d); return; }
+  for (const im of images) {
+    const box = document.createElement('div'); box.style.cssText = 'border:1px solid ' + (imgEditId === im.id ? '#ff7a00;box-shadow:0 0 0 2px #ffe2c2' : '#d7dce1') + ';border-radius:6px;padding:6px 8px;margin-top:8px';
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:6px"><img src="${im.src}" style="width:40px;height:30px;object-fit:cover;border-radius:3px;border:1px solid #ccc"><b style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${im.name}</b><button class="btn" data-a="eye">${im.hidden ? '表示' : '隠す'}</button></div>
+    <div class="ei-row"><label>置く場所</label><select data-a="plane" style="flex:1"><option value="floor">床（上から見た図）</option><option value="front">正面（前から見た図）</option><option value="right">右側面（右から見た図）</option></select></div>
+    <div class="ei-row"><label>幅</label><input type="text" data-a="w" value="${fmtNum(im.w)}"><span>mm</span></div>
+    <div class="ei-row"><label>高さ</label><input type="text" data-a="h" value="${fmtNum(im.w * im.aspect)}"><span>mm</span></div>
+    <div class="ei-row"><label>拡大・縮小</label><div style="display:flex;gap:3px;flex-wrap:wrap">${[50, 80, 90, 110, 125, 200].map(p => `<button class="btn" data-k="${p}" style="padding:2px 6px">${p}%</button>`).join('')}</div></div>
+    <div class="ei-row"><label>位置 X,Y,Z</label><input type="text" data-a="o" value="${im.o.map(fmtNum).join(', ')}"></div>
+    <label class="check"><input type="checkbox" data-a="lock" ${im.locked ? 'checked' : ''}>固定する（クリックしても選ばれないようにする）</label>
+    <div class="ei-row"><label>濃さ</label><input type="range" data-a="op" min="0.1" max="1" step="0.05" value="${im.opacity}" style="flex:1"></div>
+    <div class="btnrow"><button class="btn primary" data-a="edit">選択する</button><button class="btn" data-a="cal">2点で大きさを合わせる</button><button class="btn" data-a="view">この画像を見る</button><button class="btn danger" data-a="del">削除</button></div>`;
+    const q = a => box.querySelector(`[data-a="${a}"]`);
+    q('plane').value = im.plane;
+    q('plane').onchange = ev => { im.plane = ev.target.value; renderImages(); dirty = true; setView(im.plane === 'floor' ? [0, 0, 1] : im.plane === 'front' ? [0, -1, 0] : [1, 0, 0]); setTimeout(() => zoomToImage(im), 400); };
+    q('w').onchange = ev => { const v = parseLen(ev.target.value); if (v > 0) { im.w = v; renderImages(); renderImagePanel(); dirty = true; if (tool.id === 'imgedit') tool.draw(); } else ev.target.value = fmtNum(im.w); };
+    q('h').onchange = ev => { const v = parseLen(ev.target.value); if (v > 0) { im.w = v / im.aspect; renderImages(); renderImagePanel(); dirty = true; if (tool.id === 'imgedit') tool.draw(); } else ev.target.value = fmtNum(im.w * im.aspect); };
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => scaleImage(im, +b.dataset.k / 100));
+    q('edit').onclick = () => { if (im.hidden) { im.hidden = false; renderImages(); } im.locked = false; selectImage(im); setView(im.plane === 'floor' ? [0, 0, 1] : im.plane === 'front' ? [0, -1, 0] : [1, 0, 0]); setTimeout(() => zoomToImage(im), 400); };
+    q('o').onchange = ev => { const v = zen(ev.target.value).split(/[,\s]+/).filter(Boolean).map(parseLen); if (v.length === 3 && v.every(x => x != null)) { im.o = v; renderImages(); dirty = true; } else ev.target.value = im.o.map(fmtNum).join(', '); };
+    box.querySelectorAll('input[type=text]').forEach(i => i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') i.blur(); });
+    q('lock').onchange = ev => { im.locked = ev.target.checked; if (im.locked && imgEditId === im.id) setTool('select'); dirty = true; };
+    q('op').oninput = ev => { im.opacity = +ev.target.value; renderImages(); };
+    q('eye').onclick = () => { im.hidden = !im.hidden; renderImages(); renderImagePanel(); };
+    q('cal').onclick = () => { if (im.hidden) { im.hidden = false; renderImages(); } imgCalId = im.id; setTool('imgscale'); setView(im.plane === 'floor' ? [0, 0, 1] : im.plane === 'front' ? [0, -1, 0] : [1, 0, 0]); setTimeout(() => zoomToImage(im), 400); };
+    q('view').onclick = () => { setView(im.plane === 'floor' ? [0, 0, 1] : im.plane === 'front' ? [0, -1, 0] : [1, 0, 0]); setTimeout(() => zoomToImage(im), 400); };
+    q('del').onclick = () => { images = images.filter(x => x !== im); imgTex.delete(im.id); renderImages(); renderImagePanel(); dirty = true; };
+    el.appendChild(box);
+  }
+}
+$('#imgInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) importImage(f); e.target.value = ''; });
+
+// ---- 球 ----
+tools.sphere = {
+  id: 'sphere', name: '球', key: 'K', vcbLabel: '半径',
+  hint: '球を置きたい場所（床や面の上）をクリックし、マウスを動かして大きさを決めてクリック。数字で半径（例：500、1m）を入力。球はその面の上に乗る形でできます',
+  activate() { this.b = null; },
+  cancel() { if (this.b) { this.b = null; clearPreview(); clearLabels('sp'); hideInf(); return true; } return false; },
+  circles(c, r) { const segs = [], n = 48; const ring = (f) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; segs.push([f(a), f(b)]); } };
+    ring(a => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2]]); ring(a => [c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]); ring(a => [c[0], c[1] + r * Math.cos(a), c[2] + r * Math.sin(a)]); return segs; },
+  move(e) {
+    if (!this.b) { const r = inferStart(e); this.last = r; showInf(r, e); if (fixedN()) showPlaneGrid(r && r.p); return; }
+    const r = infer(e, Object.assign({ from: this.b, plane: this.pl }, planeAxes(this.pl))); if (!r) return;
+    this.r = vdist(r.p, this.b); showInf(r, e, this.b);
+    const c = vadd(this.b, vsc(this.n, this.r)); setPreviewSegs(this.circles(c, this.r), 0x1f6feb);
+    setVCB('半径', fmtNum(this.r)); setLabel('sp', r.p, `半径 ${fmtLen(this.r)}（直径 ${fmtLen(this.r * 2)}）`);
+  },
+  click(e) {
+    if (!this.b) {
+      const r = this.last || inferStart(e); if (!r) return; this.b = r.p.slice(); this.pl = planeFromInf(r); this.r = 0;
+      let n = this.pl.n; if (!(r.face && r.face.n) && vdot(n, vsub(camPos(), this.b)) < 0) n = vsc(n, -1); this.n = n; return;
+    }
+    this.finish(this.r);
+  },
+  finish(r) {
+    if (!(r > 0.01)) { toast('大きさが0です'); return; }
+    const c = vadd(this.b, vsc(this.n, r)); const nLon = Math.max(8, settings.circleSegs), nLat = Math.max(4, Math.round(nLon / 2));
+    if (ctx) activeGeo().addSphere(c, r, nLon, nLat);
+    else { const ng = new Geo(); ng.addSphere(c, r, nLon, nLat); const gid = model.nextGid++; model.groups.push({ id: gid, name: '球' + gid, geo: ng }); clearSel(); sel.groups.add(gid); }
+    this.b = null; clearPreview(); clearLabels('sp'); hideInf(); commit();
+    toast(`球をつくりました（面 ${nLon * nLat} 枚の多面体）。ほかの形とくっつかないよう、グループになっています`);
+  },
+  vcb(t) {
+    const m = zen(t).trim().toLowerCase().match(/^(\d+)\s*s$/); if (m) { settings.circleSegs = Math.max(8, Math.min(128, +m[1])); saveSettings(); toast(`球の経線の数を ${settings.circleSegs} にしました`); return; }
+    const r = parseLen(t); if (!(r > 0)) { toast('半径を数値で入力してください（例：500、1m）'); return; }
+    if (!this.b) { toast('先に置く場所をクリックしてください'); return; } this.finish(r);
+  },
+  deactivate() { clearLabels('sp'); }
+};
+
+// ---- プッシュ/プル ----
+let lastPP = null;
+tools.pushpull = {
+  id: 'pushpull', name: 'プッシュ/プル', key: 'P', vcbLabel: '距離',
+  hint: '面をクリックし、マウスを動かして高さを決めてクリック。数字で距離を入力。内側へ押し込むと穴やくぼみになります。面をダブルクリックすると前回と同じ距離で押し出します',
+  activate() { this.a = null; },
+  cancel() { if (this.a) { this.a = null; clearPreview(); clearLabels('pp'); hideInf(); return true; } return false; },
+  move(e) {
+    if (!this.a) { const fh = pickFace(e, { activeOnly: true }); const hv = fh ? { key: fh.key, fid: fh.fid } : null; if (JSON.stringify(hv) !== JSON.stringify(hoverFace)) { hoverFace = hv; renderAll(); } hideInf(); return; }
+    const { geo, fid, base, n } = this.a; const ray = setRay(e);
+    const r = infer(e, { exclude: this.a.ex });
+    let d, lab = '';
+    if (r && (r.type === 'end' || r.type === 'mid' || r.type === 'edge')) { d = vdot(vsub(r.p, base), n); lab = r.label; showInf(r, e); }
+    else { const t = rayLineParam(ray, toV(base), toV(n)); d = t == null ? this.d : t; hideInf(); }
+    this.d = Math.round(d * 10) / 10; this.preview();
+    setVCB('距離', fmtNum(this.d)); setLabel('pp', vadd(base, vsc(n, this.d)), fmtLen(this.d) + (lab ? '（' + lab + '）' : ''));
+  },
+  preview() {
+    const { geo, fid } = this.a; const f = geo.F.get(fid); if (!f) return; const t = vsc(f.n, this.d); const tris = [], segs = [];
+    for (const tr of triFace(geo, f)) tris.push(tr.map(id => vadd(geo.P(id), t)));
+    for (const l of [f.outer, ...f.holes]) for (let i = 0; i < l.length; i++) { const a = geo.P(l[i]), b = geo.P(l[(i + 1) % l.length]); const a2 = vadd(a, t), b2 = vadd(b, t); tris.push([a, b, b2], [a, b2, a2]); segs.push([a2, b2], [a, a2]); }
+    setPreviewTris(tris, this.d < 0 ? 0xd9534f : 0x3d7bf0, 0.28); setPreviewSegs(segs, 0x1d4fb8); prevMesh.visible = true;
+  },
+  click(e, count) {
+    if (!this.a) {
+      const fh = pickFace(e, { activeOnly: true }); if (!fh) return;
+      if (count >= 2 && lastPP) { this.doPP(fh.key, fh.fid, lastPP); return; }
+      const ex = new Set([...fh.geo.faceVerts(fh.fid)].map(v => fh.key + ':' + v));
+      this.a = { key: fh.key, geo: fh.geo, fid: fh.fid, base: fh.point, n: fh.n, ex }; this.d = 0; this.post = null; hoverFace = null; renderAll(); return;
+    }
+    if (count >= 2 && Math.abs(this.d) < 1e-6 && lastPP) { const a = this.a; this.cancel(); this.doPP(a.key, a.fid, lastPP); return; }
+    if (Math.abs(this.d) < 0.01) return;
+    const a = this.a; this.cancel(); this.doPP(a.key, a.fid, this.d);
+  },
+  doPP(key, fid, d) {
+    const geo = geoByKey(key); if (!geo.F.has(fid)) return;
+    geo.pushPull(fid, d); lastPP = d; this.post = { key, fid }; commit(); setVCB('距離', fmtNum(d));
+  },
+  vcb(t) {
+    const d = parseLen(t); if (d == null || Math.abs(d) < 1e-6) { toast('距離を数値で入力してください（マイナスで押し込み）'); return; }
+    if (this.a) { const a = this.a; this.cancel(); this.doPP(a.key, a.fid, d); return; }
+    if (this.post) { const { key, fid } = this.post; redoLastWith(() => geoByKey(key).pushPull(fid, d)); lastPP = d; toast(`距離を ${fmtLen(d)} に変えました`); return; }
+    toast('先に面をクリックしてください');
+  },
+  deactivate() { clearLabels('pp'); this.post = null; }
+};
+
+// ---- オフセット ----
+tools.offset = {
+  id: 'offset', name: 'オフセット', key: 'F', vcbLabel: '距離',
+  hint: '面をクリックし、マウスを内側（または外側）へ動かしてクリック。面のふちと同じ形の線が、一定の間隔で引かれます（壁の厚み・窓枠に便利）',
+  activate() { this.a = null; },
+  cancel() { if (this.a) { this.a = null; clearPreview(); clearLabels('of'); return true; } return false; },
+  move(e) {
+    if (!this.a) { const fh = pickFace(e, { activeOnly: true }); const hv = fh ? { key: fh.key, fid: fh.fid } : null; if (JSON.stringify(hv) !== JSON.stringify(hoverFace)) { hoverFace = hv; renderAll(); } return; }
+    const { geo, fid } = this.a; const f = geo.F.get(fid); const w = vdot(f.n, geo.P(f.outer[0]));
+    const q = rayPlane(setRay(e), f.n, w); if (!q) return;
+    const u = basisU(f.n), v = vcross(f.n, u); const pts = f.outer.map(id => { const p = geo.P(id); return [vdot(p, u), vdot(p, v)]; }); const qq = [vdot(q, u), vdot(q, v)];
+    let md = Infinity; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; md = Math.min(md, segDist2({ x: qq[0], y: qq[1] }, { x: a[0], y: a[1] }, { x: b[0], y: b[1] })); }
+    this.d = Math.round((pip2(qq, pts) ? md : -md) * 10) / 10;
+    setPreviewLoop(geo.offsetPoints(fid, this.d), true, false, 0xd62020); setVCB('距離', fmtNum(this.d)); setLabel('of', q, fmtLen(this.d));
+  },
+  click(e) {
+    if (!this.a) { const fh = pickFace(e, { activeOnly: true }); if (!fh) return; this.a = { key: fh.key, geo: fh.geo, fid: fh.fid }; this.d = 0; hoverFace = null; renderAll(); return; }
+    this.finish(this.d);
+  },
+  finish(d) { if (Math.abs(d) < 0.01) return; const a = this.a; this.cancel(); a.geo.offsetFace(a.fid, d, camPos()); commit(); },
+  vcb(t) { const d = parseLen(t); if (d == null || !this.a) { toast(this.a ? '距離を数値で入力してください' : '先に面をクリックしてください'); return; } this.finish(d); },
+  deactivate() { clearLabels('of'); }
+};
+
+// ---- 移動・回転・尺度で共通：選んだものの頂点を一時的に動かす ----
+function selectionVerts() {
+  const out = new Map(); const geo = activeGeo(); const k = activeKey();
+  const vs = geo.vertsOf([...sel.faces], [...sel.edges]); if (vs.size) out.set(k, vs);
+  if (!ctx) for (const id of sel.groups) { const g = groupById(id); if (g) out.set('g' + id, new Set(g.geo.V.keys())); }
+  return out;
+}
+function snapshotVerts(vmap) { const o = new Map(); for (const [k, vs] of vmap) { const geo = geoByKey(k); for (const v of vs) o.set(k + ':' + v, geo.P(v).slice()); } return o; }
+function applyTemp(vmap, orig, fn) { for (const [k, vs] of vmap) { const geo = geoByKey(k); for (const v of vs) geo.V.get(v).p = fn(orig.get(k + ':' + v)); geo._vi = null; } renderAll(); }
+function restoreTemp(vmap, orig) { for (const [k, vs] of vmap) { const geo = geoByKey(k); for (const v of vs) geo.V.get(v).p = orig.get(k + ':' + v).slice(); geo._vi = null; } }
+function excludeSet(vmap) { const s = new Set(); for (const [k, vs] of vmap) for (const v of vs) s.add(k + ':' + v); return s; }
+function applyTransform(vmap, fn, copy) {
+  if (!copy) { for (const [k, vs] of vmap) geoByKey(k).transformVerts(vs, fn); return; }
+  const geo = activeGeo(); const k = activeKey();
+  if (sel.faces.size || sel.edges.size) { const r = geo.copyInto(geo, [...sel.faces], [...sel.edges], fn); geo.afterMove(new Set([...geo.vertsOf(r.faces, r.edges)])); }
+  if (!ctx) for (const id of sel.groups) { const g = groupById(id); if (!g) continue; const ng = new Geo(); g.geo.copyInto(ng, [...g.geo.F.keys()], [...g.geo.E.keys()], fn); model.groups.push({ id: model.nextGid++, name: g.name + 'のコピー', geo: ng }); }
+}
+const copyKey = e => e.ctrlKey || e.altKey || e.metaKey;
+
+tools.move = {
+  id: 'move', name: '移動', key: 'M', vcbLabel: '距離',
+  hint: '動かすものを選び、基準の点をクリック→移動先をクリック。Ctrlキーでコピー。コピーの直後に「3x」と入力すると等間隔に3つ並べ、「/3」で間を3等分します',
+  activate() { this.st = null; },
+  cancel() { if (this.st) { restoreTemp(this.vm, this.orig); this.st = null; renderAll(); hideInf(); clearLabels('mv'); return true; } return false; },
+  move(e) {
+    if (!this.st) { const r = infer(e); this.last = r; showInf(r, e); return; }
+    const r = infer(e, { from: this.st, exclude: this.ex }); if (!r) return; this.last = r;
+    const t = vsub(r.p, this.st); this.t = t; showInf(r, e, this.st);
+    applyTemp(this.vm, this.orig, this.copy ? (p => p) : (p => vadd(p, t)));
+    if (this.copy) setPreviewSegs([[this.st, r.p]], 0x14a03c); else clearPreview();
+    setVCB('距離', fmtNum(vlen(t))); setLabel('mv', r.p, fmtLen(vlen(t)) + (this.copy ? '（コピー）' : ''));
+  },
+  click(e) {
+    if (!this.st) {
+      if (!needSelection(e)) { toast('動かすものをクリックするか、先に選択してください'); return; }
+      const r = this.last || infer(e); if (!r) return;
+      this.vm = selectionVerts(); if (!this.vm.size) return; this.orig = snapshotVerts(this.vm); this.ex = excludeSet(this.vm);
+      this.st = r.p.slice(); this.t = [0, 0, 0]; this.copy = copyKey(e); return;
+    }
+    this.finish(this.t);
+  },
+  finish(t) {
+    restoreTemp(this.vm, this.orig); const copy = this.copy; const vm = this.vm;
+    if (vlen(t) < 1e-6) { this.st = null; renderAll(); return; }
+    applyTransform(vm, p => vadd(p, t), copy);
+    this.post = { t, copy, selF: [...sel.faces], selE: [...sel.edges], selG: [...sel.groups] };
+    this.st = null; clearPreview(); clearLabels('mv'); hideInf(); commit();
+    if (copy) setHint('コピーしました。続けて「3x」（3つ並べる）や「/3」（間を3等分）と入力できます');
+  },
+  onKey(e) { if (this.st && (e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta')) { this.copy = !this.copy; toast(this.copy ? 'コピーモード' : '移動モード'); return true; } return false; },
+  vcb(t) {
+    const s = zen(t).trim().toLowerCase();
+    const arr = s.match(/^(?:x|\*)\s*(\d+)$|^(\d+)\s*x$/), div = s.match(/^\/\s*(\d+)$/);
+    if ((arr || div) && this.post && this.post.copy) {
+      const n = +(arr ? (arr[1] || arr[2]) : div[1]); if (!(n >= 2 && n <= 100)) { toast('2〜100の数を入力してください'); return; }
+      const { t: T, selF, selE, selG } = this.post;
+      redoLastWith(() => {
+        clearSel(); selF.forEach(x => sel.faces.add(x)); selE.forEach(x => sel.edges.add(x)); selG.forEach(x => sel.groups.add(x));
+        const vm = selectionVerts();
+        const steps = arr ? [...Array(n).keys()].map(i => i + 1) : [...Array(n).keys()].map(i => (i + 1) / n);
+        for (const k of steps) applyTransform(vm, p => vadd(p, vsc(T, k)), true);
+      });
+      toast(arr ? `${n}個コピーしました` : `${n}等分にコピーしました`); return;
+    }
+    const L = parseLen(s); if (!(L > 0)) { toast('距離を数値で入力してください'); return; }
+    if (this.st) { const d = vlen(this.t) > 1e-9 ? vnorm(this.t) : (this.last && vdist(this.last.p, this.st) > 1e-9 ? vnorm(vsub(this.last.p, this.st)) : null); if (!d) return; this.finish(vsc(d, L)); return; }
+    if (this.post && vlen(this.post.t) > 1e-9) { const { t: T, copy, selF, selE, selG } = this.post; const nt = vsc(vnorm(T), L); redoLastWith(() => { clearSel(); selF.forEach(x => sel.faces.add(x)); selE.forEach(x => sel.edges.add(x)); selG.forEach(x => sel.groups.add(x)); applyTransform(selectionVerts(), p => vadd(p, nt), copy); }); this.post.t = nt; toast(`距離を ${fmtLen(L)} に変えました`); return; }
+    toast('先に基準の点をクリックしてください');
+  },
+  deactivate() { this.cancel(); this.post = null; }
+};
+
+function rotFn(c, axis, ang) { const k = vnorm(axis), cs = Math.cos(ang), sn = Math.sin(ang); return p => { const v = vsub(p, c); const r = vadd(vadd(vsc(v, cs), vsc(vcross(k, v), sn)), vsc(k, vdot(k, v) * (1 - cs))); return vadd(c, r); }; }
+tools.rotate = {
+  id: 'rotate', name: '回転', key: 'Q', vcbLabel: '角度',
+  hint: '回すものを選び、①中心をクリック ②基準の方向をクリック ③回したい方向をクリック。15°ごとに吸い付きます。数字で角度を入力。Ctrlでコピー（直後に「4x」で円形に並べる）。矢印キーで回転軸を固定',
+  activate() { this.ph = 0; },
+  cancel() { if (this.ph) { if (this.ph === 2) restoreTemp(this.vm, this.orig); this.ph = 0; clearPreview(); clearLabels('ro'); renderAll(); return true; } return false; },
+  axisFor(r) { if (lockAxis != null) return AXIS[lockAxis]; if (r && r.face && r.face.n) return r.face.n; return [0, 0, 1]; },
+  protractor(c, n, rad) { const u = basisU(n), v = vcross(n, u), pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; pts.push(vadd(c, vadd(vsc(u, Math.cos(a) * rad), vsc(v, Math.sin(a) * rad)))); } return pts; },
+  rad() { return cam.position.distanceTo(controls.target) * 0.07; },
+  move(e) {
+    if (this.ph === 0) { const r = infer(e); this.last = r; showInf(r, e); if (r) { const n = this.axisFor(r); setPreviewLoop(this.protractor(r.p, n, this.rad()), true, false, AXIS_COL[Math.abs(n[2]) > 0.99 ? 2 : Math.abs(n[0]) > 0.99 ? 0 : Math.abs(n[1]) > 0.99 ? 1 : 2]); } return; }
+    const pl = { n: this.n, w: vdot(this.n, this.c) };
+    const r = infer(e, { plane: pl, from: this.c, axes: [basisU(this.n), vcross(this.n, basisU(this.n))], axisLabels: ['', ''], exclude: this.ex }); if (!r) return; this.last = r;
+    if (this.ph === 1) { showInf(r, e, this.c); return; }
+    const a = vsub(this.ref, this.c), b = vsub(r.p, this.c); if (vlen(b) < 1e-6) return;
+    let ang = Math.atan2(vdot(vcross(a, b), this.n), vdot(a, b));
+    const sn = Math.round(ang / (15 * DEG)) * 15 * DEG; let lbl = ''; if (Math.abs(ang - sn) < 3 * DEG) { ang = sn; lbl = '（15°刻み）'; }
+    this.ang = ang; showInf(r, e, this.c);
+    applyTemp(this.vm, this.orig, this.copy ? (p => p) : rotFn(this.c, this.n, ang));
+    const deg = Math.round(ang / DEG * 10) / 10; setVCB('角度', String(deg)); setLabel('ro', r.p, deg + '°' + lbl + (this.copy ? '（コピー）' : ''));
+  },
+  click(e) {
+    if (this.ph === 0) {
+      if (!needSelection(e)) { toast('回すものをクリックするか、先に選択してください'); return; }
+      const r = this.last || infer(e); if (!r) return; this.c = r.p.slice(); this.n = vnorm(this.axisFor(r)); this.ph = 1;
+      this.vm = selectionVerts(); this.orig = snapshotVerts(this.vm); this.ex = excludeSet(this.vm); this.copy = copyKey(e); return;
+    }
+    if (this.ph === 1) { const r = this.last; if (!r || vdist(projPlane(r.p, this.n, vdot(this.n, this.c)), this.c) < 1e-6) return; this.ref = projPlane(r.p, this.n, vdot(this.n, this.c)); this.ang = 0; this.ph = 2; return; }
+    this.finish(this.ang);
+  },
+  finish(ang) {
+    restoreTemp(this.vm, this.orig); const copy = this.copy;
+    if (Math.abs(ang) > 1e-9) applyTransform(this.vm, rotFn(this.c, this.n, ang), copy);
+    this.post = { c: this.c, n: this.n, ang, copy, selF: [...sel.faces], selE: [...sel.edges], selG: [...sel.groups] };
+    this.ph = 0; clearPreview(); clearLabels('ro'); hideInf(); commit();
+  },
+  onKey(e) { if (this.ph && (e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta')) { this.copy = !this.copy; toast(this.copy ? 'コピーモード' : '回転モード'); return true; } return false; },
+  vcb(t) {
+    const s = zen(t).trim().toLowerCase(); const arr = s.match(/^(?:x|\*)\s*(\d+)$|^(\d+)\s*x$/);
+    if (arr && this.post && this.post.copy) {
+      const n = +(arr[1] || arr[2]); const { c, n: ax, ang, selF, selE, selG } = this.post;
+      redoLastWith(() => { clearSel(); selF.forEach(x => sel.faces.add(x)); selE.forEach(x => sel.edges.add(x)); selG.forEach(x => sel.groups.add(x)); const vm = selectionVerts(); for (let k = 1; k <= n; k++) applyTransform(vm, rotFn(c, ax, ang * k), true); });
+      toast(`${n}個コピーしました`); return;
+    }
+    const deg = evalExpr(s.replace(/°|度/g, '')); if (deg == null) { toast('角度を数値で入力してください'); return; }
+    if (this.ph === 2) { this.finish(deg * DEG); return; }
+    if (this.post) { const { c, n: ax, copy, selF, selE, selG } = this.post; redoLastWith(() => { clearSel(); selF.forEach(x => sel.faces.add(x)); selE.forEach(x => sel.edges.add(x)); selG.forEach(x => sel.groups.add(x)); applyTransform(selectionVerts(), rotFn(c, ax, deg * DEG), copy); }); this.post.ang = deg * DEG; toast(`角度を ${deg}° に変えました`); return; }
+    toast('先に中心と基準の方向をクリックしてください');
+  },
+  deactivate() { this.cancel(); clearPreview(); this.post = null; }
+};
+
+// ---- 尺度（グリップで縦・横・高さを別々に変えられる） ----
+const sgBox = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xc9a000, depthTest: false, transparent: true })); sgBox.renderOrder = 18; overlay.add(sgBox);
+const sgPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x14a03c, size: 9, sizeAttenuation: false, depthTest: false, transparent: true })); sgPts.renderOrder = 21; overlay.add(sgPts);
+const sgHot = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xd62020, size: 13, sizeAttenuation: false, depthTest: false, transparent: true })); sgHot.renderOrder = 22; overlay.add(sgHot);
+function hideSG() { sgBox.visible = sgPts.visible = sgHot.visible = false; }
+const AX_NAME = ['赤（X）', '緑（Y）', '青（高さ）'];
+function reverseFacesIn(vmap) { for (const [k, vs] of vmap) { const geo = geoByKey(k); for (const f of geo.F.values()) { if (![f.outer, ...f.holes].every(l => l.every(v => vs.has(v)))) continue; f.outer.reverse(); f.holes.forEach(h => h.reverse()); f.n = geo.newell(f.outer); } } }
+function scaleFn(A, K) { return p => [A[0] + (p[0] - A[0]) * K[0], A[1] + (p[1] - A[1]) * K[1], A[2] + (p[2] - A[2]) * K[2]]; }
+tools.scale = {
+  id: 'scale', name: '尺度', key: 'S', vcbLabel: '倍率',
+  hint: '選んだものの周りの緑の点（グリップ）をドラッグ。角＝全体を同じ比率で／辺の中央＝2方向／面の中央＝1方向だけ（比率が変わる）。Ctrlを押しながらで中心を基準に。数字で倍率（1.5）や長さ（3000mm）、-1で反転',
+  activate() { this.dr = null; this.post = null; this.setup(); },
+  setup() {
+    this.vm = selectionVerts(); this.hot = -1;
+    if (!this.vm.size) { this.g = null; hideSG(); setHint('大きさを変えるものをクリックして選んでください（トリプルクリックで形全体）'); return; }
+    const pts = []; for (const [k, vs] of this.vm) { const geo = geoByKey(k); for (const v of vs) pts.push(geo.P(v)); }
+    const mn = [0, 1, 2].map(i => Math.min(...pts.map(p => p[i]))), mx = [0, 1, 2].map(i => Math.max(...pts.map(p => p[i])));
+    this.mn = mn; this.mx = mx; this.c = mn.map((x, i) => (x + mx[i]) / 2); this.half = mn.map((x, i) => (mx[i] - x) / 2);
+    this.g = [];
+    for (let sx = -1; sx <= 1; sx++) for (let sy = -1; sy <= 1; sy++) for (let sz = -1; sz <= 1; sz++) {
+      const sg = [sx, sy, sz]; if (!sx && !sy && !sz) continue; if (sg.some((v, i) => v && this.half[i] < 1e-6)) continue;
+      this.g.push({ s: sg, p: this.c.map((x, i) => x + this.half[i] * sg[i]) });
+    }
+    this.drawSG(); setHint(this.hint);
+  },
+  drawSG() {
+    if (!this.g) { hideSG(); return; }
+    const [a, b] = [this.mn, this.mx]; const C = [[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], b[1], a[2]], [a[0], b[1], a[2]], [a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]]];
+    const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    sgBox.geometry.dispose(); sgBox.geometry = new THREE.BufferGeometry().setFromPoints(E.flatMap(([i, j]) => [toV(C[i]), toV(C[j])]));
+    sgPts.geometry.dispose(); sgPts.geometry = new THREE.BufferGeometry().setFromPoints(this.g.map(g => toV(g.p)));
+    sgHot.geometry.dispose(); sgHot.geometry = new THREE.BufferGeometry().setFromPoints(this.hot >= 0 ? [toV(this.g[this.hot].p)] : []);
+    sgBox.visible = sgPts.visible = true; sgHot.visible = this.hot >= 0;
+  },
+  gripAt(e) { if (!this.g) return -1; const P = ptr(e); let best = -1, bd = 11; this.g.forEach((g, i) => { const s = scr(g.p); if (s.behind) return; const d = Math.hypot(s.x - P.x, s.y - P.y); if (d < bd) { bd = d; best = i; } }); return best; },
+  gripName(g) { const ax = g.s.map((v, i) => v ? i : -1).filter(i => i >= 0); return ax.length === 3 ? '全体を同じ比率で' : ax.length === 2 ? ax.map(i => AX_NAME[i]).join('と') + 'の方向' : AX_NAME[ax[0]] + 'の方向だけ'; },
+  startDrag(h, center) {
+    const g = this.g[h]; const A = center ? this.c.slice() : this.c.map((x, i) => x - this.half[i] * g.s[i]);
+    this.dr = { s: g.s, A, grip: g.p, orig: snapshotVerts(this.vm), center, moved: false, K: [1, 1, 1] };
+  },
+  setK(K) {
+    this.dr.K = K; const d = this.dr; applyTemp(this.vm, d.orig, scaleFn(d.A, K));
+    const size = i => fmtLen(this.half[i] * 2 * Math.abs(K[i]));
+    const parts = [0, 1, 2].filter(i => d.s[i]).map(i => `${AX_NAME[i]} ×${Math.round(K[i] * 100) / 100}（${size(i)}）`);
+    setLabel('sc', d.grip.map((x, i) => d.A[i] + (x - d.A[i]) * K[i]), parts.join('　'));
+    const ks = [0, 1, 2].filter(i => d.s[i]).map(i => Math.round(K[i] * 100) / 100); setVCB('倍率', ks.every(k => k === ks[0]) ? String(ks[0]) : ks.join(', '));
+  },
+  move(e) {
+    if (this.dr) {
+      const d = this.dr; const dir = d.grip.map((x, i) => d.s[i] ? x - d.A[i] : 0);
+      const t = rayLineParam(setRay(e), toV(d.A), toV(dir)); if (t == null) return;
+      let k = Math.round(t * 100) / 100; if (Math.abs(k) < 0.01) k = 0.01 * Math.sign(k || 1);
+      d.moved = true; this.setK(d.s.map(v => v ? k : 1)); return;
+    }
+    if (!this.g) { const ent = pickFace(e); canvas.style.cursor = ent ? 'pointer' : 'crosshair'; return; }
+    const h = this.gripAt(e); if (h !== this.hot) { this.hot = h; this.drawSG(); }
+    const tip = $('#tip'); if (h >= 0) { const P = ptr(e); tip.textContent = this.gripName(this.g[h]) + (e.ctrlKey ? '（中心を基準）' : ''); tip.style.left = (P.x + 16) + 'px'; tip.style.top = (P.y + 14) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none';
+    canvas.style.cursor = h >= 0 ? 'pointer' : 'crosshair';
+  },
+  down(e) { if (this.dr || !this.g) return; const h = this.gripAt(e); if (h >= 0) this.startDrag(h, e.ctrlKey || e.metaKey); },
+  up() { if (this.dr && this.dr.moved) this.finish(); },
+  click(e) { if (this.dr) return; if (this.gripAt(e) >= 0) return; const ent = pickEntity(e); applyPick(ent, lastClick.n, e); this.setup(); },
+  finish(K) {
+    const d = this.dr; K = K || d.K; restoreTemp(this.vm, d.orig); this.dr = null; clearLabels('sc');
+    if (K.some(k => Math.abs(k - 1) > 1e-6)) { applyTransform(this.vm, scaleFn(d.A, K), false); if (K[0] * K[1] * K[2] < 0) reverseFacesIn(this.vm); }
+    this.post = { A: d.A, s: d.s, K, selF: [...sel.faces], selE: [...sel.edges], selG: [...sel.groups] };
+    commit(); this.setup();
+  },
+  parseK(t, s) {
+    const parts = zen(t).split(/[,，;\s]+/).filter(Boolean); const ax = [0, 1, 2].filter(i => s[i]); const K = [1, 1, 1];
+    const val = (str, i) => { if (/(mm|cm|m)$/i.test(str.trim())) { const L = parseLen(str); const cur = this.half[i] * 2; return L > 0 && cur > 1e-9 ? L / cur : null; } return evalExpr(str); };
+    if (parts.length === 1) { const k0 = val(parts[0], ax[0]); if (k0 == null || k0 === 0) return null; ax.forEach(i => K[i] = k0); return K; }
+    if (parts.length !== ax.length) return null;
+    for (let j = 0; j < ax.length; j++) { const k = val(parts[j], ax[j]); if (k == null || k === 0) return null; K[ax[j]] = k; }
+    return K;
+  },
+  vcb(t) {
+    if (this.dr) { const K = this.parseK(t, this.dr.s); if (!K) { toast('倍率（例：1.5）か長さ（例：3000mm）を入力してください'); return; } this.finish(K); return; }
+    if (this.post) {
+      const { A, s, selF, selE, selG } = this.post; const K = this.parseK(t, s); if (!K) { toast('倍率か長さを入力してください'); return; }
+      redoLastWith(() => { clearSel(); selF.forEach(x => sel.faces.add(x)); selE.forEach(x => sel.edges.add(x)); selG.forEach(x => sel.groups.add(x)); const vm = selectionVerts(); applyTransform(vm, scaleFn(A, K), false); if (K[0] * K[1] * K[2] < 0) reverseFacesIn(vm); });
+      this.post.K = K; this.setup(); toast('大きさを直しました'); return;
+    }
+    if (this.g) { const k = evalExpr(zen(t)); if (!k) { toast('倍率を数値で入力してください'); return; } this.dr = { s: [1, 1, 1], A: this.c.slice(), grip: this.c.slice(), orig: snapshotVerts(this.vm), K: [1, 1, 1] }; this.finish([k, k, k]); return; }
+    toast('先に大きさを変えるものを選んでください');
+  },
+  cancel() { if (this.dr) { restoreTemp(this.vm, this.dr.orig); this.dr = null; clearLabels('sc'); renderAll(); this.drawSG(); return true; } return false; },
+  deactivate() { this.cancel(); hideSG(); this.post = null; $('#tip').style.display = 'none'; }
+};
+
+// ---- メジャー ----
+tools.tape = {
+  id: 'tape', name: 'メジャー', key: 'T', vcbLabel: '長さ',
+  hint: '測りたい2点をクリックすると長さを表示します。端点や中点に吸い付きます。Escで表示を消します',
+  activate() { this.a = null; this.n = 0; },
+  cancel() { if (this.a) { this.a = null; clearPreview(); clearLabels('tp_'); return true; } if (this.n) { this.n = 0; clearLabels('tp'); this.segs = []; clearPreview(); return true; } return false; },
+  move(e) {
+    const r = infer(e, { from: this.a }); this.last = r; showInf(r, e, this.a); if (!r || !this.a) return;
+    const L = vdist(this.a, r.p); setVCB('長さ', fmtNum(L)); setLabel('tp_', vsc(vadd(this.a, r.p), 0.5), fmtLen(L));
+    setPreviewSegs([...(this.segs || []), [this.a, r.p]], 0x111418);
+  },
+  click(e) {
+    const r = this.last || infer(e); if (!r) return;
+    if (!this.a) { this.a = r.p.slice(); return; }
+    this.segs = this.segs || []; this.segs.push([this.a, r.p.slice()]); this.n++; clearLabels('tp_');
+    const d = vsub(r.p, this.a); setLabel('tp' + this.n, vsc(vadd(this.a, r.p), 0.5), `${fmtLen(vlen(d))}`);
+    setHint(`長さ ${fmtLen(vlen(d))}（X ${fmtNum(d[0])}　Y ${fmtNum(d[1])}　Z ${fmtNum(d[2])} mm）`);
+    setPreviewSegs(this.segs, 0x111418); this.a = null;
+  },
+  deactivate() { clearLabels('tp'); this.segs = []; this.n = 0; }
+};
+
+// ---- ペイント ----
+const MATERIALS = [[null, '既定（色なし）'], ['#ffffff', '白'], ['#d9d6cf', 'しっくい'], ['#b8b8b2', 'コンクリート'], ['#a8522f', 'レンガ'], ['#caa06a', '木（明るい）'], ['#7b5232', '木（濃い）'],
+  ['#8d3a2c', '瓦'], ['#4c5560', 'スレート'], ['#7fb069', '芝生'], ['#a9d3ee', 'ガラス'], ['#e8d9b0', '砂'], ['#3e4247', '黒'], ['#f2c94c', '黄'],
+  ['#4f86c6', '青'], ['#e06666', '赤'], ['#6fbf9f', '緑'], ['#c58fd6', '紫'], ['#f4a261', 'オレンジ'], ['#9e9e9e', 'グレー'], ['#5d4037', 'こげ茶']];
+let curMat = '#caa06a';
+tools.paint = {
+  id: 'paint', name: 'ペイント', key: 'B', cursor: 'crosshair',
+  hint: '右の「マテリアル」で色を選び、面をクリックして塗ります。選択中の面をクリックすると、選んだ面すべてを塗ります。Altキーを押しながらクリックすると、その面の色を拾えます',
+  move(e) { const fh = pickFace(e); const hv = fh && (fh.key === activeKey() || !ctx) ? { key: fh.key, fid: fh.fid } : null; if (JSON.stringify(hv) !== JSON.stringify(hoverFace)) { hoverFace = hv; renderAll(); } },
+  click(e) {
+    const fh = pickFace(e); if (!fh) return;
+    if (e.altKey) { curMat = fh.geo.F.get(fh.fid).mat || null; renderSwatches(); toast('色を拾いました'); return; }
+    if (!ctx && fh.key !== 'root') { const g = groupById(+fh.key.slice(1)); for (const f of g.geo.F.values()) f.mat = curMat; commit(); return; }
+    if (fh.key !== activeKey()) return;
+    const geo = activeGeo();
+    if (sel.faces.has(fh.fid)) for (const fid of sel.faces) geo.F.get(fid).mat = curMat; else geo.F.get(fh.fid).mat = curMat;
+    commit();
+  }
+};
+
+// ---- 視点のツール ----
+tools.orbit = { id: 'orbit', name: 'オービット', key: 'O', cam: THREE.MOUSE.ROTATE, cursor: 'grab', hint: 'ドラッグで視点をぐるっと回します（いつでも中ボタンドラッグで回せます）' };
+tools.pan = { id: 'pan', name: 'パン', key: 'H', cam: THREE.MOUSE.PAN, cursor: 'move', hint: 'ドラッグで視点を平行に動かします（いつでもShift＋中ボタンドラッグで動かせます）' };
+tools.zoom = { id: 'zoom', name: 'ズーム', key: 'Z', cam: THREE.MOUSE.DOLLY, cursor: 'zoom-in', hint: '上下にドラッグして拡大・縮小します（いつでもホイールで拡大・縮小できます）' };
+
+// ---------- インストラクター ----------
+const INSTRUCT = {
+  select: { d: '形の一部を選びます。選んだものは、移動・回転・削除・グループ化などができます。', s: ['線や面をクリックして選ぶ', '面をダブルクリック：面とそのふちの線', 'トリプルクリック：つながった形ぜんぶ', 'ドラッグで範囲選択（右へ＝囲んだもの、左へ＝触れたもの）'], k: '<span class="kbd">Ctrl</span> 追加　<span class="kbd">Shift</span> 追加/解除　<span class="kbd">Ctrl</span>＋<span class="kbd">A</span> すべて選択　<span class="kbd">Delete</span> 削除　<span class="kbd">G</span> グループを作成' },
+  eraser: { d: '線を消します。線を消すと、その線で囲まれていた面も消えます。', s: ['消したい線をクリック', 'ドラッグでなぞると、まとめて消せる', '同じ平面の面の境目の線を消すと、2つの面が1つになる'], k: '面は消しゴムでは消えません。面だけ消すときは選択して <span class="kbd">Delete</span>' },
+  line: { d: '線を引きます。線で囲むと面ができ、面の上に線を引くと面が分かれます。', s: ['始点をクリック', '終点をクリック（続けて次の線へ）', '最初の点に戻ると面ができる'], k: '数字を打って <span class="kbd">Enter</span>：長さを指定<br>線の色が<b style="color:#d62020">赤</b>・<b style="color:#14a03c">緑</b>・<b style="color:#1f4fe0">青</b>になったら軸に平行<br><span class="kbd">→</span>赤 <span class="kbd">←</span>緑 <span class="kbd">↑</span>青 で軸を固定（もう一度押すと解除）<br><span class="kbd">Esc</span> 線を引くのをやめる' },
+  bezier: { d: '点を順につないで、直線と曲線のまじった形を描きます（イラストソフトのペンツールと同じ使い方）。下絵をなぞるのにも便利です。', s: ['<b>クリック</b>：角の点（直線でつながる）', '<b>クリックしたままドラッグ</b>：なめらかな点（青いハンドルが出て、曲線でつながる）', '最初の点をクリック：閉じて面になる', '<span class="kbd">Enter</span>：閉じずに終わる'], k: '青いハンドルをドラッグ：曲がり方を直す（<span class="kbd">Alt</span>を押しながらで片側だけ）<br>置いた点をドラッグ：点を動かす　<span class="kbd">Backspace</span>：1つ戻す<br>2つの点の間の曲線はベジェ曲線<br><b>B(t) = (1−t)³P₀ + 3(1−t)²t P₁ + 3(1−t)t² P₂ + t³P₃</b><br>（P₀・P₃が点、P₁・P₂がハンドル）で計算し、数字で入力した「分割数」の本数の線で表します' },
+  imgedit: { d: '選んだ下絵（画像）の大きさと位置を変えます。', s: ['選択ツールで画像をクリックすると選ばれ、四隅にオレンジの点が出る', '角の点をドラッグ：大きさを変える（縦横の比率はそのまま）', '画像の中をドラッグ：動かす', '画像の外をクリック or <span class="kbd">Esc</span>：選択をやめる'], k: '数字で幅を入力（例：<b>9100</b>、<b>9.1m</b>、<b>50%</b>）<br>実際の寸法に正確に合わせるなら「2点で大きさを合わせる」が便利' },
+  imgscale: { d: '下絵を実際の寸法に合わせます。', s: ['下絵の上で、長さの分かる1点目をクリック', '2点目をクリック', '実際の長さを入力して <span class="kbd">Enter</span>'], k: '例：間取り図の「3640」の寸法線の両端をクリックして <b>3640</b> と入力' },
+  sphere: { d: '球をつくります。ほかの形とくっつかないよう、グループとしてできあがります。', s: ['置きたい場所（床や面の上）をクリック', 'マウスを動かして大きさを決める', 'クリックで確定'], k: '数字で半径を入力（例：<b>500</b>、<b>1m</b>）<br>球は、たくさんの小さな平らな面（四角形と三角形）を組み合わせた<b>多面体</b>で近似しています。「<b>96s</b>」のように入力すると経線を増やしてなめらかにできる（データは増える）<br>作図平面を「正面」などにすると、壁などの縦の面にくっつけて置ける' },
+  rect: { d: '長方形の面を描きます。床にも、立体の面の上にも描けます。', s: ['1つ目の角をクリック', '2つ目の角をクリック'], k: '数字で「幅,奥行」を入力（例：<b>3600,2700</b>、<b>3.6m,2.7m</b>）<br>「正方形」と表示されたら正方形<br><b>描く平面</b>：<span class="kbd">↑</span>床 <span class="kbd">→</span>正面 <span class="kbd">←</span>側面 <span class="kbd">↓</span>自動（ツールバーでも選べる）' },
+  circle: { d: '円（正多角形）の面を描きます。押し出すと円柱になります。', s: ['中心をクリック', '大きさを決めてクリック'], k: '数字で半径を入力。「<b>32s</b>」と入力すると辺の数を32に<br>辺の数を増やすとなめらかになるが、データは増える<br><b>描く平面</b>：<span class="kbd">↑</span>床 <span class="kbd">→</span>正面 <span class="kbd">←</span>側面 <span class="kbd">↓</span>自動' },
+  pushpull: { d: '面を押したり引いたりして立体にします。SketchUpでいちばんよく使う道具です。', s: ['面をクリック', 'マウスを動かして高さを決める', 'クリックで確定'], k: '数字で距離を入力。確定した直後に数字を打つと、距離を直せる<br>反対側の面まで押し込むと穴があく<br>面を<b>ダブルクリック</b>：前回と同じ距離で押し出す' },
+  offset: { d: '面のふちから一定の間隔で、同じ形の線を引きます。', s: ['面をクリック', '内側（または外側）へ動かす', 'クリックで確定'], k: '数字で間隔を入力。窓枠や壁の厚み、縁取りに便利' },
+  move: { d: '選んだものを動かします。Ctrlでコピーもできます。', s: ['動かすものを選ぶ（または、そのままクリック）', '基準の点をクリック', '移動先をクリック'], k: '数字で距離を入力<br><span class="kbd">Ctrl</span> コピーに切り替え<br>コピー直後に「<b>5x</b>」：同じ間隔で5つ並べる／「<b>/4</b>」：間を4等分<br>線や頂点だけ動かすと形が変形する（屋根づくりに便利）' },
+  rotate: { d: '選んだものを回します。', s: ['回すものを選ぶ', '回転の中心をクリック', '基準の方向をクリック', '回したい方向をクリック'], k: '15°ごとに吸い付く。数字で角度を入力<br>面の上で始めると、その面に垂直な軸で回る<br><span class="kbd">→</span><span class="kbd">←</span><span class="kbd">↑</span> 回転軸を赤・緑・青に固定<br><span class="kbd">Ctrl</span> コピー（直後に「<b>6x</b>」で円形に並べる）' },
+  scale: { d: '選んだものの大きさを変えます。縦・横・高さを別々に変えて、比率を変えることもできます。', s: ['大きさを変えるものを選ぶ（トリプルクリックで形全体）', '周りに出る緑の点（グリップ）をドラッグ'], k: '<b>角</b>の点：全体を同じ比率で<br><b>辺の中央</b>の点：2つの方向を<br><b>面の中央</b>の点：1つの方向だけ（細長くする・平たくする）<br><span class="kbd">Ctrl</span>を押しながら：中心を基準に<br>数字：倍率（<b>1.5</b>）、長さ（<b>3000mm</b>）、2方向なら <b>2,0.5</b><br><b>-1</b>：鏡に映したように反転' },
+  tape: { d: '2点の間の長さを測ります。', s: ['1点目をクリック', '2点目をクリック'], k: '測った長さは画面に残ります。<span class="kbd">Esc</span> で消える' },
+  paint: { d: '面に色（マテリアル）を塗ります。', s: ['右の「マテリアル」で色を選ぶ', '面をクリック'], k: '<span class="kbd">Alt</span>＋クリック：その面の色を拾う<br>面の<b>裏側</b>は青みがかった灰色で表示される' },
+  orbit: { d: '視点をぐるっと回します。', s: ['ドラッグする'], k: 'どの道具を使っていても、中ボタンドラッグで回せる' },
+  pan: { d: '視点を平行に動かします。', s: ['ドラッグする'], k: 'どの道具を使っていても、Shift＋中ボタンドラッグで動かせる' },
+  zoom: { d: '拡大・縮小します。', s: ['上下にドラッグ'], k: 'ホイールでも拡大・縮小。<span class="kbd">Shift</span>＋<span class="kbd">Z</span> で全体表示' }
+};
+function renderInstructor() {
+  const t = tool, I = INSTRUCT[t.id] || { d: '', s: [], k: '' };
+  $('#insBody').innerHTML = `<div class="ins-title">${svgIcon(t.id)}${t.name}<span class="kbd" style="margin-left:auto">${t.key}</span></div><div class="ins-desc">${I.d}</div><ol>${I.s.map(x => `<li>${x}</li>`).join('')}</ol><div class="keys">${I.k}</div>`;
+}
+
+// ---------- ツールバー ----------
+const ICONS = {
+  select: '<path d="M6 3l12 9-5.5 1.2L15 20l-2.2 1-2.6-6.6L6 18z" fill="#fff" stroke="#222"/>',
+  eraser: '<path d="M4 15 13 6l7 7-6 6H8z" fill="#f4a3b4" stroke="#222"/><path d="M8.5 10.5l7 7" stroke="#222"/><path d="M8 19h12" stroke="#222"/>',
+  line: '<path d="M4 20 16 4l3 2L8 21z" fill="#f5d36b" stroke="#222"/><path d="M4 20l1-3 3 2z" fill="#222"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" fill="#dbe6f7" stroke="#222"/>',
+  sphere: '<circle cx="12" cy="12" r="8.5" fill="#dbe6f7" stroke="#222"/><ellipse cx="12" cy="12" rx="8.5" ry="3" fill="none" stroke="#222" stroke-width=".8"/><ellipse cx="12" cy="12" rx="3" ry="8.5" fill="none" stroke="#222" stroke-width=".8"/>',
+  bezier: '<path d="M3 19C6 5 18 19 21 5" fill="none" stroke="#222" stroke-width="1.6"/><path d="M3 19 7 8M21 5 17 16" stroke="#5b6b7c" stroke-dasharray="1.5 1.5"/><rect x="5.5" y="6.5" width="3" height="3" fill="#1f6feb" stroke="none"/><rect x="15.5" y="14.5" width="3" height="3" fill="#1f6feb" stroke="none"/>',
+  circle: '<circle cx="12" cy="12" r="8" fill="#dbe6f7" stroke="#222"/><path d="M12 12h8" stroke="#d62020"/>',
+  pushpull: '<path d="M4 15l8 4 8-4-8-4z" fill="#dbe6f7" stroke="#222"/><path d="M12 15V4M8.5 7.5 12 4l3.5 3.5" stroke="#d62020" stroke-width="1.8" fill="none"/>',
+  offset: '<rect x="3" y="4" width="18" height="16" fill="#dbe6f7" stroke="#222"/><rect x="7" y="8" width="10" height="8" fill="#fff" stroke="#d62020"/>',
+  move: '<path d="M12 2v20M2 12h20" stroke="#d62020" stroke-width="1.6"/><path d="M12 2l-3 3h6zM12 22l-3-3h6zM2 12l3-3v6zM22 12l-3-3v6z" fill="#d62020"/>',
+  rotate: '<circle cx="12" cy="12" r="8" fill="none" stroke="#222"/><path d="M12 12 19 8" stroke="#d62020" stroke-width="1.6"/><path d="M12 12h8" stroke="#222"/><path d="M17 11.5a5 5 0 0 0-.6-2.4" stroke="#d62020" fill="none"/>',
+  scale: '<rect x="3" y="10" width="11" height="11" fill="#dbe6f7" stroke="#222"/><rect x="3" y="3" width="18" height="18" fill="none" stroke="#d62020" stroke-dasharray="2 2"/><path d="M14 10l5-5" stroke="#d62020"/>',
+  tape: '<rect x="3" y="7" width="12" height="11" rx="2" fill="#f5d36b" stroke="#222"/><path d="M15 15h6v2h-6" fill="#f5d36b" stroke="#222"/><circle cx="9" cy="12.5" r="2.5" fill="#fff" stroke="#222"/>',
+  paint: '<path d="M5 11l7-7 7 7-7 7z" fill="#dbe6f7" stroke="#222"/><path d="M19 13c1.5 2 1.5 3.5 0 4.5-1.5-1-1.5-2.5 0-4.5z" fill="#3d7bf0" stroke="#222"/>',
+  orbit: '<ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#222"/><circle cx="12" cy="12" r="3" fill="#dbe6f7" stroke="#222"/><path d="M19 9l2 3-3.5.5" fill="none" stroke="#d62020"/>',
+  pan: '<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1.5-2.5a1.4 1.4 0 0 1 2.3-1.5L8 13" fill="#fff" stroke="#222"/>',
+  zoom: '<circle cx="10" cy="10" r="6" fill="#fff" stroke="#222"/><path d="M14.5 14.5 20 20" stroke="#222" stroke-width="2.5"/>',
+  extents: '<circle cx="10" cy="10" r="6" fill="#fff" stroke="#222"/><path d="M14.5 14.5 20 20" stroke="#222" stroke-width="2.5"/><path d="M7 10h6M10 7v6" stroke="#d62020"/>',
+  iso: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#dbe6f7" stroke="#222"/><path d="M12 12 20 7.5M12 12 4 7.5M12 12v9" stroke="#222"/>',
+  top: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#fff" stroke="#222"/><path d="M4 7.5 12 3l8 4.5-8 4.5z" fill="#3d7bf0" stroke="#222"/>',
+  front: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#fff" stroke="#222"/><path d="M4 7.5 12 12v9l-8-4.5z" fill="#3d7bf0" stroke="#222"/>',
+  right: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#fff" stroke="#222"/><path d="M20 7.5 12 12v9l8-4.5z" fill="#3d7bf0" stroke="#222"/>',
+  back: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#fff" stroke="#222" stroke-dasharray="2 1.5"/><path d="M12 3 20 7.5 12 12 4 7.5z" fill="none" stroke="#222"/><text x="12" y="19" font-size="7" text-anchor="middle" fill="#3d7bf0" font-weight="700">後</text>',
+  left: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" fill="#fff" stroke="#222" stroke-dasharray="2 1.5"/><text x="12" y="16" font-size="8" text-anchor="middle" fill="#3d7bf0" font-weight="700">左</text>',
+  pauto: '<path d="M3 16l6-4 12 0-6 4z" fill="#eef2f7" stroke="#222"/><text x="12" y="10" font-size="8" text-anchor="middle" font-weight="700" fill="#222" stroke="none">自</text>',
+  pxy: '<path d="M2 16l7-5h13l-7 5z" fill="#c9d8f5" stroke="#1f4fe0"/><path d="M5.5 13.5h13M9 11l-3.5 5M15 11l-3.5 5" stroke="#1f4fe0" stroke-width=".7"/>',
+  pxz: '<rect x="4" y="4" width="16" height="14" fill="#cfeedd" stroke="#14a03c"/><path d="M4 11h16M12 4v14" stroke="#14a03c" stroke-width=".7"/><path d="M4 21h16" stroke="#d62020" stroke-width="1.6"/>',
+  pyz: '<path d="M5 7l14-4v14l-14 4z" fill="#f6d3d3" stroke="#d62020"/><path d="M5 14l14-4M12 5v14" stroke="#d62020" stroke-width=".7"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="1" fill="#fff" stroke="#222"/><path d="M3 17l5-5 4 4 3-3 6 6" fill="#a9d3ee" stroke="#222"/><circle cx="16" cy="9" r="1.8" fill="#f2c94c" stroke="#222"/>',
+  persp: '<path d="M4 18 9 7h6l5 11z" fill="#dbe6f7" stroke="#222"/>',
+  xray: '<rect x="4" y="4" width="12" height="12" fill="#dbe6f7" fill-opacity=".5" stroke="#222"/><rect x="8" y="8" width="12" height="12" fill="#dbe6f7" fill-opacity=".5" stroke="#222"/>'
+};
+const svgIcon = id => `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.3">${ICONS[id] || ''}</svg>`;
+const TB = [['select', 'eraser'], ['line', 'bezier', 'rect', 'circle', 'sphere'], ['pushpull', 'offset'], ['move', 'rotate', 'scale'], ['tape', 'paint'], ['orbit', 'pan', 'zoom', '@extents'], ['@iso', '@top', '@front', '@right', '@back', '@left'], ['@pauto', '@pxy', '@pxz', '@pyz'], ['@persp', '@xray'], ['@image']];
+const ACTIONS = {
+  extents: { name: '全体表示', key: 'Shift+Z', act: () => zoomExtents() },
+  iso: { name: '等角（斜めから）', act: () => setView([1, -1.15, 0.85]) }, top: { name: '上から', act: () => setView([0, 0, 1]) }, front: { name: '正面から', act: () => setView([0, -1, 0]) },
+  right: { name: '右から', act: () => setView([1, 0, 0]) }, back: { name: '背面から', act: () => setView([0, 1, 0]) }, left: { name: '左から', act: () => setView([-1, 0, 0]) },
+  pauto: { name: '作図平面：自動（面の上ならその面、何もない所なら床と平行）　↓キー', act: () => setDrawPlane('auto') },
+  pxy: { name: '作図平面：床（水平面）に描く　↑キー', act: () => setDrawPlane('xy') },
+  pxz: { name: '作図平面：正面（赤と青の縦の面）に描く　→キー', act: () => setDrawPlane('xz') },
+  pyz: { name: '作図平面：側面（緑と青の縦の面）に描く　←キー', act: () => setDrawPlane('yz') },
+  image: { name: '下絵（画像）を読み込む', act: () => $('#imgInput').click() },
+  persp: { name: '平行投影／遠近法の切り替え', act: () => toggleProjection() }, xray: { name: 'X線（透かして見る）', act: () => { settings.xray = !settings.xray; saveSettings(); renderAll(); updateToolbar(); } }
+};
+function buildToolbar() {
+  const bar = $('#toolbar'); bar.innerHTML = '';
+  TB.forEach((grp, gi) => {
+    if (gi) bar.appendChild(Object.assign(document.createElement('div'), { className: 'tsep' }));
+    for (const id of grp) {
+      const isAct = id[0] === '@', key = isAct ? id.slice(1) : id;
+      const b = document.createElement('button'); b.className = 'tool'; b.dataset.id = id;
+      const info = isAct ? ACTIONS[key] : tools[key];
+      b.innerHTML = svgIcon(key) + (info.key && info.key.length <= 5 ? `<span class="k">${info.key === 'Space' ? '' : info.key}</span>` : '');
+      b.title = info.name + (info.key ? `（${info.key}）` : '');
+      b.onclick = () => { hideWelcome(); isAct ? info.act() : setTool(key); };
+      bar.appendChild(b);
+    }
+  });
+}
+function updateToolbar() {
+  document.querySelectorAll('#toolbar .tool').forEach(b => {
+    const id = b.dataset.id; let on = tool && id === tool.id;
+    if (id === '@persp') on = cam === orthoCam; if (id === '@xray') on = settings.xray; if (id.startsWith('@p') && PLANES[id.slice(2)]) on = settings.drawPlane === id.slice(2);
+    b.classList.toggle('on', !!on);
+  });
+}
+
+// ---------- 視点 ----------
+let anim = null;
+function animateTo(target, pos) { anim = { t0: performance.now(), dur: 380, fT: controls.target.clone(), tT: target.clone(), fP: cam.position.clone(), tP: pos.clone() }; }
+function setView(dir) {
+  let d = vnorm(dir); if (Math.abs(d[2]) > 0.999) d = vnorm([0, -0.0015, Math.sign(d[2])]);
+  const t = controls.target.clone(), dist = cam.position.distanceTo(t); animateTo(t, t.clone().add(toV(d).multiplyScalar(dist)));
+}
+function modelBounds() {
+  let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], any = false;
+  for (const k of visibleKeys()) { const b = geoByKey(k).bbox(); if (!b) continue; any = true; for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], b[0][i]); mx[i] = Math.max(mx[i], b[1][i]); } }
+  return any ? [mn, mx] : null;
+}
+function zoomExtents() {
+  const b = modelBounds(); const c = b ? toV(vsc(vadd(b[0], b[1]), 0.5)) : new V3(1500, 1000, 600); const r = b ? Math.max(vdist(b[0], b[1]) / 2, 300) : 3500;
+  const dir = cam.position.clone().sub(controls.target).normalize(); const dist = r / Math.sin(perspCam.fov * DEG / 2) * 1.1;
+  if (cam === orthoCam) { orthoCam.zoom = 1; setOrthoFrustum(dist); }
+  animateTo(c, c.clone().add(dir.multiplyScalar(dist)));
+}
+function setOrthoFrustum(dist) { const h = dist * Math.tan(perspCam.fov * DEG / 2), a = (vp.clientWidth || 1) / (vp.clientHeight || 1); orthoCam.left = -h * a; orthoCam.right = h * a; orthoCam.top = h; orthoCam.bottom = -h; orthoCam.updateProjectionMatrix(); }
+function toggleProjection() {
+  const t = controls.target;
+  if (cam === perspCam) {
+    const dist = perspCam.position.distanceTo(t); orthoCam.position.copy(perspCam.position); orthoCam.quaternion.copy(perspCam.quaternion); orthoCam.zoom = 1; setOrthoFrustum(dist);
+    cam = orthoCam; toast('平行投影（図面のように、遠くのものも同じ大きさで見える）');
+  } else {
+    const h = (orthoCam.top - orthoCam.bottom) / 2 / orthoCam.zoom; const dist = h / Math.tan(perspCam.fov * DEG / 2);
+    const dir = orthoCam.position.clone().sub(t).normalize(); perspCam.position.copy(t).add(dir.multiplyScalar(dist)); perspCam.quaternion.copy(orthoCam.quaternion);
+    cam = perspCam; toast('遠近法（遠くのものが小さく見える）');
+  }
+  controls.object = cam; controls.update(); updateToolbar();
+}
+
+// ---------- ポインタ ----------
+let down = null, lastClick = { t: 0, x: 0, y: 0, n: 0 };
+function onDown(e) {
+  hideWelcome(); hideCtx();
+  const P = ptr(e); down = { x: P.x, y: P.y, button: e.button, moved: false };
+  if (document.activeElement === vcb) vcb.blur();
+  if (e.button === 0 && tool.down && !tool.cam) tool.down(e);
+}
+window.addEventListener('pointermove', e => {
+  if (down) { const P = ptr(e); if (Math.hypot(P.x - down.x, P.y - down.y) > 4) down.moved = true; }
+  if (down && down.button !== 0) return;
+  if (e.target !== canvas && !down) return;
+  if (tool.move && !tool.cam) tool.move(e);
+});
+window.addEventListener('pointerup', e => {
+  if (!down) return; const d = down; down = null;
+  if (d.button === 0 && tool.up && !tool.cam) tool.up(e);
+  if (e.target !== canvas) return;
+  if (d.button === 2 && !d.moved) { showCtx(e); return; }
+  if (d.button !== 0 || d.moved && tool.id !== 'select' && tool.id !== 'eraser') return;
+  if (d.moved) return;
+  const now = performance.now(), P = ptr(e);
+  if (now - lastClick.t < 420 && Math.hypot(P.x - lastClick.x, P.y - lastClick.y) < 6) lastClick.n++; else lastClick.n = 1;
+  lastClick.t = now; lastClick.x = P.x; lastClick.y = P.y;
+  if (tool.click && !tool.cam) tool.click(e, lastClick.n);
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; });
+
+// ---------- グループ ----------
+function makeGroup() {
+  if (ctx) { toast('グループの中では、さらにグループを作れません'); return; }
+  if (!sel.faces.size && !sel.edges.size && sel.groups.size < 2) { toast('グループにする面や線を選んでください（トリプルクリックで形全体を選べます）'); return; }
+  const ng = new Geo(); const root = model.root;
+  // 選んだ面のふちの線も一緒に入れる
+  const edges = new Set(sel.edges); for (const fid of sel.faces) root.faceEdges(fid).forEach(e => edges.add(e));
+  root.copyInto(ng, [...sel.faces], [...edges]); root.removeEntities([...sel.faces], [...edges]);
+  for (const id of sel.groups) { const g = groupById(id); if (g) g.geo.copyInto(ng, [...g.geo.F.keys()], [...g.geo.E.keys()]); }
+  model.groups = model.groups.filter(g => !sel.groups.has(g.id));
+  const gid = model.nextGid++; model.groups.push({ id: gid, name: 'グループ' + gid, geo: ng });
+  clearSel(); sel.groups.add(gid); commit(); toast('グループを作りました（ほかの形とくっつかなくなります）');
+}
+function explodeGroup(id) {
+  const g = groupById(id); if (!g) return; const r = g.geo.copyInto(model.root, [...g.geo.F.keys()], [...g.geo.E.keys()]);
+  model.groups = model.groups.filter(x => x.id !== id); if (ctx === id) ctx = null;
+  clearSel(); r.faces.forEach(f => sel.faces.add(f)); r.edges.forEach(x => sel.edges.add(x)); commit(); toast('グループを分解しました');
+}
+function enterGroup(id) { ctx = id; clearSel(); if (tool.cancel) tool.cancel(); renderAll(); updatePanels(); setHint('グループを編集中。終わるときは Esc か、グループの外をクリック'); }
+function exitGroup() { const id = ctx; ctx = null; clearSel(); if (id && groupById(id)) sel.groups.add(id); renderAll(); updatePanels(); setHint(tool.hint || ''); }
+function deleteSelection() {
+  const geo = activeGeo(); let did = false;
+  for (const eid of sel.edges) if (geo.E.has(eid)) { geo.deleteEdge(eid); did = true; }
+  for (const fid of sel.faces) if (geo.F.has(fid)) { geo.deleteFace(fid); did = true; }
+  if (!ctx && sel.groups.size) { model.groups = model.groups.filter(g => !sel.groups.has(g.id)); did = true; }
+  if (did) { geo.removeOrphans(); clearSel(); commit(); }
+}
+function reverseFaces() {
+  const geo = activeGeo(); const fs = [...sel.faces]; if (!fs.length) { toast('反転する面を選んでください'); return; }
+  for (const fid of fs) { const f = geo.F.get(fid); f.outer.reverse(); f.holes.forEach(h => h.reverse()); f.n = geo.newell(f.outer); } commit(); toast('面の表と裏を入れかえました');
+}
+function selectAll() { clearSel(); const geo = activeGeo(); geo.F.forEach((_, id) => sel.faces.add(id)); geo.E.forEach((_, id) => sel.edges.add(id)); if (!ctx) model.groups.forEach(g => { if (!g.hidden) sel.groups.add(g.id); }); renderAll(); updatePanels(); }
+
+// ---------- 右クリックメニュー ----------
+function showCtx(e) {
+  const ent = pickEntity(e);
+  if (ent && !ent.outside) { const inSel = ent.kind === 'face' ? sel.faces.has(ent.id) : ent.kind === 'edge' ? sel.edges.has(ent.id) : sel.groups.has(ent.id); if (!inSel) applyPick(ent, 1, {}); }
+  const items = [];
+  if (sel.faces.size) items.push(['面を反転（表と裏）', reverseFaces]);
+  if (!ctx && (sel.faces.size || sel.edges.size || sel.groups.size > 1)) items.push(['グループを作成', makeGroup]);
+  if (!ctx && sel.groups.size === 1) { const id = [...sel.groups][0]; items.push(['グループを編集', () => enterGroup(id)], ['グループを分解', () => explodeGroup(id)]); }
+  if (ctx) items.push(['グループの編集を終わる', exitGroup]);
+  if (!selEmpty()) items.push(['削除', deleteSelection]);
+  if (items.length) items.push(null);
+  items.push(['すべて選択', selectAll], ['全体表示', zoomExtents]);
+  const m = $('#ctxmenu'); m.innerHTML = '';
+  for (const it of items) { if (!it) { m.appendChild(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = it[0]; b.onclick = () => { hideCtx(); it[1](); }; m.appendChild(b); }
+  m.style.display = 'block'; m.style.left = Math.min(e.clientX, innerWidth - 200) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 10) + 'px';
+}
+function hideCtx() { $('#ctxmenu').style.display = 'none'; }
+window.addEventListener('pointerdown', e => { if (!e.target.closest('#ctxmenu')) hideCtx(); }, true);
+
+// ---------- パネル ----------
+function updatePanels() { renderEntityInfo(); renderOutliner(); updateUndo(); }
+function updateUndo() { $('#btnUndo').disabled = !undoStack.length; $('#btnRedo').disabled = !redoStack.length; }
+function renderEntityInfo() {
+  const el = $('#eiBody'); const geo = activeGeo(); const nF = sel.faces.size, nE = sel.edges.size, nG = sel.groups.size;
+  if (!nF && !nE && !nG) { el.innerHTML = `<div class="ei-head">何も選択されていません</div><div style="color:#5d6670;line-height:1.7">選択ツール（<span class="kbd">Space</span>）で、線・面・グループをクリックすると、ここに長さや面積が出ます。</div>`; return; }
+  const btns = [];
+  let html = '';
+  if (nG === 1 && !nF && !nE) {
+    const g = groupById([...sel.groups][0]);
+    html = `<div class="ei-head">グループ</div><div class="ei-row"><label>名前</label><input type="text" id="eiName" value="${g.name.replace(/"/g, '&quot;')}"></div><div class="ei-row"><label>面の数</label><span class="ei-val">${g.geo.F.size}</span></div>`;
+    btns.push(['グループを編集', () => enterGroup(g.id), 'primary'], ['分解', () => explodeGroup(g.id)], ['削除', deleteSelection, 'danger']);
+  } else if (nF === 1 && !nE && !nG) {
+    const fid = [...sel.faces][0], f = geo.F.get(fid), A = geo.faceArea(fid);
+    html = `<div class="ei-head">面</div><div class="ei-row"><label>面積</label><span class="ei-val">${A >= 1e5 ? (A / 1e6).toFixed(3) + ' m²' : fmtNum(A) + ' mm²'}</span></div><div class="ei-row"><label>頂点の数</label><span class="ei-val">${f.outer.length}${f.holes.length ? `（穴 ${f.holes.length}個）` : ''}</span></div><div class="ei-row"><label>色</label><span class="ei-val">${(MATERIALS.find(m => m[0] === f.mat) || [0, f.mat ? f.mat : '既定'])[1]}</span></div>`;
+    btns.push(['面を反転', reverseFaces], ['削除', deleteSelection, 'danger']);
+  } else if (nE === 1 && !nF && !nG) {
+    const e = geo.E.get([...sel.edges][0]); const L = vdist(geo.P(e.a), geo.P(e.b));
+    html = `<div class="ei-head">線（エッジ）</div><div class="ei-row"><label>長さ</label><span class="ei-val">${fmtLen(L)}</span></div>`;
+    btns.push(['削除', deleteSelection, 'danger']);
+  } else {
+    let area = 0; for (const fid of sel.faces) area += geo.faceArea(fid);
+    html = `<div class="ei-head">${nF + nE + nG} 個を選択中</div>` + (nF ? `<div class="ei-row"><label>面</label><span class="ei-val">${nF}（合計 ${area >= 1e5 ? (area / 1e6).toFixed(3) + ' m²' : fmtNum(area) + ' mm²'}）</span></div>` : '') + (nE ? `<div class="ei-row"><label>線</label><span class="ei-val">${nE}</span></div>` : '') + (nG ? `<div class="ei-row"><label>グループ</label><span class="ei-val">${nG}</span></div>` : '');
+    if (!ctx) btns.push(['グループを作成', makeGroup, 'primary']); btns.push(['削除', deleteSelection, 'danger']);
+  }
+  el.innerHTML = html + '<div class="btnrow"></div>';
+  const br = el.querySelector('.btnrow'); for (const [t, f, c] of btns) { const b = document.createElement('button'); b.className = 'btn' + (c ? ' ' + c : ''); b.textContent = t; b.onclick = f; br.appendChild(b); }
+  const nm = el.querySelector('#eiName'); if (nm) { nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onchange = () => { groupById([...sel.groups][0]).name = nm.value || 'グループ'; commit(); }; }
+}
+function renderOutliner() {
+  const el = $('#olBody'); el.innerHTML = '';
+  const root = document.createElement('div'); root.className = 'ol-row' + (!ctx ? ' edit' : ''); root.innerHTML = `<span>🏠</span><span class="nm">${model.name}（モデル全体）</span>`; root.onclick = () => { if (ctx) exitGroup(); }; el.appendChild(root);
+  if (!model.groups.length) { const d = document.createElement('div'); d.style.cssText = 'color:#5d6670;padding:4px;line-height:1.6;font-size:11.5px'; d.textContent = 'グループはまだありません。形をトリプルクリックで選び、右クリック→「グループを作成」すると、ほかの形とくっつかない部品になります。'; el.appendChild(d); return; }
+  for (const g of model.groups) {
+    const r = document.createElement('div'); r.className = 'ol-row' + (sel.groups.has(g.id) ? ' sel' : '') + (ctx === g.id ? ' edit' : ''); r.style.paddingLeft = '18px';
+    r.innerHTML = `<span>▣</span><span class="nm">${g.name}</span><button class="eye" title="表示/非表示">${g.hidden ? '◌' : '◉'}</button>`;
+    r.onclick = () => { if (ctx) exitGroup(); clearSel(); if (!g.hidden) sel.groups.add(g.id); renderAll(); updatePanels(); };
+    r.ondblclick = () => { if (!g.hidden) enterGroup(g.id); };
+    r.querySelector('.eye').onclick = ev => { ev.stopPropagation(); g.hidden = !g.hidden; if (ctx === g.id) ctx = null; sel.groups.delete(g.id); commit(); };
+    el.appendChild(r);
+  }
+}
+function renderSwatches() {
+  const el = $('#swatches'); el.innerHTML = '';
+  for (const [c, name] of MATERIALS) { const d = document.createElement('div'); d.className = 'sw' + (c ? '' : ' def') + (curMat === c ? ' on' : ''); if (c) d.style.background = c; d.title = name; d.onclick = () => { curMat = c; renderSwatches(); setTool('paint'); }; el.appendChild(d); }
+  const m = MATERIALS.find(x => x[0] === curMat); $('#matName').textContent = '選択中：' + (m ? m[1] : curMat);
+}
+$('#matCustom').addEventListener('input', e => { curMat = e.target.value; renderSwatches(); if (tool.id !== 'paint') setTool('paint'); });
+function updateStats() {
+  let F = 0, E = 0, V = 0, T = 0;
+  for (const k of visibleKeys()) { const g = geoByKey(k); if (!g) continue; F += g.F.size; E += [...g.E.values()].filter(e => !e.soft).length; V += g.V.size; for (const f of g.F.values()) T += f.outer.length - 2 + 2 * f.holes.length + f.holes.reduce((s, h) => s + h.length, 0); }
+  $('#stFaces').textContent = F.toLocaleString(); $('#stEdges').textContent = E.toLocaleString(); $('#stVerts').textContent = V.toLocaleString(); $('#stTris').textContent = T.toLocaleString();
+  $('#stSize').textContent = bytesStr(84 + 50 * T);
+}
+const bytesStr = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+document.querySelectorAll('.sec>h3').forEach(h => h.onclick = () => h.parentElement.classList.toggle('closed'));
+
+// ---------- データの中身 ----------
+function allTriangles() { const out = []; for (const k of visibleKeys()) { const g = geoByKey(k); for (const f of g.F.values()) for (const t of triFace(g, f)) out.push(t.map(id => g.P(id))); } return out; }
+function showData() {
+  const tris = allTriangles(); const geo = activeGeo();
+  const F = (v) => v.map(x => Math.round(x * 10) / 10).join(', ');
+  let poly = '頂点の一覧（番号: x, y, z）\n'; let i = 0; for (const [id, v] of geo.V) { if (i++ >= 12) { poly += `  …（全部で ${geo.V.size} 個）\n`; break; } poly += `  ${id}: ${F(v.p)}\n`; }
+  poly += '\n面の一覧（頂点の番号を順に並べたもの）\n'; i = 0; for (const [id, f] of geo.F) { if (i++ >= 10) { poly += `  …（全部で ${geo.F.size} 個）\n`; break; } poly += `  面${id}: [${f.outer.join(', ')}]${f.holes.length ? ' 穴:' + f.holes.map(h => '[' + h.join(', ') + ']').join(' ') : ''}\n`; }
+  let stl = 'solid katachi\n'; tris.slice(0, 8).forEach(t => { const n = vnorm(vcross(vsub(t[1], t[0]), vsub(t[2], t[0]))); stl += `  facet normal ${F(n)}\n    outer loop\n${t.map(p => `      vertex ${F(p)}`).join('\n')}\n    endloop\n  endfacet\n`; });
+  if (tris.length > 8) stl += `  …（残り ${tris.length - 8} 個の三角形）\n`; stl += 'endsolid katachi';
+  const body = document.createElement('div');
+  body.innerHTML = `<p>コンピュータの中では、立体も<b>数値の集まり</b>です。同じ形を2つの方法で表してみましょう。</p>
+  <div class="tabs"><button class="on" data-t="a">頂点と面（このアプリ）</button><button data-t="b">三角形の集まり（STL）</button></div>
+  <div data-p="a"><p style="color:#5d6670">頂点の座標を1回だけ書き、面は「どの頂点を結ぶか」を番号で表します。四角形の面も1つの面として記録します。${model.groups.length ? '（いま編集中の部分だけを表示）' : ''}</p><pre></pre></div>
+  <div data-p="b" style="display:none"><p style="color:#5d6670">すべての面を三角形に分け、三角形ごとに3つの頂点の座標と向き（法線）を書きます。同じ頂点が何度も出てくるので、データは大きくなります。三角形 ${tris.length} 個 → ${bytesStr(84 + 50 * tris.length)}（バイナリ形式）</p><pre></pre></div>`;
+  body.querySelector('[data-p=a] pre').textContent = poly; body.querySelector('[data-p=b] pre').textContent = stl;
+  body.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { body.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); body.querySelectorAll('[data-p]').forEach(p => p.style.display = p.dataset.p === b.dataset.t ? '' : 'none'); });
+  openModal('データの中身を見る', body);
+}
+
+// ---------- ファイル ----------
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(name, data) {
+  const enc = new TextEncoder(), nm = enc.encode(name), crc = crc32(data);
+  const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true);
+  const cd = new DataView(new ArrayBuffer(46)); cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(14, 0x21, true); cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true); cd.setUint16(28, nm.length, true); cd.setUint32(42, 0, true);
+  const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, 1, true); end.setUint16(10, 1, true); end.setUint32(12, 46 + nm.length, true); end.setUint32(16, 30 + nm.length + data.length, true);
+  return new Blob([new Uint8Array(lh.buffer), nm, data, new Uint8Array(cd.buffer), nm, new Uint8Array(end.buffer)]);
+}
+async function saveFile(filename, data) {
+  const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
+  if (window.claude && typeof window.claude.use === 'function') {
+    let dl = null; try { dl = await window.claude.use('downloads'); } catch (e) {}
+    if (dl) {
+      let name = filename, payload = new Blob([u8]), zipped = false;
+      if (!/\.(json|txt|zip|csv)$/i.test(filename)) { payload = makeZip(filename, u8); name = filename.replace(/\.[^.]+$/, '') + '.zip'; zipped = true; }
+      try { await dl.save({ filename: name, data: payload }); toast(zipped ? `「${name}」を保存しました（この画面ではZIPに入れて保存します。展開して使ってください）` : `「${name}」を保存しました`); }
+      catch (err) { if (err && err.code === 'declined') return; toast('保存できませんでした' + (err && err.message ? '：' + err.message : '')); }
+      return;
+    }
+  }
+  const url = URL.createObjectURL(new Blob([u8])); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast(`「${filename}」を書き出しました（ダウンロードフォルダから個人フォルダに移してください）`);
+}
+const safeName = () => (model.name || 'model').replace(/[\\/:*?"<>|]/g, '_').trim() || 'model';
+function saveProject() { model.name = $('#projName').value || model.name; saveFile(safeName() + '.json', JSON.stringify(Object.assign(serialize(), { images }))); dirty = false; }
+function exportSTL() {
+  const tris = allTriangles(); if (!tris.length) { toast('書き出す面がありません'); return; }
+  const buf = new ArrayBuffer(84 + 50 * tris.length), dv = new DataView(buf); const head = 'katachi-lab-3d STL (unit: mm)'; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, tris.length, true); let o = 84;
+  for (const t of tris) { const n = vnorm(vcross(vsub(t[1], t[0]), vsub(t[2], t[0]))); for (const v of [n, ...t]) { dv.setFloat32(o, v[0], true); dv.setFloat32(o + 4, v[1], true); dv.setFloat32(o + 8, v[2], true); o += 12; } dv.setUint16(o, 0, true); o += 2; }
+  saveFile(safeName() + '.stl', buf);
+}
+$('#fileInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => {
+    try { const o = JSON.parse(rd.result); if (!o.root) throw new Error('この版のかたちラボ3Dのファイルではありません'); cancelTool(); ctx = null; model = deserialize(o); images = o.images || []; imgTex.clear(); renderImages(); renderImagePanel(); clearSel(); undoStack = []; redoStack = []; lastSnap = JSON.stringify(serialize()); dirty = false; $('#projName').value = model.name; renderAll(); updatePanels(); zoomExtents(); toast('「' + model.name + '」を開きました'); }
+    catch (err) { toast('ファイルを読み込めませんでした：' + err.message); }
+  };
+  rd.readAsText(f); e.target.value = '';
+});
+function newProject() {
+  const go = () => { cancelTool(); ctx = null; model = newModel(); images = []; imgTex.clear(); renderImages(); renderImagePanel(); clearSel(); undoStack = []; redoStack = []; lastSnap = JSON.stringify(serialize()); dirty = false; $('#projName').value = model.name; renderAll(); updatePanels(); };
+  if (!model.root.F.size && !model.root.E.size && !model.groups.length && !images.length) { go(); return; }
+  const d = document.createElement('div'); d.innerHTML = '<p>保存していない変更は消えます。新しいモデルを作りますか？</p>'; const br = document.createElement('div'); br.className = 'btnrow';
+  const ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = '新しく作る'; ok.onclick = () => { closeModal(); go(); };
+  const ng = document.createElement('button'); ng.className = 'btn'; ng.textContent = 'やめる'; ng.onclick = closeModal; br.append(ok, ng); d.appendChild(br); openModal('新規', d);
+}
+
+// ---------- ダイアログ・お知らせ ----------
+function openModal(title, content) { $('#modalTitle').textContent = title; const b = $('#modalBody'); b.innerHTML = ''; if (typeof content === 'string') b.innerHTML = content; else b.appendChild(content); $('#modal').classList.add('show'); }
+function closeModal() { $('#modal').classList.remove('show'); }
+$('#modalClose').onclick = closeModal; $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
+let toastT = null; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+function hideWelcome() { const w = $('#welcome'); if (w.style.display !== 'none') { w.style.display = 'none'; settings.welcome = false; saveSettings(); } }
+const MOUSE_DESC = { trackpad: '2本指でスワイプして回転、ピンチ（2本指でつまむ・広げる）で拡大・縮小、Shift＋2本指スワイプで平行移動（MacBookなどのトラックパッド向け）', middle: '中ボタンドラッグで回転、Shift＋中ボタンで平行移動、ホイールで拡大・縮小（SketchUpと同じ）', right: '右ドラッグで回転、Shift＋右ドラッグで平行移動、ホイールで拡大・縮小（中ボタンのないノートPC向け）' };
+function applyMouse() { if (!MOUSE_DESC[settings.mouse]) settings.mouse = 'middle'; controls.mouseButtons = { LEFT: tool && tool.cam || null, MIDDLE: settings.mouse === 'right' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, RIGHT: settings.mouse === 'right' ? THREE.MOUSE.ROTATE : null }; $('#welcomeMouse').textContent = MOUSE_DESC[settings.mouse]; }
+function showSettings() {
+  const d = document.createElement('div');
+  d.innerHTML = `<h4 style="margin:0 0 4px">視点の操作</h4>${Object.entries(MOUSE_DESC).map(([k, v]) => `<label class="check" style="align-items:flex-start"><input type="radio" name="ms" value="${k}" ${settings.mouse === k ? 'checked' : ''}><span>${v}</span></label>`).join('')}
+  <p style="font-size:11.5px;color:#5d6670;margin:2px 0 0">どの設定でも、ツールバーの「オービット」（O）を選べば、1本指のドラッグ（クリックしたまま動かす）で回転できます。右ドラッグ回転にすると、右クリックメニューはドラッグせずにクリックしたときに出ます。</p>
+  <h4 style="margin:12px 0 4px">円の分割数（辺の数）</h4><input type="number" id="setSegs" min="3" max="200" value="${settings.circleSegs}" style="width:90px;padding:4px">
+  <h4 style="margin:12px 0 4px">表示</h4><label class="check"><input type="checkbox" id="setAxes" ${settings.axes ? 'checked' : ''}>赤・緑・青の軸を表示</label>
+  <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="setOk">決定</button></div>`;
+  openModal('設定', d);
+  d.querySelector('#setOk').onclick = () => { settings.mouse = d.querySelector('input[name=ms]:checked').value; settings.circleSegs = Math.max(3, Math.min(200, +d.querySelector('#setSegs').value || 24)); settings.axes = d.querySelector('#setAxes').checked; saveSettings(); applyMouse(); closeModal(); renderAll(); };
+}
+function showHelp() {
+  openModal('操作ガイド', `
+  <h4 style="margin:0">基本の流れ（SketchUpと同じ考え方）</h4>
+  <p>①<b>長方形・円・線</b>で面を描く → ②<b>プッシュ/プル</b>で面を押し出して立体にする → ③面の上に線や長方形を描き足して、さらに押したり引いたりする。<br>
+  形は「頂点・線・面」でできていて、<b>くっついた形は一体</b>になります。別の部品にしたいときは、形をトリプルクリックで選んで右クリック→「グループを作成」。</p>
+  <h4 style="margin:10px 0 0">視点</h4><p>${MOUSE_DESC[settings.mouse]}。<span class="kbd">Shift</span>＋<span class="kbd">Z</span> で全体表示。ツールバー右側のボタンで、上・正面・右などから見たり、平行投影（図面のような見え方）に切り替えたりできます。</p>
+  <h4 style="margin:10px 0 0">描く平面（作図平面）</h4><p>長方形・円・ペン・線を何もない所で使うと、ふつうは床と平行な面に描きます（「自動」：面の上ならその面に描く）。ツールバーの作図平面ボタンか、長方形・円・ペンを使っている途中の矢印キー（<span class="kbd">↑</span>床 <span class="kbd">→</span>正面 <span class="kbd">←</span>側面 <span class="kbd">↓</span>自動）で、<b>縦の面</b>にも描けます。描く平面は薄い格子で表示されます。平面は、最初にクリックした点を通ります（何もない所なら原点を通る面。立体の角などに吸い付かせると、その点を通る面）。</p>
+  <h4 style="margin:10px 0 0">推定（吸い付き）</h4>
+  <table><tr><th>表示</th><th>意味</th></tr>
+  <tr><td><b style="color:#10a020">● 端点</b></td><td>線の端に吸い付いている</td></tr><tr><td><b style="color:#00a8d8">● 中点</b></td><td>線のちょうど真ん中</td></tr>
+  <tr><td><b style="color:#d01818">● エッジ上</b></td><td>線の上のどこか</td></tr><tr><td><b style="color:#2050ff">● 面上</b></td><td>面の上</td></tr>
+  <tr><td><b style="color:#d62020">赤</b>・<b style="color:#14a03c">緑</b>・<b style="color:#1f4fe0">青</b>の線</td><td>軸に平行（赤＝X、緑＝Y、青＝高さ）</td></tr>
+  <tr><td>点線と「点から」</td><td>前に触れた端点と、軸の方向でそろっている</td></tr></table>
+  <p>線を引く・動かす途中で <span class="kbd">→</span>（赤）<span class="kbd">←</span>（緑）<span class="kbd">↑</span>（青）を押すと、その軸に固定できます。もう一度押すと解除。</p>
+  <h4 style="margin:10px 0 0">数値の入力</h4><p>道具を使っている途中に数字を打つと、右下の「測定値」欄に入ります。<span class="kbd">Enter</span>で確定。<b>1200</b>（mm）、<b>3m</b>、<b>45cm</b>、<b>1800+90</b> のように書けます。長方形は <b>3600,2700</b>、移動のコピー後は <b>5x</b>（5つ並べる）。</p>
+  <h4 style="margin:10px 0 0">キー一覧（SketchUpの初期設定と同じ）</h4>
+  <table><tr><th>キー</th><th>道具</th><th>キー</th><th>道具</th></tr>
+  <tr><td>Space</td><td>選択</td><td>M</td><td>移動</td></tr><tr><td>E</td><td>消しゴム</td><td>Q</td><td>回転</td></tr>
+  <tr><td>L</td><td>線</td><td>S</td><td>尺度</td></tr><tr><td>K</td><td>球（このアプリ独自）</td><td></td><td></td></tr><tr><td>V</td><td>ペン（ベジェ曲線）※このアプリ独自。SketchUpでは拡張機能で追加する道具</td><td></td><td></td></tr><tr><td>R</td><td>長方形</td><td>T</td><td>メジャー</td></tr>
+  <tr><td>C</td><td>円</td><td>B</td><td>ペイント</td></tr><tr><td>P</td><td>プッシュ/プル</td><td>O / H / Z</td><td>オービット / パン / ズーム</td></tr>
+  <tr><td>F</td><td>オフセット</td><td>Shift+Z</td><td>全体表示</td></tr>
+  <tr><td>G</td><td>グループを作成（SketchUpでは「コンポーネントを作成」）</td><td>Ctrl+Z / Y</td><td>元に戻す / やり直し</td></tr></table>
+  <p style="font-size:11.5px;color:#5d6670">※SketchUp（2023前後の版）の初期設定にそろえています。版や設定によって変わることがあります。SketchUpのコンポーネント・タグ・シーン・影などの機能はありません。</p>
+  <h4 style="margin:10px 0 0">下絵をなぞって作る</h4><p>①ツールバー右端の画像ボタン（または右の「下絵」）で、間取り図や写真を読み込む ②「2点で大きさを合わせる」で、長さの分かる2点をクリックして実際の長さを入力 ③上から見て（平行投影にすると図面のように見える）、<b>ペン</b>・<b>線</b>・<b>長方形</b>でなぞる ④できた面を<b>プッシュ/プル</b>で立体にする。正面や側面に置いた下絵の上にも直接描けます。</p>
+  <h4 style="margin:10px 0 0">保存</h4><p>「保存」でファイル（.json）を書き出し、<b>個人フォルダ</b>に入れてください（PCを再起動すると、ブラウザ内のデータは消えます）。続きは「開く」で読み込みます。3Dプリンタ用には「STL書き出し」（単位mm）。</p>`);
+}
+
+// ---------- キーボード ----------
+const KEYMAP = { ' ': 'select', e: 'eraser', l: 'line', v: 'bezier', k: 'sphere', r: 'rect', c: 'circle', p: 'pushpull', f: 'offset', m: 'move', q: 'rotate', s: 'scale', t: 'tape', b: 'paint', o: 'orbit', h: 'pan', z: 'zoom' };
+window.addEventListener('keydown', e => {
+  if ($('#modal').classList.contains('show')) { if (e.key === 'Escape') closeModal(); return; }
+  const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if (tool.onKey && tool.onKey(e)) { e.preventDefault(); return; }
+  if (ctrl) {
+    switch (k.toLowerCase()) {
+      case 'z': e.preventDefault(); e.shiftKey ? redo() : undo(); return;
+      case 'y': e.preventDefault(); redo(); return;
+      case 's': e.preventDefault(); saveProject(); return;
+      case 'o': e.preventDefault(); $('#fileInput').click(); return;
+      case 'a': e.preventDefault(); selectAll(); return;
+    }
+    return;
+  }
+  if (tool.vcb && /^[0-9.\-\/*]$/.test(k)) { vcb.value = ''; vcb.focus(); return; }
+  if (k === 'Escape') { cancelTool(); hideCtx(); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
+  if (['rect', 'circle', 'bezier', 'sphere'].includes(tool.id) && k.startsWith('Arrow')) { e.preventDefault(); setDrawPlane({ ArrowUp: 'xy', ArrowRight: 'xz', ArrowLeft: 'yz', ArrowDown: 'auto' }[k]); return; }
+  if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); const a = { ArrowRight: 0, ArrowLeft: 1, ArrowUp: 2 }[k]; lockAxis = lockAxis === a ? null : a; toast(lockAxis == null ? '軸の固定を解除' : ['赤い軸（X）', '緑の軸（Y）', '青い軸（高さ）'][a] + 'に固定'); return; }
+  if (k === 'ArrowDown') { e.preventDefault(); lockAxis = null; toast('軸の固定を解除'); return; }
+  if (e.shiftKey && k.toLowerCase() === 'z') { zoomExtents(); return; }
+  if (k.toLowerCase() === 'g' && !e.shiftKey) { makeGroup(); return; }
+  if (e.altKey || e.shiftKey) return;
+  const id = KEYMAP[k.toLowerCase()]; if (id) { e.preventDefault(); hideWelcome(); setTool(id); }
+});
+
+// ---------- ボタン ----------
+$('#btnNew').onclick = newProject; $('#btnOpen').onclick = () => $('#fileInput').click(); $('#btnSave').onclick = saveProject; $('#btnExport').onclick = exportSTL;
+$('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo; $('#btnSettings').onclick = showSettings; $('#btnHelp').onclick = showHelp;
+$('#projName').addEventListener('change', e => { model.name = e.target.value || '無題のモデル'; commit(); });
+$('#projName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
+$('#ctxExit').onclick = exitGroup;
+$('#chkTris').checked = settings.tris; $('#chkTris').onchange = e => { settings.tris = e.target.checked; saveSettings(); renderAll(); };
+$('#btnData').onclick = showData;
+$('#welcomeClose').onclick = hideWelcome; $('#welcomeHelp').onclick = () => { hideWelcome(); showHelp(); };
+window.addEventListener('beforeunload', e => { if (dirty && (model.root.F.size || model.groups.length)) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- 描画ループ ----------
+function resize() { cRect = null; const w = vp.clientWidth, h = vp.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; perspCam.aspect = w / h; perspCam.updateProjectionMatrix(); if (cam === orthoCam) { const hh = (orthoCam.top - orthoCam.bottom) / 2; orthoCam.left = -hh * w / h; orthoCam.right = hh * w / h; orthoCam.updateProjectionMatrix(); } }
+new ResizeObserver(resize).observe(vp);
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.dur), s = k * k * (3 - 2 * k);
+    controls.target.lerpVectors(anim.fT, anim.tT, s);
+    const d0 = anim.fP.clone().sub(anim.fT), d1 = anim.tP.clone().sub(anim.tT); const len = d0.length() + (d1.length() - d0.length()) * s;
+    const dir = d0.normalize().lerp(d1.clone().normalize(), s); if (dir.lengthSq() < 1e-6) dir.set(0.4, -0.6, 0.7);
+    cam.position.copy(controls.target).addScaledVector(dir.normalize(), len); controls.update(); if (k >= 1) anim = null;
+  }
+  const dist = cam.position.distanceTo(controls.target);
+  if (cam === perspCam) { const nn = Math.max(0.5, dist / 3000), ff = dist * 400; if (Math.abs(perspCam.near - nn) / nn > 0.2 || Math.abs(perspCam.far - ff) / ff > 0.2) { perspCam.near = nn; perspCam.far = ff; perspCam.updateProjectionMatrix(); } }
+  else { const ff = dist * 400; if (Math.abs(orthoCam.far - ff) / ff > 0.2) { orthoCam.near = -ff; orthoCam.far = ff; orthoCam.updateProjectionMatrix(); } }
+  renderer.render(scene, cam); updateLabels();
+}
+
+// ---------- 起動 ----------
+buildToolbar(); renderSwatches(); renderImagePanel(); applyMouse(); setTool('select'); renderAll(); updatePanels(); controls.update();
+if (!settings.welcome) $('#welcome').style.display = 'none';
+if (trackpadAuto) { saveSettings(); setTimeout(() => toast('トラックパッド向けの操作にしました（2本指スワイプで回転・ピンチで拡大縮小）。設定で変えられます'), 800); }
+requestAnimationFrame(loop);
+window.__cadReady = true; $('#loading').remove();
+
+</script>
+</body>
+</html>

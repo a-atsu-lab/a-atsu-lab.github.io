@@ -46,6 +46,14 @@ const APPS = [
     added: "2026-11-03"
   },
   {
+    title: "かたち3Dラボ",
+    url: "https://a-atsu-lab.github.io/3d-cad.html",
+    description: "3D CADソフトです。",
+    category: "情報デザイン",
+    icon: "🎨",
+    added: "2026-12-05"
+  },
+  {
     title: "音のデジタル化",
     url: "https://a-atsu-lab.github.io/oto-digital.html",
     description: "標本化周波数と量子化ビット数を変化させて、波形や音質の変化をみよう。",
