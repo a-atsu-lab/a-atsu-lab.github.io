@@ -33,7 +33,7 @@ const CATEGORIES = [
 //   title       : アプリ名
 //   url         : リンク先
 //   description : ひとこと説明
-//   category    : 上の CATEGORIES の name を [ ] に並べる（複数OK・先頭がカードの色）
+//   category    : 上の CATEGORIES の name のどれか
 //   icon        : 絵文字1つ
 //   added       : 追加日（"2026-11-02" の形。NEWマークに使います。空でもOK）
 const APPS = [
@@ -121,7 +121,7 @@ const APPS = [
     title: "プログラムよみとき道場１（基礎編）",
     url: "https://a-atsu-lab.github.io/pro-yomitoki-v1",
     description: "共通テスト用の言語表記のプログラミング練習問題です。スマホでもできます。入試まで使ってください。とにかくプログラムを読みまくりましょう。",
-    category: ["プログラミング", "共通テスト対策"],
+    category: ["プログラミング","共通テスト対策"],
     icon: "📝",
     added: "2026-11-04"
   },
@@ -129,7 +129,7 @@ const APPS = [
     title: "プログラムよみとき道場２（応用編）",
     url: "https://a-atsu-lab.github.io/pro-yomitoki-v2",
     description: "共テや情報関係基礎のような問題にしました。",
-    category: ["プログラミング", "共通テスト対策"],
+    category: ["プログラミング","共通テスト対策"],
     icon: "📝",
     added: "2026-11-25"
   },
@@ -137,7 +137,7 @@ const APPS = [
     title: "プログラムよみとき道場３（文章からよみとく）",
     url: "https://a-atsu-lab.github.io/pro-yomitoki-v3",
     description: "文章を読みながらプログラムをイメージする力をつけるための問題を意識しました。",
-    category: ["プログラミング", "共通テスト対策"],
+    category: ["プログラミング","共通テスト対策"],
     icon: "📝",
     added: "2026-12-03"
   },
@@ -145,9 +145,17 @@ const APPS = [
     title: "フローチャートよみとき道場１",
     url: "https://a-atsu-lab.github.io/flow-yomitoki-v1.html",
     description: "フローチャートでプログラムの流れを辿ってみましょう。プログラムの構造を理解する力がつきます。",
-    category: ["プログラミング", "共通テスト対策"],
+    category: ["プログラミング","共通テスト対策"],
     icon: "📝",
     added: "2026-11-04"
+  },
+  {
+    title: "探索と整列（レッスン）",
+    url: "https://a-atsu-lab.github.io/isearch-sort-lesson.html",
+    description: "探索と整列の自学用教材です。",
+    category: "プログラミング",
+    icon: "📚",
+    added: "2026-12-05"
   },
   {
     title: "ネットワーク図鑑",
@@ -156,6 +164,14 @@ const APPS = [
     category: ["ネットワーク"],
     icon: "📚",
     added: "2026-11-06"
+  },
+  {
+    title: "データの活用（レッスン）",
+    url: "https://a-atsu-lab.github.io/data-lesson.html",
+    description: "データの活用の自学用教材です。",
+    category: "データの活用",
+    icon: "📚",
+    added: "2026-12-05"
   },
   {
     title: "データ分析ラボ",
