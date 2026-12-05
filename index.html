@@ -94,7 +94,8 @@
 
 <footer class="wrap" id="footer"></footer>
 
-<script src="links.js?v=" + Date.now();"></script>
+<!-- links.js を毎回最新で読み込む（URLの末尾に毎回ちがう数字を付けてキャッシュを避ける） -->
+<script>document.write('<script src="links.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 (function(){
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
