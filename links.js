@@ -94,10 +94,10 @@ const APPS = [
     added: "2026-11-03"
   },
   {
-    title: "自販機ラボ",
+    title: "自販機を直そう",
     url: "https://a-atsu-lab.github.io/vending-machine.html",
-    description: "自販機の故障を修理するというストーリーのプログラミング教材です。Pythonモードと共通テスト用言語モードがあります。共通テスト用でやってみてもいいと思います。（※授業では扱っていません）",
-    category: ["プログラミング"],
+    description: "自販機の故障を修理するというストーリーの自学用プログラミング教材です。Pythonモードと共通テスト用言語モードがあります。",
+    category: "プログラミング",
     icon: "💻",
     added: "2026-11-03"
   },
