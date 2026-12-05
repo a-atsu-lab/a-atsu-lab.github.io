@@ -46,7 +46,7 @@ const APPS = [
     added: "2026-11-03"
   },
   {
-    title: "かたち3Dラボ",
+    title: "かたちラボ3D",
     url: "https://a-atsu-lab.github.io/3d-cad.html",
     description: "3D CADソフトです。",
     category: "情報デザイン",

@@ -29,10 +29,15 @@ button{font-family:inherit}
 .tool:hover{background:#fff;border-color:#c2c8ce}
 .tool.on{background:#dbe8ff;border-color:#7aa5ee}
 .tool .k{position:absolute;right:2px;bottom:0;font-size:8.5px;color:#7d868f;font-weight:700}
-#main{display:grid;grid-template-columns:1fr 290px;min-height:0}
-#viewport{position:relative;overflow:hidden;min-height:0;background:linear-gradient(#a9c7e6 0%,#d8e6f3 45%,#eef3f7 100%)}
-#viewport canvas{display:block;touch-action:none}
-#tray{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+#main{display:grid;grid-template-columns:minmax(0,1fr) 290px;min-height:0;min-width:0}
+body.tray-off #main{grid-template-columns:minmax(0,1fr) 0}
+body.tray-off #tray{display:none}
+#viewport{position:relative;overflow:hidden;min-height:0;min-width:0;background:linear-gradient(#a9c7e6 0%,#d8e6f3 45%,#eef3f7 100%)}
+#viewport canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
+#tray{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0}
+#tray .body{overflow-wrap:anywhere;word-break:normal}
+#tray .ei-row input,#tray .ei-row select{min-width:0}
+#tray img{max-width:100%}
 .sec{border-bottom:1px solid var(--line)}
 .sec>h3{margin:0;font-size:12px;font-weight:700;padding:6px 10px;background:linear-gradient(#f3f4f5,#e4e7ea);cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
 .sec>h3::before{content:'▾';font-size:10px;color:var(--sub)}
@@ -98,7 +103,7 @@ button{font-family:inherit}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(32,36,40,.94);color:#fff;padding:7px 16px;border-radius:7px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:80vw;text-align:center}
 #toast.show{opacity:1}
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;flex-direction:column;gap:8px;color:var(--sub);text-align:center;line-height:1.8;padding:20px}
-@media (max-width:900px){#main{grid-template-columns:1fr 0}#tray{display:none}}
+@media (max-width:1100px){#main{grid-template-columns:minmax(0,1fr) 250px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -119,6 +124,7 @@ button{font-family:inherit}
     <button class="tb" id="btnUndo" title="元に戻す（Ctrl+Z）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="tb" id="btnRedo" title="やり直し（Ctrl+Y）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
     <div class="spacer"></div>
+    <button class="tb" id="btnTray" title="右側のパネル（インストラクターなど）を隠す・表示する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>パネルを隠す</button>
     <button class="tb" id="btnSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
     <button class="tb" id="btnHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>操作ガイド</button>
   </header>
@@ -132,7 +138,7 @@ button{font-family:inherit}
       <div id="ctxbar">グループを編集中：<b id="ctxName"></b>　<button class="btn" id="ctxExit">編集を終わる (Esc)</button></div>
       <div id="welcome">
         <h2>かたちラボ3D へようこそ</h2>
-        <div style="color:#5d6670">面を描いて、押し出して、形を作るCADです（SketchUpと同じ考え方）。</div>
+        <div style="color:#5d6670">面を描いて、押し出して、形を作るCADです。</div>
         <ol>
           <li><b>長方形</b>ツール（<span class="kbd">R</span>）で床に長方形を描く</li>
           <li><b>プッシュ/プル</b>（<span class="kbd">P</span>）で面をクリックし、引き上げてクリック</li>
@@ -160,7 +166,7 @@ button{font-family:inherit}
       </div></div>
     </aside>
   </div>
-  <footer id="status"><span id="hint"></span><div id="vcbWrap"><span id="vcbLabel">寸法</span><input id="vcb" autocomplete="off" title="数値を入力してEnter（例：1200、3m、1800,900）"></div></footer>
+  <footer id="status"><span id="hint"></span><button class="btn" id="btnInput" style="padding:2px 8px;font-size:11.5px"></button><div id="vcbWrap"><span id="vcbLabel">寸法</span><input id="vcb" autocomplete="off" title="数値を入力してEnter（例：1200、3m、1800,900）"></div></footer>
 </div>
 <div id="ctxmenu"></div>
 <div class="modal" id="modal"><div class="mbox"><div class="mhead"><h3 id="modalTitle"></h3><button class="btn" id="modalClose">閉じる</button></div><div class="mbody" id="modalBody"></div></div></div>
@@ -175,7 +181,7 @@ window.addEventListener('error', function(e){ if(!window.__cadReady){ var m=docu
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ==KERNEL-START==
-// 面と線で形を表すモデル（SketchUp方式）。単位はmm。
+// 面と線で形を表すモデル。単位はmm。
 const TOL = 1e-3, PTOL = 0.01;
 const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -669,8 +675,9 @@ const saveSettings = () => { try { localStorage.setItem('katachi3d-su-settings',
 // ---------- モデル ----------
 function newModel() { return { name: '無題のモデル', root: new Geo(), groups: [], nextGid: 1 }; }
 let model = newModel();
-const serialize = () => ({ app: 'katachi-lab-3d', format: 'faces', version: 2, name: model.name, nextGid: model.nextGid, root: model.root.toJSON(), groups: model.groups.map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, geo: g.geo.toJSON() })) });
-const deserialize = o => ({ name: o.name || '無題のモデル', nextGid: o.nextGid || 1, root: Geo.fromJSON(o.root), groups: (o.groups || []).map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, geo: Geo.fromJSON(g.geo) })) });
+const serialize = () => ({ app: 'katachi-lab-3d', format: 'faces', version: 2, name: model.name, nextGid: model.nextGid, root: model.root.toJSON(), groups: model.groups.map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, kind: g.kind || undefined, geo: g.geo.toJSON() })) });
+const isCam = t => !!t && t.cam != null;
+const deserialize = o => ({ name: o.name || '無題のモデル', nextGid: o.nextGid || 1, root: Geo.fromJSON(o.root), groups: (o.groups || []).map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, kind: g.kind, geo: Geo.fromJSON(g.geo) })) });
 const groupById = id => model.groups.find(g => g.id === id);
 const geoByKey = k => k === 'root' ? model.root : (groupById(+k.slice(1)) || {}).geo;
 let ctx = null; // 編集中のグループID
@@ -708,9 +715,10 @@ controls.zoomToCursor = true; controls.screenSpacePanning = true; controls.enabl
 // ---- トラックパッド操作：2本指スワイプ＝回転、ピンチ＝拡大縮小、Shift＋2本指＝平行移動 ----
 function orbitBy(dx, dy) {
   const t = controls.target, off = cam.position.clone().sub(t), Z = new V3(0, 0, 1);
-  off.applyAxisAngle(Z, -dx * 0.006);
+  const sg = settings.invertOrbit ? -1 : 1;
+  off.applyAxisAngle(Z, sg * dx * 0.006);
   const right = new V3().crossVectors(off, Z); if (right.lengthSq() < 1e-9) right.set(1, 0, 0); right.normalize();
-  const off2 = off.clone().applyAxisAngle(right, -dy * 0.006); const pol = off2.angleTo(Z);
+  const off2 = off.clone().applyAxisAngle(right, -sg * dy * 0.006); const pol = off2.angleTo(Z);
   if (pol > 0.02 && pol < Math.PI - 0.02) off.copy(off2);
   cam.position.copy(t).add(off); controls.update();
 }
@@ -729,7 +737,11 @@ function zoomBy(f, e) {
   cam.position.sub(p).multiplyScalar(f).add(p); t.sub(p).multiplyScalar(f).add(p); controls.update();
 }
 vp.addEventListener('wheel', e => {
-  if (settings.mouse !== 'trackpad') return;
+  if (settings.mouse !== 'trackpad') {
+    // 2本指の横スワイプ（マウスのホイールでは出ない動き）があれば、トラックパッドと判断して切り替える
+    if (!settings.mouseChosen && e.deltaMode === 0 && Math.abs(e.deltaX) > 1 && !e.shiftKey) { settings.mouse = 'trackpad'; saveSettings(); applyMouse(); toast('トラックパッドの操作にしました（2本指スワイプで回転・ピンチで拡大縮小）。画面右下のボタンで切り替えられます'); }
+    else return;
+  }
   e.preventDefault(); e.stopPropagation(); anim = null;
   const dm = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * dm, dy = e.deltaY * dm;
   if (e.ctrlKey) zoomBy(Math.exp(Math.max(-1, Math.min(1, dy * 0.01))), e);
@@ -993,7 +1005,7 @@ let tool = null;
 function setTool(id) {
   if (tool && tool.deactivate) tool.deactivate();
   hideInf(); clearPreview(); hidePlaneGrid(); lockAxis = null; hoverFace = null; hoverEdge = null; markedEdges.clear();
-  tool = tools[id]; controls.mouseButtons.LEFT = tool.cam || null;
+  tool = tools[id]; controls.mouseButtons.LEFT = isCam(tool) ? tool.cam : null;
   canvas.style.cursor = tool.cursor || 'crosshair';
   if (tool.activate) tool.activate();
   setVCB(tool.vcbLabel || '寸法', '');
@@ -1488,7 +1500,7 @@ tools.sphere = {
     if (!(r > 0.01)) { toast('大きさが0です'); return; }
     const c = vadd(this.b, vsc(this.n, r)); const nLon = Math.max(8, settings.circleSegs), nLat = Math.max(4, Math.round(nLon / 2));
     if (ctx) activeGeo().addSphere(c, r, nLon, nLat);
-    else { const ng = new Geo(); ng.addSphere(c, r, nLon, nLat); const gid = model.nextGid++; model.groups.push({ id: gid, name: '球' + gid, geo: ng }); clearSel(); sel.groups.add(gid); }
+    else { const ng = new Geo(); ng.addSphere(c, r, nLon, nLat); const gid = model.nextGid++; model.groups.push({ id: gid, name: '球' + gid, kind: 'sphere', geo: ng }); clearSel(); sel.groups.add(gid); }
     this.b = null; clearPreview(); clearLabels('sp'); hideInf(); commit();
     toast(`球をつくりました（面 ${nLon * nLat} 枚の多面体）。ほかの形とくっつかないよう、グループになっています`);
   },
@@ -1586,7 +1598,7 @@ function applyTransform(vmap, fn, copy) {
   if (!copy) { for (const [k, vs] of vmap) geoByKey(k).transformVerts(vs, fn); return; }
   const geo = activeGeo(); const k = activeKey();
   if (sel.faces.size || sel.edges.size) { const r = geo.copyInto(geo, [...sel.faces], [...sel.edges], fn); geo.afterMove(new Set([...geo.vertsOf(r.faces, r.edges)])); }
-  if (!ctx) for (const id of sel.groups) { const g = groupById(id); if (!g) continue; const ng = new Geo(); g.geo.copyInto(ng, [...g.geo.F.keys()], [...g.geo.E.keys()], fn); model.groups.push({ id: model.nextGid++, name: g.name + 'のコピー', geo: ng }); }
+  if (!ctx) for (const id of sel.groups) { const g = groupById(id); if (!g) continue; const ng = new Geo(); g.geo.copyInto(ng, [...g.geo.F.keys()], [...g.geo.E.keys()], fn); model.groups.push({ id: model.nextGid++, name: g.name + 'のコピー', kind: g.kind, geo: ng }); }
 }
 const copyKey = e => e.ctrlKey || e.altKey || e.metaKey;
 
@@ -1840,10 +1852,10 @@ const INSTRUCT = {
   bezier: { d: '点を順につないで、直線と曲線のまじった形を描きます（イラストソフトのペンツールと同じ使い方）。下絵をなぞるのにも便利です。', s: ['<b>クリック</b>：角の点（直線でつながる）', '<b>クリックしたままドラッグ</b>：なめらかな点（青いハンドルが出て、曲線でつながる）', '最初の点をクリック：閉じて面になる', '<span class="kbd">Enter</span>：閉じずに終わる'], k: '青いハンドルをドラッグ：曲がり方を直す（<span class="kbd">Alt</span>を押しながらで片側だけ）<br>置いた点をドラッグ：点を動かす　<span class="kbd">Backspace</span>：1つ戻す<br>2つの点の間の曲線はベジェ曲線<br><b>B(t) = (1−t)³P₀ + 3(1−t)²t P₁ + 3(1−t)t² P₂ + t³P₃</b><br>（P₀・P₃が点、P₁・P₂がハンドル）で計算し、数字で入力した「分割数」の本数の線で表します' },
   imgedit: { d: '選んだ下絵（画像）の大きさと位置を変えます。', s: ['選択ツールで画像をクリックすると選ばれ、四隅にオレンジの点が出る', '角の点をドラッグ：大きさを変える（縦横の比率はそのまま）', '画像の中をドラッグ：動かす', '画像の外をクリック or <span class="kbd">Esc</span>：選択をやめる'], k: '数字で幅を入力（例：<b>9100</b>、<b>9.1m</b>、<b>50%</b>）<br>実際の寸法に正確に合わせるなら「2点で大きさを合わせる」が便利' },
   imgscale: { d: '下絵を実際の寸法に合わせます。', s: ['下絵の上で、長さの分かる1点目をクリック', '2点目をクリック', '実際の長さを入力して <span class="kbd">Enter</span>'], k: '例：間取り図の「3640」の寸法線の両端をクリックして <b>3640</b> と入力' },
-  sphere: { d: '球をつくります。ほかの形とくっつかないよう、グループとしてできあがります。', s: ['置きたい場所（床や面の上）をクリック', 'マウスを動かして大きさを決める', 'クリックで確定'], k: '数字で半径を入力（例：<b>500</b>、<b>1m</b>）<br>球は、たくさんの小さな平らな面（四角形と三角形）を組み合わせた<b>多面体</b>で近似しています。「<b>96s</b>」のように入力すると経線を増やしてなめらかにできる（データは増える）<br>作図平面を「正面」などにすると、壁などの縦の面にくっつけて置ける' },
+  sphere: { d: '球をつくります。ほかの形とくっつかないよう、グループとしてできあがります。', s: ['置きたい場所（床や面の上）をクリック', 'マウスを動かして大きさを決める', 'クリックで確定'], k: '数字で半径を入力（例：<b>500</b>、<b>1m</b>）<br>球は、たくさんの小さな平らな面（四角形と三角形）を組み合わせた<b>多面体</b>で近似しています。「<b>96s</b>」のように入力すると経線を増やしてなめらかにできる（データは増える）<br>作図平面を「正面」などにすると、壁などの縦の面にくっつけて置ける<br><b>大きさを変える</b>：球をクリックして選び、右の「エンティティ情報」で直径を入力（尺度ツールの角のグリップでも変えられる）' },
   rect: { d: '長方形の面を描きます。床にも、立体の面の上にも描けます。', s: ['1つ目の角をクリック', '2つ目の角をクリック'], k: '数字で「幅,奥行」を入力（例：<b>3600,2700</b>、<b>3.6m,2.7m</b>）<br>「正方形」と表示されたら正方形<br><b>描く平面</b>：<span class="kbd">↑</span>床 <span class="kbd">→</span>正面 <span class="kbd">←</span>側面 <span class="kbd">↓</span>自動（ツールバーでも選べる）' },
   circle: { d: '円（正多角形）の面を描きます。押し出すと円柱になります。', s: ['中心をクリック', '大きさを決めてクリック'], k: '数字で半径を入力。「<b>32s</b>」と入力すると辺の数を32に<br>辺の数を増やすとなめらかになるが、データは増える<br><b>描く平面</b>：<span class="kbd">↑</span>床 <span class="kbd">→</span>正面 <span class="kbd">←</span>側面 <span class="kbd">↓</span>自動' },
-  pushpull: { d: '面を押したり引いたりして立体にします。SketchUpでいちばんよく使う道具です。', s: ['面をクリック', 'マウスを動かして高さを決める', 'クリックで確定'], k: '数字で距離を入力。確定した直後に数字を打つと、距離を直せる<br>反対側の面まで押し込むと穴があく<br>面を<b>ダブルクリック</b>：前回と同じ距離で押し出す' },
+  pushpull: { d: '面を押したり引いたりして立体にします。いちばんよく使う道具です。', s: ['面をクリック', 'マウスを動かして高さを決める', 'クリックで確定'], k: '数字で距離を入力。確定した直後に数字を打つと、距離を直せる<br>反対側の面まで押し込むと穴があく<br>面を<b>ダブルクリック</b>：前回と同じ距離で押し出す' },
   offset: { d: '面のふちから一定の間隔で、同じ形の線を引きます。', s: ['面をクリック', '内側（または外側）へ動かす', 'クリックで確定'], k: '数字で間隔を入力。窓枠や壁の厚み、縁取りに便利' },
   move: { d: '選んだものを動かします。Ctrlでコピーもできます。', s: ['動かすものを選ぶ（または、そのままクリック）', '基準の点をクリック', '移動先をクリック'], k: '数字で距離を入力<br><span class="kbd">Ctrl</span> コピーに切り替え<br>コピー直後に「<b>5x</b>」：同じ間隔で5つ並べる／「<b>/4</b>」：間を4等分<br>線や頂点だけ動かすと形が変形する（屋根づくりに便利）' },
   rotate: { d: '選んだものを回します。', s: ['回すものを選ぶ', '回転の中心をクリック', '基準の方向をクリック', '回したい方向をクリック'], k: '15°ごとに吸い付く。数字で角度を入力<br>面の上で始めると、その面に垂直な軸で回る<br><span class="kbd">→</span><span class="kbd">←</span><span class="kbd">↑</span> 回転軸を赤・緑・青に固定<br><span class="kbd">Ctrl</span> コピー（直後に「<b>6x</b>」で円形に並べる）' },
@@ -1967,17 +1979,17 @@ function onDown(e) {
   hideWelcome(); hideCtx();
   const P = ptr(e); down = { x: P.x, y: P.y, button: e.button, moved: false };
   if (document.activeElement === vcb) vcb.blur();
-  if (e.button === 0 && tool.down && !tool.cam) tool.down(e);
+  if (e.button === 0 && tool.down && !isCam(tool)) tool.down(e);
 }
 window.addEventListener('pointermove', e => {
   if (down) { const P = ptr(e); if (Math.hypot(P.x - down.x, P.y - down.y) > 4) down.moved = true; }
   if (down && down.button !== 0) return;
   if (e.target !== canvas && !down) return;
-  if (tool.move && !tool.cam) tool.move(e);
+  if (tool.move && !isCam(tool)) tool.move(e);
 });
 window.addEventListener('pointerup', e => {
   if (!down) return; const d = down; down = null;
-  if (d.button === 0 && tool.up && !tool.cam) tool.up(e);
+  if (d.button === 0 && tool.up && !isCam(tool)) tool.up(e);
   if (e.target !== canvas) return;
   if (d.button === 2 && !d.moved) { showCtx(e); return; }
   if (d.button !== 0 || d.moved && tool.id !== 'select' && tool.id !== 'eraser') return;
@@ -1985,7 +1997,7 @@ window.addEventListener('pointerup', e => {
   const now = performance.now(), P = ptr(e);
   if (now - lastClick.t < 420 && Math.hypot(P.x - lastClick.x, P.y - lastClick.y) < 6) lastClick.n++; else lastClick.n = 1;
   lastClick.t = now; lastClick.x = P.x; lastClick.y = P.y;
-  if (tool.click && !tool.cam) tool.click(e, lastClick.n);
+  if (tool.click && !isCam(tool)) tool.click(e, lastClick.n);
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; });
@@ -2052,7 +2064,13 @@ function renderEntityInfo() {
   let html = '';
   if (nG === 1 && !nF && !nE) {
     const g = groupById([...sel.groups][0]);
-    html = `<div class="ei-head">グループ</div><div class="ei-row"><label>名前</label><input type="text" id="eiName" value="${g.name.replace(/"/g, '&quot;')}"></div><div class="ei-row"><label>面の数</label><span class="ei-val">${g.geo.F.size}</span></div>`;
+    const bb = g.geo.bbox(); const sz = bb ? [0, 1, 2].map(i => bb[1][i] - bb[0][i]) : [0, 0, 0];
+    const round = g.kind === 'sphere' && Math.max(...sz) / Math.max(1e-9, Math.min(...sz)) < 1.02;
+    html = `<div class="ei-head">${g.kind === 'sphere' ? '球（グループ）' : 'グループ'}</div><div class="ei-row"><label>名前</label><input type="text" id="eiName" value="${g.name.replace(/"/g, '&quot;')}"></div>`
+      + (round ? `<div class="ei-row"><label>直径</label><input type="text" id="eiDia" value="${fmtNum(sz[0])}"><span>mm</span></div>` : '')
+      + `<div class="ei-row"><label>幅 (赤)</label><input type="text" class="eiSz" data-i="0" value="${fmtNum(sz[0])}"><span>mm</span></div><div class="ei-row"><label>奥行 (緑)</label><input type="text" class="eiSz" data-i="1" value="${fmtNum(sz[1])}"><span>mm</span></div><div class="ei-row"><label>高さ (青)</label><input type="text" class="eiSz" data-i="2" value="${fmtNum(sz[2])}"><span>mm</span></div>`
+      + (g.kind === 'sphere' ? `<div class="ei-row"><label>分割数</label><input type="text" id="eiSeg" value="${g.geo.edgeFaces ? Math.round(Math.sqrt(g.geo.F.size * 2)) : 48}"><span></span></div>` : '')
+      + `<div class="ei-row"><label>面の数</label><span class="ei-val">${g.geo.F.size}</span></div><div style="font-size:11px;color:#5d6670">数字を変えると、底の中心を基準に大きさが変わります。</div>`;
     btns.push(['グループを編集', () => enterGroup(g.id), 'primary'], ['分解', () => explodeGroup(g.id)], ['削除', deleteSelection, 'danger']);
   } else if (nF === 1 && !nE && !nG) {
     const fid = [...sel.faces][0], f = geo.F.get(fid), A = geo.faceArea(fid);
@@ -2069,6 +2087,19 @@ function renderEntityInfo() {
   }
   el.innerHTML = html + '<div class="btnrow"></div>';
   const br = el.querySelector('.btnrow'); for (const [t, f, c] of btns) { const b = document.createElement('button'); b.className = 'btn' + (c ? ' ' + c : ''); b.textContent = t; b.onclick = f; br.appendChild(b); }
+  const g1 = nG === 1 && !nF && !nE ? groupById([...sel.groups][0]) : null;
+  if (g1) {
+    const bb = g1.geo.bbox(); const sz = bb ? [0, 1, 2].map(i => bb[1][i] - bb[0][i]) : null;
+    const scaleGroup = K => { const A = [(bb[0][0] + bb[1][0]) / 2, (bb[0][1] + bb[1][1]) / 2, bb[0][2]]; g1.geo.transformVerts(new Set(g1.geo.V.keys()), scaleFn(A, K)); commit(); };
+    el.querySelectorAll('input').forEach(i => { if (i.id !== 'eiName') i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; });
+    el.querySelectorAll('.eiSz').forEach(inp => inp.onchange = () => { const v = parseLen(inp.value), i = +inp.dataset.i; if (!(v > 0) || !sz || sz[i] < 1e-9) { inp.value = sz ? fmtNum(sz[i]) : ''; return; } const K = [1, 1, 1]; K[i] = v / sz[i]; scaleGroup(K); });
+    const dia = el.querySelector('#eiDia'); if (dia) dia.onchange = () => { const v = parseLen(dia.value); if (!(v > 0)) { dia.value = fmtNum(sz[0]); return; } const k = v / sz[0]; scaleGroup([k, k, k]); };
+    const seg = el.querySelector('#eiSeg'); if (seg) seg.onchange = () => {
+      const n = Math.max(8, Math.min(128, Math.round(+zen(seg.value) || 0))); if (!n || !sz) return;
+      const r = Math.max(...sz) / 2, mat = ([...g1.geo.F.values()][0] || {}).mat || null; const c = [(bb[0][0] + bb[1][0]) / 2, (bb[0][1] + bb[1][1]) / 2, (bb[0][2] + bb[1][2]) / 2];
+      const ng = new Geo(); ng.addSphere(c, r, n, Math.max(4, Math.round(n / 2))); for (const f of ng.F.values()) f.mat = mat; g1.geo = ng; commit(); toast(`分割数を ${n} にしました（面 ${ng.F.size} 枚）`);
+    };
+  }
   const nm = el.querySelector('#eiName'); if (nm) { nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onchange = () => { groupById([...sel.groups][0]).name = nm.value || 'グループ'; commit(); }; }
 }
 function renderOutliner() {
@@ -2174,21 +2205,26 @@ function closeModal() { $('#modal').classList.remove('show'); }
 $('#modalClose').onclick = closeModal; $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 let toastT = null; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
 function hideWelcome() { const w = $('#welcome'); if (w.style.display !== 'none') { w.style.display = 'none'; settings.welcome = false; saveSettings(); } }
-const MOUSE_DESC = { trackpad: '2本指でスワイプして回転、ピンチ（2本指でつまむ・広げる）で拡大・縮小、Shift＋2本指スワイプで平行移動（MacBookなどのトラックパッド向け）', middle: '中ボタンドラッグで回転、Shift＋中ボタンで平行移動、ホイールで拡大・縮小（SketchUpと同じ）', right: '右ドラッグで回転、Shift＋右ドラッグで平行移動、ホイールで拡大・縮小（中ボタンのないノートPC向け）' };
-function applyMouse() { if (!MOUSE_DESC[settings.mouse]) settings.mouse = 'middle'; controls.mouseButtons = { LEFT: tool && tool.cam || null, MIDDLE: settings.mouse === 'right' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, RIGHT: settings.mouse === 'right' ? THREE.MOUSE.ROTATE : null }; $('#welcomeMouse').textContent = MOUSE_DESC[settings.mouse]; }
+const MOUSE_DESC = { trackpad: '2本指でスワイプして回転、ピンチ（2本指でつまむ・広げる）で拡大・縮小、Shift＋2本指スワイプで平行移動（MacBookなどのトラックパッド向け）', middle: '中ボタンドラッグで回転、Shift＋中ボタンで平行移動、ホイールで拡大・縮小（マウス向け）', right: '右ドラッグで回転、Shift＋右ドラッグで平行移動、ホイールで拡大・縮小（中ボタンのないノートPC向け）' };
+function applyMouse() { if (!MOUSE_DESC[settings.mouse]) settings.mouse = 'middle'; controls.mouseButtons = { LEFT: isCam(tool) ? tool.cam : null, MIDDLE: settings.mouse === 'right' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, RIGHT: settings.mouse === 'right' ? THREE.MOUSE.ROTATE : null }; $('#welcomeMouse').textContent = MOUSE_DESC[settings.mouse]; const b = $('#btnInput'); if (b) { b.textContent = settings.mouse === 'trackpad' ? '操作：トラックパッド' : '操作：マウス'; b.title = MOUSE_DESC[settings.mouse] + '（クリックで切り替え）'; } }
+function applyTray() { document.body.classList.toggle('tray-off', !!settings.trayOff); const b = $('#btnTray'); if (b) b.lastChild.textContent = settings.trayOff ? 'パネルを表示' : 'パネルを隠す'; }
+$('#btnTray').onclick = () => { settings.trayOff = !settings.trayOff; saveSettings(); applyTray(); };
+applyTray();
+$('#btnInput').onclick = () => { settings.mouse = settings.mouse === 'trackpad' ? 'middle' : 'trackpad'; settings.mouseChosen = true; saveSettings(); applyMouse(); toast(MOUSE_DESC[settings.mouse]); };
 function showSettings() {
   const d = document.createElement('div');
   d.innerHTML = `<h4 style="margin:0 0 4px">視点の操作</h4>${Object.entries(MOUSE_DESC).map(([k, v]) => `<label class="check" style="align-items:flex-start"><input type="radio" name="ms" value="${k}" ${settings.mouse === k ? 'checked' : ''}><span>${v}</span></label>`).join('')}
   <p style="font-size:11.5px;color:#5d6670;margin:2px 0 0">どの設定でも、ツールバーの「オービット」（O）を選べば、1本指のドラッグ（クリックしたまま動かす）で回転できます。右ドラッグ回転にすると、右クリックメニューはドラッグせずにクリックしたときに出ます。</p>
+  <label class="check"><input type="checkbox" id="setInv" ${settings.invertOrbit ? 'checked' : ''}>トラックパッドで回す向きを逆にする</label>
   <h4 style="margin:12px 0 4px">円の分割数（辺の数）</h4><input type="number" id="setSegs" min="3" max="200" value="${settings.circleSegs}" style="width:90px;padding:4px">
   <h4 style="margin:12px 0 4px">表示</h4><label class="check"><input type="checkbox" id="setAxes" ${settings.axes ? 'checked' : ''}>赤・緑・青の軸を表示</label>
   <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="setOk">決定</button></div>`;
   openModal('設定', d);
-  d.querySelector('#setOk').onclick = () => { settings.mouse = d.querySelector('input[name=ms]:checked').value; settings.circleSegs = Math.max(3, Math.min(200, +d.querySelector('#setSegs').value || 24)); settings.axes = d.querySelector('#setAxes').checked; saveSettings(); applyMouse(); closeModal(); renderAll(); };
+  d.querySelector('#setOk').onclick = () => { const nm = d.querySelector('input[name=ms]:checked').value; if (nm !== settings.mouse) settings.mouseChosen = true; settings.mouse = nm; settings.invertOrbit = d.querySelector('#setInv').checked; settings.circleSegs = Math.max(3, Math.min(200, +d.querySelector('#setSegs').value || 24)); settings.axes = d.querySelector('#setAxes').checked; saveSettings(); applyMouse(); closeModal(); renderAll(); };
 }
 function showHelp() {
   openModal('操作ガイド', `
-  <h4 style="margin:0">基本の流れ（SketchUpと同じ考え方）</h4>
+  <h4 style="margin:0">基本の流れ</h4>
   <p>①<b>長方形・円・線</b>で面を描く → ②<b>プッシュ/プル</b>で面を押し出して立体にする → ③面の上に線や長方形を描き足して、さらに押したり引いたりする。<br>
   形は「頂点・線・面」でできていて、<b>くっついた形は一体</b>になります。別の部品にしたいときは、形をトリプルクリックで選んで右クリック→「グループを作成」。</p>
   <h4 style="margin:10px 0 0">視点</h4><p>${MOUSE_DESC[settings.mouse]}。<span class="kbd">Shift</span>＋<span class="kbd">Z</span> で全体表示。ツールバー右側のボタンで、上・正面・右などから見たり、平行投影（図面のような見え方）に切り替えたりできます。</p>
@@ -2201,16 +2237,21 @@ function showHelp() {
   <tr><td>点線と「点から」</td><td>前に触れた端点と、軸の方向でそろっている</td></tr></table>
   <p>線を引く・動かす途中で <span class="kbd">→</span>（赤）<span class="kbd">←</span>（緑）<span class="kbd">↑</span>（青）を押すと、その軸に固定できます。もう一度押すと解除。</p>
   <h4 style="margin:10px 0 0">数値の入力</h4><p>道具を使っている途中に数字を打つと、右下の「測定値」欄に入ります。<span class="kbd">Enter</span>で確定。<b>1200</b>（mm）、<b>3m</b>、<b>45cm</b>、<b>1800+90</b> のように書けます。長方形は <b>3600,2700</b>、移動のコピー後は <b>5x</b>（5つ並べる）。</p>
-  <h4 style="margin:10px 0 0">キー一覧（SketchUpの初期設定と同じ）</h4>
+  <h4 style="margin:10px 0 0">キー一覧</h4>
   <table><tr><th>キー</th><th>道具</th><th>キー</th><th>道具</th></tr>
   <tr><td>Space</td><td>選択</td><td>M</td><td>移動</td></tr><tr><td>E</td><td>消しゴム</td><td>Q</td><td>回転</td></tr>
-  <tr><td>L</td><td>線</td><td>S</td><td>尺度</td></tr><tr><td>K</td><td>球（このアプリ独自）</td><td></td><td></td></tr><tr><td>V</td><td>ペン（ベジェ曲線）※このアプリ独自。SketchUpでは拡張機能で追加する道具</td><td></td><td></td></tr><tr><td>R</td><td>長方形</td><td>T</td><td>メジャー</td></tr>
+  <tr><td>L</td><td>線</td><td>S</td><td>尺度</td></tr><tr><td>K</td><td>球</td><td></td><td></td></tr><tr><td>V</td><td>ペン（ベジェ曲線）</td><td></td><td></td></tr><tr><td>R</td><td>長方形</td><td>T</td><td>メジャー</td></tr>
   <tr><td>C</td><td>円</td><td>B</td><td>ペイント</td></tr><tr><td>P</td><td>プッシュ/プル</td><td>O / H / Z</td><td>オービット / パン / ズーム</td></tr>
   <tr><td>F</td><td>オフセット</td><td>Shift+Z</td><td>全体表示</td></tr>
-  <tr><td>G</td><td>グループを作成（SketchUpでは「コンポーネントを作成」）</td><td>Ctrl+Z / Y</td><td>元に戻す / やり直し</td></tr></table>
-  <p style="font-size:11.5px;color:#5d6670">※SketchUp（2023前後の版）の初期設定にそろえています。版や設定によって変わることがあります。SketchUpのコンポーネント・タグ・シーン・影などの機能はありません。</p>
+  <tr><td>G</td><td>グループを作成</td><td>Ctrl+Z / Y</td><td>元に戻す / やり直し</td></tr></table>
   <h4 style="margin:10px 0 0">下絵をなぞって作る</h4><p>①ツールバー右端の画像ボタン（または右の「下絵」）で、間取り図や写真を読み込む ②「2点で大きさを合わせる」で、長さの分かる2点をクリックして実際の長さを入力 ③上から見て（平行投影にすると図面のように見える）、<b>ペン</b>・<b>線</b>・<b>長方形</b>でなぞる ④できた面を<b>プッシュ/プル</b>で立体にする。正面や側面に置いた下絵の上にも直接描けます。</p>
-  <h4 style="margin:10px 0 0">保存</h4><p>「保存」でファイル（.json）を書き出し、<b>個人フォルダ</b>に入れてください（PCを再起動すると、ブラウザ内のデータは消えます）。続きは「開く」で読み込みます。3Dプリンタ用には「STL書き出し」（単位mm）。</p>`);
+  <h4 style="margin:10px 0 0">保存</h4><p>「保存」でファイル（.json）を書き出し、<b>個人フォルダ</b>に入れてください（PCを再起動すると、ブラウザ内のデータは消えます）。続きは「開く」で読み込みます。3Dプリンタ用には「STL書き出し」（単位mm）。</p>
+  <h4 style="margin:10px 0 0">このアプリについて</h4>
+  <p style="font-size:12px">使用している部品（どちらも無料で自由に使えるライセンスです）<br>
+  ・3D表示：<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>（MIT License, Copyright © 2010-2023 three.js authors）<br>
+  ・フォント：<a href="https://fonts.google.com/noto/specimen/Noto+Sans+JP" target="_blank" rel="noopener">Noto Sans JP</a>（SIL Open Font License 1.1）<br>
+  アイコンやプログラム、説明文はこのアプリのために作ったものです。<br>
+  下絵として読み込んだ画像は保存ファイルに含まれます。他人が作った図面や写真を使った作品を公開するときは、その画像の権利に注意してください。</p>`);
 }
 
 // ---------- キーボード ----------
