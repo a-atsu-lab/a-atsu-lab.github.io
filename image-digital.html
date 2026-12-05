@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>画像のデジタル化 ｜ 情報Ⅰ</title>
+<style>
+  :root{
+    --navy:#1F3864; --subnavy:#2E4A7D; --orange:#C55A11; --amber:#FFC000;
+    --light:#F5F7FB; --gray:#6B7280; --dark:#1B2540; --red:#B03A2E; --green:#1E7A46;
+    --line:#DBE2EF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:#EEF1F7; color:var(--dark);
+    font-family:"Meiryo","メイリオ","Hiragino Kaku Gothic ProN",sans-serif;
+    font-size:15px; line-height:1.6;
+  }
+  code,.mono{font-family:"Consolas","Courier New",monospace;}
+
+  header{background:var(--navy); color:#fff; padding:14px 20px 0;}
+  header h1{margin:0 0 10px; font-size:20px; letter-spacing:.02em;}
+  header p{margin:0 0 10px; font-size:13px; color:#CAD5EA;}
+  nav{display:flex; gap:6px; flex-wrap:wrap;}
+  nav button{
+    background:var(--subnavy); color:#CAD5EA; border:none; cursor:pointer;
+    padding:10px 18px; font-size:15px; font-weight:bold; border-radius:8px 8px 0 0;
+    font-family:inherit;
+  }
+  nav button[aria-selected="true"]{background:#EEF1F7; color:var(--navy);}
+  nav button:focus-visible{outline:3px solid var(--amber); outline-offset:2px;}
+
+  main{padding:18px; max-width:1560px; margin:0 auto;}
+  .panel{display:none;}
+  .panel.on{display:block;}
+
+  .row{display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start;}
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px;
+    box-shadow:0 2px 8px rgba(27,37,64,.06);
+  }
+  .card h2{margin:0 0 4px; font-size:17px; color:var(--navy);}
+  .eyebrow{font-size:12px; font-weight:bold; letter-spacing:.12em; color:var(--orange); margin:0 0 2px;}
+  .hint{font-size:13px; color:var(--gray); margin:6px 0 0;}
+
+  label{font-size:13px; font-weight:bold; color:var(--navy); display:block; margin-bottom:4px;}
+  .seg{display:flex; gap:4px; flex-wrap:wrap; margin-bottom:12px;}
+  .seg button{
+    border:1.5px solid var(--line); background:#fff; color:var(--gray);
+    border-radius:8px; padding:7px 13px; cursor:pointer; font-size:14px; font-family:inherit;
+  }
+  .seg button[aria-pressed="true"]{background:var(--navy); border-color:var(--navy); color:#fff; font-weight:bold;}
+  .seg button:focus-visible{outline:3px solid var(--amber); outline-offset:1px;}
+  .seg.sw button{width:34px; height:34px; padding:0; border-radius:6px;}
+  .seg.sw button[aria-pressed="true"]{outline:3px solid var(--amber); outline-offset:1px;}
+
+  button.act{
+    background:var(--orange); color:#fff; border:none; border-radius:8px;
+    padding:9px 15px; cursor:pointer; font-size:14px; font-family:inherit; font-weight:bold;
+  }
+  button.act.ghost{background:#fff; color:var(--navy); border:1.5px solid var(--navy);}
+  button.act:focus-visible{outline:3px solid var(--amber); outline-offset:2px;}
+
+  input[type=range]{width:100%; accent-color:var(--orange);}
+  .slid{margin-bottom:12px;}
+  .slid .val{float:right; font-family:"Consolas",monospace; color:var(--dark); font-weight:bold;}
+
+  canvas{display:block; background:#fff; border:1px solid var(--line); border-radius:6px; touch-action:none; max-width:100%; height:auto;}
+  #grid,#vecCv{cursor:crosshair;}
+
+  .swatch{
+    width:100%; height:64px; border:1px solid var(--line); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:"Consolas",monospace; font-weight:bold; font-size:17px; letter-spacing:.05em;
+    margin-bottom:10px;
+  }
+  .ctrlrow{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(184px, 1fr));
+    gap:16px 22px; align-items:start;
+  }
+  .ctrlrow > .grp > label{
+    display:block; margin:0 0 7px; padding-bottom:5px;
+    border-bottom:1px solid var(--line); font-size:12px; letter-spacing:.06em;
+  }
+  .ctrlrow .seg{flex-direction:column; gap:5px; margin:0;}
+  .ctrlrow .seg button{width:100%; padding:7px 8px;}
+  .ctrlrow .stack{display:flex; flex-direction:column; gap:5px;}
+  .ctrlrow .stack button{width:100%; padding:8px; font-size:13.5px;}
+  .ctrlrow .slid{margin:0 0 8px;}
+  .ctrlrow .slid label{border:none; margin:0 0 2px; padding:0; font-size:12.5px; letter-spacing:0;}
+  .ctrlrow .swatch{height:52px; margin-bottom:10px; font-size:15px; cursor:default;}
+  .swatchcap{
+    display:block; font-size:11px; font-weight:bold; letter-spacing:.08em;
+    color:var(--gray); margin:0 0 3px;
+  }
+  .swatchbox{
+    border:1px dashed #C3CCDD; border-radius:10px; padding:6px 6px 2px;
+    background:#FAFBFD; margin-bottom:10px;
+  }
+  .swatchbox .swatch{margin-bottom:4px;}
+  .dot{
+    display:inline-block; width:13px; height:13px; border-radius:3px;
+    border:1px solid #9AA5B8; margin-right:7px; vertical-align:-2px;
+  }
+  .pair{display:flex; gap:16px; align-items:stretch; flex-wrap:wrap;}
+  .pair > .card{display:flex; flex-direction:column;}
+  .pair > .card .hint{margin-top:auto; padding-top:6px; min-height:2.6em;}
+  table.num{border-collapse:collapse; width:100%; font-size:14px;}
+  table.num th,table.num td{border:1px solid var(--line); padding:5px 8px; text-align:left;}
+  table.num th{background:var(--light); color:var(--navy); width:5.5em; font-size:13px;}
+  table.num td{font-family:"Consolas",monospace; word-break:break-all;}
+
+  .bits{font-family:"Consolas",monospace; font-size:15px; letter-spacing:.06em;}
+  .hex{font-family:"Consolas",monospace; font-size:20px; font-weight:bold; color:var(--navy);}
+
+  .stat{display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding:5px 0; font-size:14px; gap:10px;}
+  .stat b{font-family:"Consolas",monospace; color:var(--navy); text-align:right;}
+
+  textarea{
+    width:100%; height:104px; font-family:"Consolas",monospace; font-size:14px;
+    border:1px solid var(--line); border-radius:8px; padding:8px; resize:vertical;
+  }
+  .scroll{max-height:430px; overflow:auto;}
+  .msg{font-size:13px; margin-top:6px; min-height:1.2em;}
+  .msg.ok{color:var(--green);} .msg.ng{color:var(--red);}
+
+  .tag{display:inline-block; background:var(--navy); color:#fff; border-radius:5px; padding:1px 8px; font-size:12px; font-weight:bold;}
+  .tag.o{background:var(--orange);}
+  .file{font-size:14px;}
+  .compare{display:flex; gap:14px; flex-wrap:wrap;}
+  .compare figure{margin:0;}
+  .compare figcaption{font-size:13px; font-weight:bold; color:var(--navy); margin-bottom:5px; text-align:center;}
+  pre.code{
+    background:var(--dark); color:#CAD5EA; padding:10px 12px; border-radius:8px;
+    font-family:"Consolas",monospace; font-size:12.5px; overflow:auto; margin:0; max-height:170px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>画像のデジタル化</h1>
+  <nav role="tablist">
+    <button role="tab" data-tab="editor" aria-selected="true">ドット絵エディタ</button>
+    <button role="tab" data-tab="rv" aria-selected="false">ラスタとベクタ</button>
+    <button role="tab" data-tab="photo" aria-selected="false">写真を数値にする</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================ ドット絵エディタ ============================ -->
+<section class="panel on" id="p-editor">
+
+  <div class="card" style="margin-bottom:16px;">
+    <p class="eyebrow">SETTINGS</p>
+    <h2>描く条件</h2>
+    <div class="ctrlrow">
+
+      <div class="grp">
+        <label>色の表し方</label>
+        <div class="seg" id="modeSeg">
+          <button data-mode="bw" aria-pressed="true">白黒（1ビット）</button>
+          <button data-mode="gray" aria-pressed="false">グレースケール</button>
+          <button data-mode="color" aria-pressed="false">24ビットフルカラー</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <label>解像度（画素数）</label>
+        <div class="seg" id="sizeSeg">
+          <button data-size="8" aria-pressed="true">8 × 8</button>
+          <button data-size="16" aria-pressed="false">16 × 16</button>
+          <button data-size="32" aria-pressed="false">32 × 32</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <label>塗る色</label>
+        <div class="swatchbox">
+          <span class="swatchcap">いまの色（見本）</span>
+          <div class="swatch" id="swatch"><span id="swatchText">黒（1）</span></div>
+        </div>
+        <div id="ctrlBW">
+          <span class="swatchcap">色をえらぶ</span>
+          <div class="seg" id="bwSeg">
+            <button data-bw="1" aria-pressed="true"><i class="dot" style="background:#000000"></i>黒（1）</button>
+            <button data-bw="0" aria-pressed="false"><i class="dot" style="background:#FFFFFF"></i>白（0）</button>
+          </div>
+        </div>
+        <div id="ctrlGray" hidden>
+          <span class="swatchcap">色をえらぶ</span>
+          <div class="slid">
+            <label>明るさ<span class="val" id="grayVal">0</span></label>
+            <input type="range" id="graySlider" min="0" max="255" value="0">
+          </div>
+        </div>
+        <div id="ctrlColor" hidden>
+          <span class="swatchcap">色をえらぶ</span>
+          <div class="slid"><label>R（赤）<span class="val" id="rVal">31</span></label><input type="range" id="rSlider" min="0" max="255" value="31"></div>
+          <div class="slid"><label>G（緑）<span class="val" id="gVal">56</span></label><input type="range" id="gSlider" min="0" max="255" value="56"></div>
+          <div class="slid"><label>B（青）<span class="val" id="bVal">100</span></label><input type="range" id="bSlider" min="0" max="255" value="100"></div>
+        </div>
+        <div class="slid" id="levelWrap" hidden>
+          <label>階調<span class="val" id="levelVal">256段階</span></label>
+          <input type="range" id="levelSlider" min="1" max="8" step="1" value="8">
+        </div>
+      </div>
+
+      <div class="grp">
+        <label>数値の表し方</label>
+        <div class="seg" id="valSeg">
+          <button data-val="hex" aria-pressed="true">16進数</button>
+          <button data-val="dec" aria-pressed="false">10進数</button>
+          <button data-val="bin" aria-pressed="false">2進数</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <label>道具</label>
+        <div class="seg" id="toolSeg">
+          <button data-tool="pen" aria-pressed="true">ペン</button>
+          <button data-tool="eraser" aria-pressed="false">消しゴム</button>
+          <button data-tool="picker" aria-pressed="false">スポイト</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <label>操作</label>
+        <div class="stack">
+          <button class="act" id="btnSample">サンプルを出す</button>
+          <button class="act ghost" id="btnClear">全部消す</button>
+          <button class="act ghost" id="btnInvert">白黒反転</button>
+          <button class="act ghost" id="btnGridLine">枠線の表示</button>
+          <button class="act ghost" id="btnSave">PNGで保存</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="row">
+
+    <div class="pair">
+      <div class="card">
+        <p class="eyebrow">CANVAS</p>
+        <h2>1マス＝1画素</h2>
+        <canvas id="grid" width="480" height="480"></canvas>
+        <p class="hint" id="pxInfo">マスをクリック（ドラッグ）すると塗れます。</p>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">NUMBERS</p>
+        <h2>画素ごとの数値</h2>
+        <canvas id="valMap" width="480" height="480"></canvas>
+        <p class="hint" id="valNote">塗ると同時に、そのマスの数値が変わります。</p>
+      </div>
+    </div>
+
+    <div class="card" style="width:340px;">
+      <p class="eyebrow">DATA</p>
+      <h2>この絵のデータ</h2>
+      <div class="stat"><span>画素数</span><b id="dPx">8 × 8 ＝ 64</b></div>
+      <div class="stat"><span>1画素あたり</span><b id="dBpp">1 ビット</b></div>
+      <div class="stat"><span>合計</span><b id="dTotal">64 ビット</b></div>
+      <div class="stat"><span></span><b id="dBytes">＝ 8 バイト</b></div>
+      <p class="hint" id="dCompare"></p>
+
+      <label style="margin-top:12px;">16進数で書き出したデータ</label>
+      <textarea id="hexBox" spellcheck="false"></textarea>
+      <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+        <button class="act" id="btnExport">この絵を数値にする</button>
+        <button class="act ghost" id="btnImport">数値から絵を復元</button>
+        <button class="act ghost" id="btnCopy">コピー</button>
+      </div>
+      <p class="msg" id="dataMsg"></p>
+      <p class="hint" id="fmtNote"></p>
+    </div>
+
+    <div class="card" id="rowCard" style="width:320px;">
+      <p class="eyebrow">ROW BY ROW</p>
+      <h2>1行ずつ 2進数 → 16進数</h2>
+      <div class="scroll">
+        <table class="num" id="rowTable"></table>
+      </div>
+      <p class="hint">ワークシートの記入表と同じ順番で並んでいます。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================ ラスタとベクタ ============================ -->
+<section class="panel" id="p-rv">
+  <div class="row">
+
+    <div class="card" style="width:250px;">
+      <p class="eyebrow">DRAW</p>
+      <h2>描いてみる</h2>
+
+      <label>サンプル</label>
+      <div class="seg" id="vSamples">
+        <button data-vs="face">顔</button>
+        <button data-vs="logo">マーク</button>
+        <button data-vs="letter">文字</button>
+        <button data-vs="map">地図</button>
+        <button data-vs="stripe">細かい線</button>
+        <button data-vs="spiral">うずまき</button>
+      </div>
+
+      <label>道具</label>
+      <div class="seg" id="vtoolSeg">
+        <button data-vtool="pen" aria-pressed="true">ペン</button>
+        <button data-vtool="line" aria-pressed="false">直線</button>
+        <button data-vtool="circle" aria-pressed="false">円</button>
+        <button data-vtool="rect" aria-pressed="false">四角</button>
+      </div>
+
+      <label>色</label>
+      <div class="seg sw" id="vcolSeg">
+        <button data-vcol="#1F3864" style="background:#1F3864" aria-pressed="true" title="ネイビー"></button>
+        <button data-vcol="#C55A11" style="background:#C55A11" aria-pressed="false" title="オレンジ"></button>
+        <button data-vcol="#1E7A46" style="background:#1E7A46" aria-pressed="false" title="緑"></button>
+        <button data-vcol="#B03A2E" style="background:#B03A2E" aria-pressed="false" title="赤"></button>
+        <button data-vcol="#FFC000" style="background:#FFC000" aria-pressed="false" title="黄"></button>
+        <button data-vcol="#1B2540" style="background:#1B2540" aria-pressed="false" title="黒"></button>
+      </div>
+
+      <div class="slid">
+        <label>線の太さ<span class="val" id="vwVal">6</span></label>
+        <input type="range" id="vw" min="1" max="24" step="1" value="6">
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="act ghost" id="vUndo">1つ戻す</button>
+        <button class="act ghost" id="vClear">全部消す</button>
+      </div>
+
+      <div class="slid">
+        <label>ラスタの解像度<span class="val" id="rvResVal">32 × 32</span></label>
+        <input type="range" id="rvRes" min="3" max="8" step="1" value="5">
+        <p class="hint" style="margin-top:2px;">この画素数で「写真に撮る」。あとから増やすことはできない。</p>
+      </div>
+
+      <div class="slid">
+        <label>拡大率<span class="val" id="rvZoomVal">×1</span></label>
+        <input type="range" id="rvZoom" min="1" max="12" step="1" value="1">
+        <p class="hint" style="margin-top:2px;">拡大したまま描くこともできます。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">COMPARE</p>
+      <h2>同じ絵を、2つの方式で</h2>
+      <div class="compare">
+        <figure>
+          <figcaption><span class="tag o">ベクタ</span> ここに描く（描き方を記録）</figcaption>
+          <canvas id="vecCv" width="400" height="400"></canvas>
+          <div class="stat" style="margin-top:6px;"><span>データ量</span><b id="rvVectorSize"></b></div>
+        </figure>
+        <figure>
+          <figcaption><span class="tag">ラスタ</span> 同じ絵を画素で記録すると</figcaption>
+          <canvas id="rasCv" width="400" height="400"></canvas>
+          <div class="stat" style="margin-top:6px;"><span>データ量</span><b id="rvRasterSize"></b></div>
+        </figure>
+      </div>
+      <p class="hint" id="rvNote"></p>
+    </div>
+
+    <div class="card" style="width:340px;">
+      <p class="eyebrow">INSIDE</p>
+      <h2>データの中身</h2>
+      <p style="font-size:14px; margin:0 0 6px;"><span class="tag o">ベクタ</span> 図形の描き方だけ</p>
+      <pre class="code" id="rvVectorCode"></pre>
+      <p style="font-size:14px; margin:12px 0 6px;"><span class="tag">ラスタ</span> 画素ひとつずつの色</p>
+      <pre class="code" id="rvRasterCode"></pre>
+      <p class="hint">ベクタは「どこに・どんな形を・どう塗るか」しか持たない。だから拡大のたびに描き直せて、ふちはなめらかなまま。</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================ 写真を数値にする ============================ -->
+<section class="panel" id="p-photo">
+  <div class="row">
+    <div class="card" style="width:290px;">
+      <p class="eyebrow">SETTINGS</p>
+      <h2>解像度と階調を変える</h2>
+
+      <label>画像</label>
+      <input type="file" id="phFile" accept="image/*" class="file">
+      <p class="hint" style="margin-bottom:12px;">選ばなければサンプル画像を使います。</p>
+
+      <label>色の表し方</label>
+      <div class="seg" id="phModeSeg">
+        <button data-pmode="color" aria-pressed="true">カラー（RGB）</button>
+        <button data-pmode="gray" aria-pressed="false">グレースケール</button>
+        <button data-pmode="bw" aria-pressed="false">白黒（2値）</button>
+      </div>
+
+      <div class="slid">
+        <label>解像度<span class="val" id="phResVal">128 × 128</span></label>
+        <input type="range" id="phRes" min="2" max="8" step="1" value="7">
+      </div>
+
+      <div class="slid" id="phBitWrap">
+        <label>1色あたりのビット数<span class="val" id="phBitVal">8 ビット</span></label>
+        <input type="range" id="phBit" min="1" max="8" step="1" value="8">
+        <p class="hint" style="margin-top:2px;" id="phLevelNote"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">RESULT</p>
+      <h2>数値にした写真</h2>
+      <div class="compare">
+        <figure>
+          <figcaption>元の画像</figcaption>
+          <canvas id="phSrc" width="360" height="360"></canvas>
+        </figure>
+        <figure>
+          <figcaption>数値にした画像</figcaption>
+          <canvas id="phOut" width="360" height="360"></canvas>
+        </figure>
+      </div>
+      <p class="hint">解像度を下げるとマス目が粗くなり、階調を下げると色の変わり目が段になる。どちらもデータ量は小さくなる。</p>
+    </div>
+
+    <div class="card" style="width:350px;">
+      <p class="eyebrow">DATA</p>
+      <h2>データ量の計算</h2>
+      <div class="stat"><span>画素数</span><b id="phPx"></b></div>
+      <div class="stat"><span>1色あたり</span><b id="phLevels"></b></div>
+      <div class="stat"><span>表せる色数</span><b id="phColors"></b></div>
+      <div class="stat"><span>1画素あたり</span><b id="phBpp"></b></div>
+      <div class="stat"><span>合計</span><b id="phTotal"></b></div>
+      <div class="stat"><span></span><b id="phBytes"></b></div>
+      <p class="hint" id="phNote"></p>
+
+      <p class="eyebrow" style="margin-top:16px;">PIXEL</p>
+      <p style="font-size:14px; margin:0 0 6px;">画像の上にカーソルを置くと、その画素の値が出ます。</p>
+      <table class="num">
+        <tr><th>位置</th><td id="phPos">－</td></tr>
+        <tr><th>10進数</th><td id="phDec">－</td></tr>
+        <tr><th>2進数</th><td id="phBin" class="bits">－</td></tr>
+        <tr><th>16進数</th><td id="phHex" class="mono">－</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const hex2 = (v) => v.toString(16).toUpperCase().padStart(2,"0");
+const bin8 = (v) => v.toString(2).padStart(8,"0");
+const spaced = (s) => s.replace(/(.{4})(?=.)/g, "$1 ");
+const lum = (r,g,b) => 0.299*r + 0.587*g + 0.114*b;
+
+document.querySelectorAll('nav [role=tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav [role=tab]').forEach(b=>b.setAttribute('aria-selected', b===btn));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    $('p-'+btn.dataset.tab).classList.add('on');
+    if(btn.dataset.tab==='rv') drawRV();
+    if(btn.dataset.tab==='photo') drawPhoto();
+  });
+});
+function segBind(wrapId, attr, fn){
+  const wrap = $(wrapId);
+  wrap.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      wrap.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+      fn(b.dataset[attr]);
+    });
+  });
+}
+
+/* ============================================================
+   1. ドット絵エディタ
+   ============================================================ */
+const ed = {
+  mode:'bw', size:8, tool:'pen', levels:256, gridLine:true, notation:'hex',
+  bw:null, gray:null, color:null,
+  pen:{ bw:1, gray:0, r:31, g:56, b:100 },
+  last:null
+};
+function allocBuffers(n){
+  ed.bw = new Uint8Array(n*n);
+  ed.gray = new Uint8Array(n*n).fill(255);
+  ed.color = new Uint8Array(n*n*3).fill(255);
+}
+allocBuffers(ed.size);
+
+const cv = $('grid'), cx = cv.getContext('2d');
+const vm = $('valMap'), vmx = vm.getContext('2d');
+
+function pixelColor(i){
+  if(ed.mode==='bw')   return ed.bw[i] ? [0,0,0] : [255,255,255];
+  if(ed.mode==='gray'){ const v = quant(ed.gray[i]); return [v,v,v]; }
+  return [ed.color[i*3], ed.color[i*3+1], ed.color[i*3+2]];
+}
+function quant(v){
+  const L = ed.levels;
+  if(L>=256) return v;
+  return Math.round(Math.round(v/255*(L-1))*255/(L-1));
+}
+function quantIndex(v){
+  const L = ed.levels;
+  return L>=256 ? v : Math.round(v/255*(L-1));
+}
+
+function renderGrid(){
+  const n = ed.size, cell = cv.width/n;
+  cx.clearRect(0,0,cv.width,cv.height);
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    const [R,G,B] = pixelColor(r*n+c);
+    cx.fillStyle = `rgb(${R},${G},${B})`;
+    cx.fillRect(c*cell, r*cell, cell, cell);
+  }
+  if(ed.gridLine){
+    cx.strokeStyle = 'rgba(107,114,128,.45)'; cx.lineWidth = 1;
+    for(let k=0;k<=n;k++){
+      cx.beginPath(); cx.moveTo(k*cell+.5,0); cx.lineTo(k*cell+.5,cv.height); cx.stroke();
+      cx.beginPath(); cx.moveTo(0,k*cell+.5); cx.lineTo(cv.width,k*cell+.5); cx.stroke();
+    }
+  }
+  if(ed.last){
+    cx.strokeStyle = '#C55A11'; cx.lineWidth = 3;
+    cx.strokeRect(ed.last.c*cell+1.5, ed.last.r*cell+1.5, cell-3, cell-3);
+  }
+  cx.strokeStyle = '#1F3864'; cx.lineWidth = 2;
+  cx.strokeRect(1,1,cv.width-2,cv.height-2);
+  scheduleValueMap();
+}
+let vmPending = false;
+function scheduleValueMap(){
+  if(vmPending) return;
+  vmPending = true;
+  requestAnimationFrame(()=>{ vmPending = false; renderValueMap(); });
+}
+
+/* --- 画素ごとの数値マップ --- */
+function pixelText(i){
+  const nt = ed.notation;
+  if(ed.mode==='bw'){
+    return [String(ed.bw[i])];
+  }
+  if(ed.mode==='gray'){
+    const bits = Math.log2(ed.levels), idx = quantIndex(ed.gray[i]);
+    if(ed.levels>=256){
+      const v = ed.gray[i];
+      return [ nt==='hex' ? hex2(v) : nt==='dec' ? String(v) : bin8(v) ];
+    }
+    return [ nt==='hex' ? idx.toString(16).toUpperCase() : nt==='dec' ? String(idx) : idx.toString(2).padStart(bits,'0') ];
+  }
+  const R = ed.color[i*3], G = ed.color[i*3+1], B = ed.color[i*3+2];
+  if(nt==='hex') return [hex2(R)+hex2(G)+hex2(B)];
+  if(nt==='dec') return [String(R), String(G), String(B)];
+  return [bin8(R), bin8(G), bin8(B)];
+}
+function renderValueMap(){
+  const n = ed.size, cell = vm.width/n;
+  vmx.clearRect(0,0,vm.width,vm.height);
+  vmx.textAlign = 'center'; vmx.textBaseline = 'middle';
+  let skipped = false;
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    const i = r*n+c;
+    const [R,G,B] = pixelColor(i);
+    vmx.fillStyle = `rgb(${R},${G},${B})`;
+    vmx.fillRect(c*cell, r*cell, cell, cell);
+    vmx.strokeStyle = 'rgba(107,114,128,.45)'; vmx.lineWidth = 1;
+    vmx.strokeRect(c*cell+.5, r*cell+.5, cell, cell);
+
+    const lines = pixelText(i);
+    const longest = Math.max(...lines.map(t=>t.length));
+    // 文字がマスに収まるときだけ描く
+    let fs = Math.min(cell*0.9/ (longest*0.62), cell*0.8/lines.length, 22);
+    if(fs < 6){ skipped = true; continue; }
+    vmx.font = `bold ${fs}px Consolas, monospace`;
+    vmx.fillStyle = lum(R,G,B) > 140 ? '#1B2540' : '#FFFFFF';
+    const step = fs*1.05;
+    const top = r*cell + cell/2 - step*(lines.length-1)/2;
+    lines.forEach((t,k)=> vmx.fillText(t, c*cell+cell/2, top + k*step));
+  }
+  if(ed.last){
+    vmx.strokeStyle = '#C55A11'; vmx.lineWidth = 3;
+    vmx.strokeRect(ed.last.c*cell+1.5, ed.last.r*cell+1.5, cell-3, cell-3);
+  }
+  vmx.strokeStyle = '#1F3864'; vmx.lineWidth = 2;
+  vmx.strokeRect(1,1,vm.width-2,vm.height-2);
+
+  $('valNote').textContent = skipped
+    ? 'マスが小さくて数値を書けません。解像度を下げるか、16進数に切り替えてください。'
+    : '塗ると同時に、そのマスの数値が変わります。';
+}
+
+function paintAt(ev){
+  const rect = cv.getBoundingClientRect();
+  const n = ed.size;
+  const c = clamp(Math.floor((ev.clientX-rect.left)/rect.width*n), 0, n-1);
+  const r = clamp(Math.floor((ev.clientY-rect.top)/rect.height*n), 0, n-1);
+  const i = r*n+c;
+  if(ed.tool==='picker'){
+    if(ed.mode==='bw'){ ed.pen.bw = ed.bw[i]; }
+    else if(ed.mode==='gray'){ ed.pen.gray = ed.gray[i]; $('graySlider').value = ed.pen.gray; }
+    else {
+      ed.pen.r = ed.color[i*3]; ed.pen.g = ed.color[i*3+1]; ed.pen.b = ed.color[i*3+2];
+      $('rSlider').value = ed.pen.r; $('gSlider').value = ed.pen.g; $('bSlider').value = ed.pen.b;
+    }
+    syncPenUI();
+  } else {
+    const er = (ed.tool==='eraser');
+    if(ed.mode==='bw') ed.bw[i] = er ? 0 : ed.pen.bw;
+    else if(ed.mode==='gray') ed.gray[i] = er ? 255 : ed.pen.gray;
+    else {
+      const col = er ? [255,255,255] : [ed.pen.r, ed.pen.g, ed.pen.b];
+      ed.color[i*3]=col[0]; ed.color[i*3+1]=col[1]; ed.color[i*3+2]=col[2];
+    }
+  }
+  ed.last = {r,c,i};
+  renderGrid(); updateRowTable(); showPixel();
+}
+let painting = false;
+cv.addEventListener('pointerdown', e=>{ painting=true; cv.setPointerCapture(e.pointerId); paintAt(e); });
+cv.addEventListener('pointermove', e=>{ if(painting) paintAt(e); });
+cv.addEventListener('pointerup',  ()=>{ painting=false; });
+cv.addEventListener('pointercancel', ()=>{ painting=false; });
+
+function showPixel(){
+  if(!ed.last) return;
+  const {r,c,i} = ed.last;
+  let v;
+  if(ed.mode==='bw') v = `値 ${ed.bw[i]}`;
+  else if(ed.mode==='gray') v = `明るさ ${quantIndex(ed.gray[i])}（16進 ${hex2(quant(ed.gray[i]))}）`;
+  else v = `#${hex2(ed.color[i*3])}${hex2(ed.color[i*3+1])}${hex2(ed.color[i*3+2])}`;
+  $('pxInfo').textContent = `${r+1}行目 ${c+1}列目 ／ ${v}`;
+}
+
+function syncPenUI(){
+  const sw = $('swatch'), st = $('swatchText');
+  let R,G,B,text;
+  if(ed.mode==='bw'){
+    const v = ed.pen.bw;
+    R = G = B = v ? 0 : 255;
+    text = v ? '黒（1）' : '白（0）';
+    $('bwSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(v)===x.dataset.bw));
+  } else if(ed.mode==='gray'){
+    const q = quant(ed.pen.gray);
+    R = G = B = q;
+    text = `#${hex2(q)}${hex2(q)}${hex2(q)}`;
+    $('grayVal').textContent = ed.pen.gray;
+  } else {
+    R = ed.pen.r; G = ed.pen.g; B = ed.pen.b;
+    text = `#${hex2(R)}${hex2(G)}${hex2(B)}`;
+    $('rVal').textContent = R; $('gVal').textContent = G; $('bVal').textContent = B;
+  }
+  sw.style.background = `rgb(${R},${G},${B})`;
+  st.textContent = text;
+  st.style.color = lum(R,G,B) > 140 ? '#1B2540' : '#FFFFFF';
+  updateData();
+}
+function updateRowTable(){
+  const card = $('rowCard');
+  if(ed.mode!=='bw'){ card.style.display='none'; return; }
+  card.style.display='';
+  const n = ed.size, t = $('rowTable');
+  let html = '<tr><th style="width:2.5em;">行</th><th style="width:auto;">2進数</th><th style="width:4.5em;">16進数</th></tr>';
+  for(let r=0;r<n;r++){
+    let bits='', hx='';
+    for(let byte=0; byte<n/8; byte++){
+      let v=0;
+      for(let k=0;k<8;k++) v = (v<<1) | ed.bw[r*n + byte*8 + k];
+      bits += (byte?' ':'') + spaced(bin8(v));
+      hx += hex2(v);
+    }
+    const mark = (ed.last && ed.last.r===r) ? ' style="background:#FFF6E0;"' : '';
+    html += `<tr${mark}><td style="font-family:inherit;">${r+1}</td><td style="font-size:12px;">${bits}</td><td style="color:#C55A11;font-weight:bold;">${hx}</td></tr>`;
+  }
+  t.innerHTML = html;
+}
+
+function bppNow(){
+  if(ed.mode==='bw') return 1;
+  if(ed.mode==='gray') return Math.log2(ed.levels);
+  return 24;
+}
+function updateData(){
+  const n = ed.size, px = n*n, bpp = bppNow(), total = px*bpp;
+  $('dPx').textContent = `${n} × ${n} ＝ ${px}`;
+  $('dBpp').textContent = `${bpp} ビット`;
+  $('dTotal').textContent = `${total} ビット`;
+  $('dBytes').textContent = `＝ ${(total/8).toLocaleString()} バイト`;
+  const bwTotal = px*1;
+  $('dCompare').textContent = ed.mode==='bw'
+    ? '白黒は1画素1ビット。いちばん軽い。'
+    : `同じ大きさの白黒画像（${bwTotal}ビット）の ${(total/bwTotal).toFixed(0)} 倍。`;
+  $('fmtNote').textContent =
+    ed.mode==='bw'   ? `書き出し形式：1行を8画素ずつまとめて16進数2桁。1行あたり ${n/8*2} 文字。` :
+    ed.mode==='gray' ? '書き出し形式：1画素の明るさを16進数2桁（00〜FF）。' :
+                       '書き出し形式：1画素を RRGGBB の6桁。';
+}
+function exportHex(){
+  const n = ed.size; let out = [];
+  if(ed.mode==='bw'){
+    for(let r=0;r<n;r++){
+      let row=[];
+      for(let byte=0; byte<n/8; byte++){
+        let v=0;
+        for(let k=0;k<8;k++) v = (v<<1) | ed.bw[r*n + byte*8 + k];
+        row.push(hex2(v));
+      }
+      out.push(row.join(' '));
+    }
+  } else if(ed.mode==='gray'){
+    for(let r=0;r<n;r++){
+      let row=[];
+      for(let c=0;c<n;c++) row.push(hex2(quant(ed.gray[r*n+c])));
+      out.push(row.join(' '));
+    }
+  } else {
+    for(let r=0;r<n;r++){
+      let row=[];
+      for(let c=0;c<n;c++){ const i=(r*n+c)*3; row.push(hex2(ed.color[i])+hex2(ed.color[i+1])+hex2(ed.color[i+2])); }
+      out.push(row.join(' '));
+    }
+  }
+  $('hexBox').value = out.join('\n');
+  msg('この絵を16進数にしました。この文字列だけを相手に渡してみよう。', true);
+}
+function importHex(){
+  const n = ed.size;
+  const raw = $('hexBox').value.replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  const need = ed.mode==='bw' ? n*n/8*2 : ed.mode==='gray' ? n*n*2 : n*n*6;
+  if(raw.length !== need){
+    msg(`16進数が ${raw.length} 文字です。この設定では ${need} 文字必要です（解像度とモードを確認）。`, false);
+    return;
+  }
+  if(ed.mode==='bw'){
+    for(let b=0;b<raw.length/2;b++){
+      const v = parseInt(raw.substr(b*2,2),16);
+      for(let k=0;k<8;k++) ed.bw[b*8+k] = (v>>(7-k)) & 1;
+    }
+  } else if(ed.mode==='gray'){
+    for(let i=0;i<n*n;i++) ed.gray[i] = parseInt(raw.substr(i*2,2),16);
+  } else {
+    for(let i=0;i<n*n;i++){
+      ed.color[i*3]   = parseInt(raw.substr(i*6,2),16);
+      ed.color[i*3+1] = parseInt(raw.substr(i*6+2,2),16);
+      ed.color[i*3+2] = parseInt(raw.substr(i*6+4,2),16);
+    }
+  }
+  ed.last = null;
+  renderGrid(); updateRowTable();
+  msg('数値から絵を復元しました。', true);
+}
+function msg(text, ok){
+  const el = $('dataMsg');
+  el.textContent = text;
+  el.className = 'msg ' + (ok ? 'ok' : 'ng');
+}
+
+function applyMode(v){
+  ed.mode = v;
+  $('ctrlBW').hidden = v!=='bw';
+  $('ctrlGray').hidden = v!=='gray';
+  $('ctrlColor').hidden = v!=='color';
+  $('levelWrap').hidden = v!=='gray';
+  $('btnInvert').style.display = v==='bw' ? '' : 'none';
+  renderGrid(); syncPenUI(); updateRowTable();
+}
+function applySize(v){
+  ed.size = parseInt(v,10);
+  allocBuffers(ed.size);
+  ed.last = null;
+  $('pxInfo').textContent = 'マスをクリック（ドラッグ）すると塗れます。';
+  renderGrid(); updateRowTable(); updateData();
+}
+function setSeg(wrapId, attr, val){
+  $(wrapId).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset[attr]===String(val)));
+}
+segBind('modeSeg','mode', applyMode);
+segBind('sizeSeg','size', applySize);
+segBind('toolSeg','tool', v=>{ ed.tool = v; });
+segBind('bwSeg','bw', v=>{ ed.pen.bw = parseInt(v,10); syncPenUI(); });
+segBind('valSeg','val', v=>{ ed.notation = v; renderValueMap(); });
+
+$('levelSlider').addEventListener('input', e=>{
+  const bits = parseInt(e.target.value,10);
+  ed.levels = Math.pow(2,bits);
+  $('levelVal').textContent = `${ed.levels}段階/${bits}bit`;
+  renderGrid(); syncPenUI();
+});
+$('graySlider').addEventListener('input', e=>{ ed.pen.gray = parseInt(e.target.value,10); syncPenUI(); });
+['r','g','b'].forEach(ch=>{
+  $(ch+'Slider').addEventListener('input', e=>{ ed.pen[ch] = parseInt(e.target.value,10); syncPenUI(); });
+});
+$('btnClear').addEventListener('click', ()=>{ allocBuffers(ed.size); ed.last=null; renderGrid(); updateRowTable(); msg('',true); });
+$('btnInvert').addEventListener('click', ()=>{ for(let i=0;i<ed.bw.length;i++) ed.bw[i] ^= 1; renderGrid(); updateRowTable(); });
+$('btnGridLine').addEventListener('click', ()=>{ ed.gridLine = !ed.gridLine; renderGrid(); });
+/* --- 8×8 白黒のサンプル（思いつかない人向け） --- */
+const SAMPLES = [
+  { n:'ネコ',     p:['10000001','11000011','11111111','11011011','11111111','11100111','11111111','01111110'] },
+  { n:'ハート',   p:['01100110','11111111','11111111','11111111','01111110','00111100','00011000','00000000'] },
+  { n:'星',       p:['00011000','00011000','11111111','01111110','00111100','01111110','01100110','11000011'] },
+  { n:'スマイル', p:['00111100','01000010','10100101','10000001','10100101','10011001','01000010','00111100'] },
+  { n:'キノコ',   p:['00111100','01111110','11111111','11011011','11111111','01111110','00011000','00011000'] },
+  { n:'ヨット',   p:['00010000','00011000','00011100','00011110','00011111','00000000','11111111','01111110'] },
+  { n:'音符',     p:['00011111','00011011','00011001','00011000','00011000','01111000','11111000','01110000'] },
+  { n:'かさ',     p:['00011000','00111100','01111110','11111111','00011000','00011000','00011000','00011110'] },
+  { n:'木',       p:['00111100','01111110','11111111','11111111','01111110','00011000','00011000','00111100'] },
+  { n:'リボン',   p:['11000011','11100111','11111111','01111110','01111110','11111111','11100111','11000011'] }
+];
+let lastSample = -1;
+$('btnSample').addEventListener('click', ()=>{
+  // サンプルは 8×8 の白黒。ちがう設定なら切り替える
+  if(ed.size !== 8){ setSeg('sizeSeg','size','8'); applySize('8'); }
+  if(ed.mode !== 'bw'){ setSeg('modeSeg','mode','bw'); applyMode('bw'); }
+  let i;
+  do { i = Math.floor(Math.random()*SAMPLES.length); } while(SAMPLES.length > 1 && i === lastSample);
+  lastSample = i;
+  const sp = SAMPLES[i].p;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) ed.bw[r*8+c] = sp[r][c]==='1' ? 1 : 0;
+  ed.last = null;
+  renderGrid(); updateRowTable(); updateData();
+  $('pxInfo').textContent = `サンプル：${SAMPLES[i].n}　（もう一度押すと別の絵。自分で描きかえてもOK）`;
+  msg('', true);
+});
+
+$('btnSave').addEventListener('click', ()=>{
+  const n = ed.size, scale = Math.max(8, Math.round(512/n));  // 1画素を正方形に拡大
+  const off = document.createElement('canvas');
+  off.width = off.height = n*scale;
+  const o = off.getContext('2d');
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    const [R,G,B] = pixelColor(r*n+c);
+    o.fillStyle = `rgb(${R},${G},${B})`;
+    o.fillRect(c*scale, r*scale, scale, scale);
+  }
+  const label = ed.mode==='bw' ? '白黒' : ed.mode==='gray' ? `グレー${ed.levels}段階` : '24bitフルカラー';
+  const a = document.createElement('a');
+  a.download = `ドット絵_${n}x${n}_${label}.png`;
+  a.href = off.toDataURL('image/png');
+  a.click();
+  msg('PNGで保存しました。', true);
+});
+$('btnExport').addEventListener('click', exportHex);
+$('btnImport').addEventListener('click', importHex);
+$('btnCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText($('hexBox').value); msg('コピーしました。', true); }
+  catch(e){ $('hexBox').select(); msg('選択しました。Ctrl+C でコピーしてください。', true); }
+});
+
+renderGrid(); syncPenUI(); updateRowTable(); updateData();
+
+/* ============================================================
+   2. ラスタとベクタ（作図できる）
+   ============================================================ */
+const rv = { tool:'pen', color:'#1F3864', w:6, res:32, zoom:1, objs:[], draft:null };
+const vecCv = $('vecCv'), vctx = vecCv.getContext('2d');
+const rasCv = $('rasCv'), rctx = rasCv.getContext('2d');
+const S = 400;
+
+/* 図形は 0〜1 の座標で持つ（＝解像度に依存しない） */
+function drawObjs(ctx, size, zoom, list){
+  ctx.save();
+  ctx.translate(size/2, size/2); ctx.scale(zoom, zoom); ctx.translate(-size/2, -size/2);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  list.forEach(o=>{
+    ctx.strokeStyle = o.col; ctx.fillStyle = o.col;
+    ctx.lineWidth = o.w/S*size;
+    if(o.t==='pen'){
+      ctx.beginPath();
+      o.p.forEach(([x,y],k)=> k ? ctx.lineTo(x*size, y*size) : ctx.moveTo(x*size, y*size));
+      if(o.p.length===1){ ctx.arc(o.p[0][0]*size, o.p[0][1]*size, ctx.lineWidth/2, 0, Math.PI*2); ctx.fill(); }
+      else ctx.stroke();
+    } else if(o.t==='line'){
+      ctx.beginPath(); ctx.moveTo(o.a[0]*size, o.a[1]*size); ctx.lineTo(o.b[0]*size, o.b[1]*size); ctx.stroke();
+    } else if(o.t==='circle'){
+      const r = Math.hypot(o.b[0]-o.a[0], o.b[1]-o.a[1])*size;
+      ctx.beginPath(); ctx.arc(o.a[0]*size, o.a[1]*size, r, 0, Math.PI*2); ctx.stroke();
+    } else if(o.t==='rect'){
+      ctx.strokeRect(o.a[0]*size, o.a[1]*size, (o.b[0]-o.a[0])*size, (o.b[1]-o.a[1])*size);
+    }
+  });
+  ctx.restore();
+}
+function drawRV(){
+  const list = rv.draft ? rv.objs.concat([rv.draft]) : rv.objs;
+
+  // ベクタ：拡大率のぶんだけ描き直す（座標から計算し直すので、いつでもなめらか）
+  vctx.setTransform(1,0,0,1,0,0);
+  vctx.fillStyle = '#fff'; vctx.fillRect(0,0,S,S);
+  drawObjs(vctx, S, rv.zoom, list);
+  vctx.strokeStyle = '#DBE2EF'; vctx.lineWidth = 1; vctx.strokeRect(.5,.5,S-1,S-1);
+
+  // ラスタ：いちど N×N の画素に「写し取って」から、その画素を拡大する
+  const N = rv.res;
+  const big = document.createElement('canvas');
+  big.width = big.height = S;
+  const bctx = big.getContext('2d');
+  bctx.fillStyle = '#fff'; bctx.fillRect(0,0,S,S);
+  drawObjs(bctx, S, 1, list);
+
+  const off = document.createElement('canvas');
+  off.width = off.height = N;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = true;
+  octx.drawImage(big, 0, 0, N, N);
+
+  rctx.imageSmoothingEnabled = false;
+  rctx.fillStyle = '#fff'; rctx.fillRect(0,0,S,S);
+  const src = N/rv.zoom, o = (N-src)/2;
+  rctx.drawImage(off, o, o, src, src, 0, 0, S, S);
+  rctx.strokeStyle = '#DBE2EF'; rctx.lineWidth = 1; rctx.strokeRect(.5,.5,S-1,S-1);
+
+  // データ量
+  const rBytes = N*N*3;
+  const code = vectorCode(list);
+  const vBytes = new Blob([code]).size;
+  $('rvRasterSize').textContent = `${N}×${N}×24ビット ＝ ${rBytes.toLocaleString()} バイト`;
+  $('rvVectorSize').textContent = list.length ? `${vBytes.toLocaleString()} バイト（記述の長さ）` : '0 バイト';
+  $('rvVectorCode').textContent = code || '（まだ何も描かれていません）';
+  $('rvRasterCode').textContent = rasterSample(off, N);
+  $('rvNote').textContent = `ラスタは ${N}×${N} で記録済み。拡大率を上げても画素は増えず、マスが大きくなるだけ。ベクタは座標から描き直すので、何倍にしてもふちはなめらか。`;
+}
+function n3(v){ return v.toFixed(3); }
+function vectorCode(list){
+  return list.map(o=>{
+    const st = `stroke="${o.col}" stroke-width="${o.w}" fill="none"`;
+    if(o.t==='pen'){
+      const pts = o.p.map(([x,y])=>`${n3(x)},${n3(y)}`).join(' ');
+      return `<polyline points="${pts}" ${st} />`;
+    }
+    if(o.t==='line')   return `<line x1="${n3(o.a[0])}" y1="${n3(o.a[1])}" x2="${n3(o.b[0])}" y2="${n3(o.b[1])}" ${st} />`;
+    if(o.t==='circle') return `<circle cx="${n3(o.a[0])}" cy="${n3(o.a[1])}" r="${n3(Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1]))}" ${st} />`;
+    return `<rect x="${n3(Math.min(o.a[0],o.b[0]))}" y="${n3(Math.min(o.a[1],o.b[1]))}" width="${n3(Math.abs(o.b[0]-o.a[0]))}" height="${n3(Math.abs(o.b[1]-o.a[1]))}" ${st} />`;
+  }).join('\n');
+}
+function rasterSample(off, N){
+  const d = off.getContext('2d').getImageData(0,0,N,N).data;
+  const rows = Math.min(N, 4), cols = Math.min(N, 5);
+  let out = [];
+  for(let r=0;r<rows;r++){
+    let line = [];
+    for(let c=0;c<cols;c++){
+      const i = (r*N+c)*4;
+      line.push('#'+hex2(d[i])+hex2(d[i+1])+hex2(d[i+2]));
+    }
+    out.push(line.join(' ') + (N>cols ? ' …' : ''));
+  }
+  if(N>rows) out.push('…（全 '+(N*N).toLocaleString()+' 画素ぶん）');
+  return out.join('\n');
+}
+/* 拡大表示中でも正しい位置に描けるよう逆変換する */
+function vpos(ev){
+  const rect = vecCv.getBoundingClientRect();
+  const px = (ev.clientX-rect.left)/rect.width;
+  const py = (ev.clientY-rect.top)/rect.height;
+  return [ (px-0.5)/rv.zoom + 0.5, (py-0.5)/rv.zoom + 0.5 ];
+}
+let vdrawing = false;
+vecCv.addEventListener('pointerdown', e=>{
+  vdrawing = true; vecCv.setPointerCapture(e.pointerId);
+  const p = vpos(e);
+  rv.draft = rv.tool==='pen'
+    ? { t:'pen', p:[p], w:rv.w, col:rv.color }
+    : { t:rv.tool, a:p, b:p, w:rv.w, col:rv.color };
+  drawRV();
+});
+vecCv.addEventListener('pointermove', e=>{
+  if(!vdrawing) return;
+  const p = vpos(e);
+  if(rv.draft.t==='pen') rv.draft.p.push(p); else rv.draft.b = p;
+  drawRV();
+});
+function endStroke(){
+  if(!vdrawing) return;
+  vdrawing = false;
+  if(rv.draft) rv.objs.push(rv.draft);
+  rv.draft = null;
+  drawRV();
+}
+vecCv.addEventListener('pointerup', endStroke);
+vecCv.addEventListener('pointercancel', endStroke);
+
+segBind('vtoolSeg','vtool', v=>{ rv.tool = v; });
+segBind('vcolSeg','vcol', v=>{ rv.color = v; });
+$('vw').addEventListener('input', e=>{ rv.w = parseInt(e.target.value,10); $('vwVal').textContent = rv.w; });
+$('vUndo').addEventListener('click', ()=>{ rv.objs.pop(); drawRV(); });
+$('vClear').addEventListener('click', ()=>{ rv.objs = []; drawRV(); });
+/* --- サンプル画像 --- */
+function arcPts(cxp, cyp, r, a0, a1, n){
+  const out = [];
+  for(let k=0;k<=n;k++){
+    const t = (a0 + (a1-a0)*k/n) * Math.PI/180;
+    out.push([cxp + r*Math.cos(t), cyp + r*Math.sin(t)]);
+  }
+  return out;
+}
+const samples = {
+  face: ()=>[
+    { t:'circle', a:[0.50,0.46], b:[0.50,0.12], w:9, col:'#1F3864' },
+    { t:'circle', a:[0.40,0.38], b:[0.40,0.355], w:7, col:'#1B2540' },
+    { t:'circle', a:[0.60,0.38], b:[0.60,0.355], w:7, col:'#1B2540' },
+    { t:'pen', p: arcPts(0.50,0.48,0.17,25,155,24), w:8, col:'#C55A11' }
+  ],
+  logo: ()=>[
+    { t:'circle', a:[0.50,0.50], b:[0.50,0.11], w:11, col:'#1F3864' },
+    { t:'circle', a:[0.50,0.50], b:[0.50,0.20], w:5,  col:'#1F3864' },
+    { t:'line', a:[0.50,0.27], b:[0.71,0.65], w:8, col:'#C55A11' },
+    { t:'line', a:[0.71,0.65], b:[0.29,0.65], w:8, col:'#C55A11' },
+    { t:'line', a:[0.29,0.65], b:[0.50,0.27], w:8, col:'#C55A11' },
+    { t:'circle', a:[0.50,0.54], b:[0.50,0.48], w:6, col:'#1E7A46' }
+  ],
+  letter: ()=>[
+    { t:'line', a:[0.28,0.82], b:[0.50,0.18], w:16, col:'#1F3864' },
+    { t:'line', a:[0.50,0.18], b:[0.72,0.82], w:16, col:'#1F3864' },
+    { t:'line', a:[0.36,0.60], b:[0.64,0.60], w:13, col:'#1F3864' }
+  ],
+  map: ()=>[
+    { t:'line', a:[0.02,0.33], b:[0.98,0.33], w:13, col:'#C55A11' },
+    { t:'line', a:[0.02,0.68], b:[0.98,0.68], w:13, col:'#C55A11' },
+    { t:'line', a:[0.34,0.02], b:[0.34,0.98], w:13, col:'#C55A11' },
+    { t:'line', a:[0.71,0.02], b:[0.71,0.98], w:13, col:'#C55A11' },
+    { t:'rect', a:[0.06,0.06], b:[0.26,0.24], w:4, col:'#1E7A46' },
+    { t:'rect', a:[0.44,0.42], b:[0.62,0.58], w:4, col:'#1E7A46' },
+    { t:'rect', a:[0.78,0.74], b:[0.94,0.92], w:4, col:'#1F3864' },
+    { t:'circle', a:[0.52,0.50], b:[0.52,0.46], w:5, col:'#B03A2E' }
+  ],
+  stripe: ()=>{
+    const out = [];
+    for(let i=0;i<12;i++){
+      const x = 0.10 + i*0.0709;
+      out.push({ t:'line', a:[x,0.14], b:[x,0.86], w:2, col: i%2 ? '#C55A11' : '#1F3864' });
+    }
+    out.push({ t:'rect', a:[0.06,0.10], b:[0.94,0.90], w:3, col:'#1B2540' });
+    return out;
+  },
+  spiral: ()=>{
+    const p = [];
+    for(let k=0;k<=240;k++){
+      const t = k/240*Math.PI*6;
+      const r = 0.03 + 0.062*t/Math.PI;
+      p.push([0.5 + r*Math.cos(t), 0.5 + r*Math.sin(t)]);
+    }
+    return [{ t:'pen', p, w:5, col:'#1E7A46' }];
+  }
+};
+$('vSamples').querySelectorAll('button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    rv.objs = samples[btn.dataset.vs]();
+    rv.draft = null;
+    drawRV();
+  });
+});
+$('rvRes').addEventListener('input', e=>{
+  rv.res = Math.pow(2, parseInt(e.target.value,10));
+  $('rvResVal').textContent = `${rv.res} × ${rv.res}`;
+  drawRV();
+});
+$('rvZoom').addEventListener('input', e=>{
+  rv.zoom = parseInt(e.target.value,10);
+  $('rvZoomVal').textContent = `×${rv.zoom}`;
+  drawRV();
+});
+
+/* ============================================================
+   3. 写真を数値にする
+   ============================================================ */
+const ph = { mode:'color', res:128, bits:8, img:null, buf:null };
+
+function makeSample(){
+  const c = document.createElement('canvas');
+  c.width = c.height = 360;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0,0,0,240);
+  sky.addColorStop(0,'#2E4A7D'); sky.addColorStop(1,'#9DB6DE');
+  g.fillStyle = sky; g.fillRect(0,0,360,360);
+  g.fillStyle = '#FFC000';
+  g.beginPath(); g.arc(268,86,44,0,Math.PI*2); g.fill();
+  g.fillStyle = '#1E7A46';
+  g.beginPath(); g.moveTo(-20,300); g.quadraticCurveTo(110,190,260,300); g.lineTo(-20,300); g.fill();
+  g.fillStyle = '#14603A';
+  g.beginPath(); g.moveTo(120,300); g.quadraticCurveTo(260,175,400,300); g.lineTo(120,300); g.fill();
+  g.fillStyle = '#C55A11'; g.fillRect(0,300,360,60);
+  g.fillStyle = '#F5F7FB';
+  g.beginPath(); g.ellipse(90,70,40,16,0,0,Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(130,60,30,12,0,0,Math.PI*2); g.fill();
+  return c;
+}
+ph.img = makeSample();
+
+function qz(v, L){
+  if(L>=256) return v;
+  return Math.round(Math.round(v/255*(L-1))*255/(L-1));
+}
+function drawPhoto(){
+  const SZ = 360, N = ph.res;
+  const sctx = $('phSrc').getContext('2d');
+  sctx.clearRect(0,0,SZ,SZ);
+  sctx.drawImage(ph.img, 0, 0, SZ, SZ);
+
+  const off = document.createElement('canvas');
+  off.width = off.height = N;
+  const octx = off.getContext('2d');
+  octx.drawImage(ph.img, 0, 0, N, N);
+  const im = octx.getImageData(0,0,N,N), d = im.data;
+  const L = Math.pow(2, ph.bits);
+  for(let i=0;i<d.length;i+=4){
+    if(ph.mode==='color'){
+      d[i] = qz(d[i],L); d[i+1] = qz(d[i+1],L); d[i+2] = qz(d[i+2],L);
+    } else {
+      const y = Math.round(0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]);
+      const v = ph.mode==='bw' ? (y>=128?255:0) : qz(y,L);
+      d[i]=d[i+1]=d[i+2]=v;
+    }
+  }
+  octx.putImageData(im,0,0);
+  ph.buf = im;
+
+  const o2 = $('phOut').getContext('2d');
+  o2.imageSmoothingEnabled = false;
+  o2.clearRect(0,0,SZ,SZ);
+  o2.drawImage(off, 0, 0, N, N, 0, 0, SZ, SZ);
+
+  const px = N*N;
+  const bpp = ph.mode==='bw' ? 1 : ph.mode==='gray' ? ph.bits : ph.bits*3;
+  const total = px*bpp;
+  const colors = ph.mode==='bw' ? 2 : ph.mode==='gray' ? L : L*L*L;
+
+  $('phPx').textContent = `${N} × ${N} ＝ ${px.toLocaleString()}`;
+  $('phLevels').textContent = ph.mode==='bw' ? '2段階（白か黒）' : `${L}段階（2の${ph.bits}乗）`;
+  $('phColors').textContent = ph.mode==='color'
+    ? `${L}×${L}×${L} ＝ ${colors.toLocaleString()} 色`
+    : `${colors.toLocaleString()} 色`;
+  $('phBpp').textContent = `${bpp} ビット`;
+  $('phTotal').textContent = `${total.toLocaleString()} ビット`;
+  $('phBytes').textContent = `＝ ${Math.ceil(total/8).toLocaleString()} バイト`;
+
+  const full = px*24;
+  $('phNote').textContent = ph.mode==='color'
+    ? `R・G・Bをそれぞれ${L}段階にしているので、組み合わせは ${L}×${L}×${L} ＝ ${colors.toLocaleString()}色。1色が1ビットでも、3色の組み合わせで8色になる。`
+    : (ph.mode==='gray'
+        ? `グレースケールは色の組み合わせがないので、そのまま${colors}色（＝${colors}段階の明るさ）。`
+        : '白か黒の2通りだけ。1画素1ビット。');
+  $('phLevelNote').textContent = `1色を${L}段階（2の${ph.bits}乗）で表す。`;
+  $('phBitWrap').style.display = ph.mode==='bw' ? 'none' : '';
+  const cmp = total/full*100;
+  if(!(ph.mode==='color' && ph.bits===8)){
+    $('phNote').textContent += ` 同じ画素数の24ビットフルカラーの ${cmp.toFixed(0)}％のデータ量。`;
+  }
+}
+$('phOut').addEventListener('pointermove', e=>{
+  if(!ph.buf) return;
+  const rect = e.target.getBoundingClientRect(), N = ph.res;
+  const c = clamp(Math.floor((e.clientX-rect.left)/rect.width*N),0,N-1);
+  const r = clamp(Math.floor((e.clientY-rect.top)/rect.height*N),0,N-1);
+  const i = (r*N+c)*4, d = ph.buf.data;
+  $('phPos').textContent = `${r+1}行 ${c+1}列`;
+  if(ph.mode==='color'){
+    $('phDec').textContent = `${d[i]}, ${d[i+1]}, ${d[i+2]}`;
+    $('phBin').textContent = `${bin8(d[i])} ${bin8(d[i+1])} ${bin8(d[i+2])}`;
+    $('phHex').textContent = `#${hex2(d[i])}${hex2(d[i+1])}${hex2(d[i+2])}`;
+  } else if(ph.mode==='gray'){
+    $('phDec').textContent = d[i];
+    $('phBin').textContent = spaced(bin8(d[i]));
+    $('phHex').textContent = hex2(d[i]);
+  } else {
+    const v = d[i] ? 0 : 1;
+    $('phDec').textContent = `${v}（${v?'黒':'白'}）`;
+    $('phBin').textContent = String(v);
+    $('phHex').textContent = String(v);
+  }
+});
+segBind('phModeSeg','pmode', v=>{ ph.mode = v; drawPhoto(); });
+$('phRes').addEventListener('input', e=>{
+  ph.res = Math.pow(2, parseInt(e.target.value,10));
+  $('phResVal').textContent = `${ph.res} × ${ph.res}`;
+  drawPhoto();
+});
+$('phBit').addEventListener('input', e=>{
+  ph.bits = parseInt(e.target.value,10);
+  $('phBitVal').textContent = `${ph.bits} ビット`;
+  drawPhoto();
+});
+$('phFile').addEventListener('change', e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const img = new Image();
+  img.onload = ()=>{
+    const c = document.createElement('canvas');
+    c.width = c.height = 360;
+    const g = c.getContext('2d');
+    const s = Math.min(img.width, img.height);
+    g.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 360, 360);
+    ph.img = c;
+    drawPhoto();
+  };
+  img.src = URL.createObjectURL(f);
+});
+
+drawPhoto();
+drawRV();
+</script>
+</body>
+</html>

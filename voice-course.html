@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声でつくるコース</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #eef2f7; color: #1f2937;
+    font-family: "Meiryo", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  .lead { margin: 0 0 16px; color: #52606d; }
+  .panel {
+    background: white; border-radius: 14px; padding: 16px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.08); margin-bottom: 16px;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button, select {
+    font: inherit; border: 0; border-radius: 10px; padding: 10px 15px;
+  }
+  button { cursor: pointer; background: #2563eb; color: white; }
+  button.secondary { background: #64748b; }
+  button.recording { background: #dc2626; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  select { border: 1px solid #cbd5e1; background: white; }
+  .status { margin-top: 10px; min-height: 24px; font-weight: bold; }
+  canvas {
+    display: block; width: 100%; max-width: 1060px; height: 330px;
+    background: #dbeafe; border-radius: 12px; border: 2px solid #cbd5e1;
+  }
+  .small { font-size: 13px; color: #64748b; margin-top: 8px; }
+  #gameArea { display:none; }
+  #gameCanvas { background: #bfe3ff; height: 430px; }
+  .gameInfo { display:flex; justify-content:space-between; margin-bottom:8px; font-weight:bold; }
+  .keys {
+    display:inline-block; padding:3px 7px; border:1px solid #cbd5e1;
+    border-radius:5px; background:#f8fafc; font-family:monospace;
+  }
+  #result {
+    display:none; position:fixed; inset:0; background:rgba(15,23,42,.72);
+    align-items:center; justify-content:center; z-index:10;
+  }
+  .resultBox {
+    background:white; border-radius:18px; padding:30px; width:min(430px,90vw);
+    text-align:center; box-shadow:0 15px 50px rgba(0,0,0,.3);
+  }
+  .resultBox h2 { font-size:34px; margin:0 0 10px; }
+  .resultBox p { color:#475569; }
+  #result button { margin-top:8px; }
+
+  /* クリア画面（一枚絵） */
+  #clearScreen {
+    display:none; position:fixed; inset:0; z-index:20;
+    background:rgba(15,23,42,.82);
+    align-items:center; justify-content:center; padding:14px;
+  }
+  .clearInner {
+    width:min(920px,96vw); background:white; border-radius:22px; padding:14px;
+    box-shadow:0 22px 60px rgba(0,0,0,.45); text-align:center;
+  }
+  #clearArt { display:block; width:100%; height:auto; border-radius:16px; }
+  .clearBtns { display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .clearBtns button { font-size:16px; padding:12px 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎮 声でつくるコース</h1>
+  <p class="lead">声を録音すると、その波形をもとに横スクロールゲームの地形を自動生成します。</p>
+
+  <div class="panel" id="setup">
+    <div class="controls">
+      <button id="recordBtn">🎙 録音開始</button>
+      <button id="stopBtn" class="secondary" disabled>■ 録音停止</button>
+      <label>標本化の細かさ
+        <select id="sampleRate">
+          <option value="12">粗い</option>
+          <option value="18" selected>標準</option>
+          <option value="26">細かい</option>
+        </select>
+      </label>
+      <label>段階数
+        <select id="levels">
+          <option value="4">4段階</option>
+          <option value="8" selected>8段階</option>
+          <option value="12">12段階</option>
+        </select>
+      </label>
+      <button id="demoBtn" class="secondary">▶ デモ音声で作る</button>
+      <label>🎵 曲を読み込む
+        <input id="audioFile" type="file" accept="audio/*" style="display:none">
+        <button type="button" class="secondary" onclick="document.getElementById('audioFile').click()">ファイル選択</button>
+      </label>
+      <button id="startBtn" disabled>ゲーム開始</button>
+    </div>
+    <div id="status" class="status">録音するか、デモ音声を使ってください。</div>
+    <canvas id="waveCanvas" width="1060" height="330"></canvas>
+    <div class="small">
+      ※ マイク録音はこのブラウザ内で処理します。録音データをサーバーへ送信する処理はありません。
+    </div>
+  </div>
+
+  <div class="panel" id="gameArea">
+    <div class="gameInfo">
+      <span>← → 移動（向きも変わる）　<span class="keys">Space</span> / ↑ ジャンプ　<span class="keys">Z</span> 攻撃（1回ずつ）</span>
+      <span id="weaponInfo">武器: ノーマル</span>
+      <span id="shieldInfo">バリア: なし</span>
+      <span id="rapidInfo">連射: なし</span>
+      <span id="progress">0%</span>
+      <button id="courseBackBtn" class="secondary" style="padding:6px 10px;">↩ コース作成へ</button>
+    </div>
+    <canvas id="gameCanvas" width="1060" height="430"></canvas>
+    <div class="small">
+      空中の敵（羽つき）はジャンプしながら撃つと当てやすい。攻撃は最初は1回ずつで、
+      敵を倒すと ★ パワーアップ（攻撃が広がる）・◆ バリア（1回だけ耐えられる）・⚡ 連射（押しっぱなしで撃てる）が
+      コース中に1つずつ落ちます。どの敵が持っているかはランダムです。ゴールに着くとボス戦のステージが始まります。
+    </div>
+  </div>
+</div>
+
+<div id="result">
+  <div class="resultBox">
+    <h2 id="resultTitle">CLEAR!</h2>
+    <p id="resultText"></p>
+    <button id="retryBtn">もう一度遊ぶ</button>
+    <button id="backBtn" class="secondary">コースを作り直す</button>
+  </div>
+</div>
+
+<div id="clearScreen">
+  <div class="clearInner">
+    <svg id="clearArt" viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ゲームクリアの絵">
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe4a1"/>
+          <stop offset="0.55" stop-color="#ffb877"/>
+          <stop offset="1" stop-color="#ff8f5e"/>
+        </linearGradient>
+        <linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fffbe6"/>
+          <stop offset="0.5" stop-color="#fbbf24"/>
+          <stop offset="1" stop-color="#f97316"/>
+        </linearGradient>
+        <clipPath id="frameClip"><rect x="0" y="0" width="800" height="450" rx="18"/></clipPath>
+      </defs>
+
+      <g clip-path="url(#frameClip)">
+        <rect width="800" height="450" fill="url(#skyG)"/>
+
+        <!-- 回転する光の筋 -->
+        <g transform="translate(400,215)">
+          <g opacity="0.30">
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="30s" repeatCount="indefinite"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(0)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(30)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(60)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(90)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(120)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(150)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(180)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(210)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(240)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(270)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(300)"/>
+            <path d="M0 0 L760 -46 L760 46 Z" fill="#fff8dc" transform="rotate(330)"/>
+          </g>
+        </g>
+        <circle cx="400" cy="215" r="104" fill="#fff3c4" opacity="0.72"/>
+
+        <!-- 丘と地面 -->
+        <path d="M-20 372 Q 140 268 320 356 Q 470 420 640 340 Q 730 300 820 344 L820 470 L-20 470 Z" fill="#68b06a"/>
+        <rect x="-20" y="356" width="840" height="120" fill="#57a052"/>
+        <path d="M-20 356 L820 356" stroke="#3f7d35" stroke-width="7"/>
+
+        <!-- ゴール旗 -->
+        <g transform="translate(96,356)">
+          <rect x="-4" y="-150" width="9" height="150" fill="#374151"/>
+          <path d="M5 -150 L88 -124 L5 -98 Z" fill="#fbbf24" stroke="#b45309" stroke-width="3"/>
+          <text x="-8" y="-160" font-family="Meiryo, sans-serif" font-size="20" font-weight="bold" fill="#7c2d12">GOAL</text>
+        </g>
+
+        <!-- たおれたボス -->
+        <g transform="translate(608,356)">
+          <ellipse cx="0" cy="4" rx="96" ry="14" fill="#000000" fill-opacity="0.18"/>
+          <g transform="translate(0,-54) rotate(8)">
+            <rect x="-76" y="-54" width="152" height="108" rx="12" fill="#7c3aed" stroke="#4c1d95" stroke-width="4"/>
+            <g stroke="#f8fafc" stroke-width="7" stroke-linecap="round">
+              <path d="M-46 -24 L-22 0"/><path d="M-22 -24 L-46 0"/>
+              <path d="M8 -24 L32 0"/><path d="M32 -24 L8 0"/>
+            </g>
+            <path d="M-24 26 Q -2 12 20 26" stroke="#f8fafc" stroke-width="6" fill="none" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(-120,-14) rotate(-24)">
+            <path d="M-26 10 L-26 -12 L-13 0 L0 -16 L13 0 L26 -12 L26 10 Z" fill="#fbbf24" stroke="#b45309" stroke-width="3"/>
+          </g>
+          <!-- ぐるぐる回る星 -->
+          <g transform="translate(0,-150)">
+            <g>
+              <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.4s" repeatCount="indefinite"/>
+              <path d="M0 -12 L3.5 -3.7 L12 -3.7 L5 1.4 L7.4 10 L0 5 L-7.4 10 L-5 1.4 L-12 -3.7 L-3.5 -3.7 Z" fill="#fde047" stroke="#a16207" stroke-width="2" transform="translate(-44,0)"/>
+              <path d="M0 -12 L3.5 -3.7 L12 -3.7 L5 1.4 L7.4 10 L0 5 L-7.4 10 L-5 1.4 L-12 -3.7 L-3.5 -3.7 Z" fill="#fde047" stroke="#a16207" stroke-width="2" transform="translate(22,-38)"/>
+              <path d="M0 -12 L3.5 -3.7 L12 -3.7 L5 1.4 L7.4 10 L0 5 L-7.4 10 L-5 1.4 L-12 -3.7 L-3.5 -3.7 Z" fill="#fde047" stroke="#a16207" stroke-width="2" transform="translate(22,38)"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- 自キャラの勝利ポーズ -->
+        <g transform="translate(268,356)">
+          <ellipse cx="0" cy="4" rx="52" ry="11" fill="#000000" fill-opacity="0.20"/>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0; 0 -14; 0 0" dur="1.2s" repeatCount="indefinite"/>
+            <path d="M24 -66 L58 -116" stroke="#2563eb" stroke-width="14" stroke-linecap="round"/>
+            <g transform="translate(66,-130)">
+              <path d="M0 -22 L6.5 -7 L23 -7 L9.5 3 L14.5 19 L0 9.5 L-14.5 19 L-9.5 3 L-23 -7 L-6.5 -7 Z" fill="url(#goldG)" stroke="#7c2d12" stroke-width="3"/>
+            </g>
+            <rect x="-46" y="-66" width="14" height="40" rx="4" fill="#1e3a8a"/>
+            <rect x="-33" y="-84" width="66" height="84" rx="8" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>
+            <path d="M-33 -76 Q-33 -84 -25 -84 L25 -84 Q33 -84 33 -76 L33 -64 L-33 -64 Z" fill="#1d4ed8"/>
+            <rect x="33" y="-74" width="20" height="9" rx="3" fill="#1d4ed8"/>
+            <rect x="-2" y="-56" width="15" height="18" rx="3" fill="#f8fafc"/>
+            <rect x="17" y="-56" width="14" height="18" rx="3" fill="#f8fafc"/>
+            <rect x="5" y="-50" width="7" height="9" rx="2" fill="#111827"/>
+            <rect x="24" y="-50" width="7" height="9" rx="2" fill="#111827"/>
+            <path d="M0 -26 Q12 -16 24 -26" stroke="#f8fafc" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- 花火 -->
+        <g transform="translate(140,118)">
+          <g stroke="#fff1a8" stroke-width="5" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="scale" values="0.25;1.35" dur="1.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0" dur="1.6s" repeatCount="indefinite"/>
+            <path d="M0 -46 L0 -20"/><path d="M0 46 L0 20"/><path d="M-46 0 L-20 0"/><path d="M46 0 L20 0"/>
+            <path d="M-33 -33 L-15 -15"/><path d="M33 -33 L15 -15"/><path d="M-33 33 L-15 15"/><path d="M33 33 L15 15"/>
+          </g>
+        </g>
+        <g transform="translate(676,130)">
+          <g stroke="#ffd0e6" stroke-width="5" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="scale" values="0.25;1.35" dur="1.9s" begin="0.7s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0" dur="1.9s" begin="0.7s" repeatCount="indefinite"/>
+            <path d="M0 -44 L0 -18"/><path d="M0 44 L0 18"/><path d="M-44 0 L-18 0"/><path d="M44 0 L18 0"/>
+            <path d="M-31 -31 L-13 -13"/><path d="M31 -31 L13 -13"/><path d="M-31 31 L-13 13"/><path d="M31 31 L13 13"/>
+          </g>
+        </g>
+        <g transform="translate(520,74)">
+          <g stroke="#c7f9ff" stroke-width="4" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="scale" values="0.25;1.3" dur="2.2s" begin="1.3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0" dur="2.2s" begin="1.3s" repeatCount="indefinite"/>
+            <path d="M0 -36 L0 -15"/><path d="M0 36 L0 15"/><path d="M-36 0 L-15 0"/><path d="M36 0 L15 0"/>
+            <path d="M-25 -25 L-11 -11"/><path d="M25 -25 L11 -11"/><path d="M-25 25 L-11 11"/><path d="M25 25 L11 11"/>
+          </g>
+        </g>
+
+        <!-- 紙ふぶき（JSで生成） -->
+        <g id="confetti"></g>
+
+        <!-- タイトル -->
+        <g transform="translate(400,112)">
+          <g>
+            <animateTransform attributeName="transform" type="scale" values="1;1.07;1" dur="1.5s" repeatCount="indefinite"/>
+            <text x="0" y="0" text-anchor="middle" font-family="Meiryo, sans-serif" font-size="88"
+                  font-weight="bold" fill="url(#goldG)" stroke="#7c2d12" stroke-width="9" paint-order="stroke">CLEAR!</text>
+          </g>
+        </g>
+        <text x="400" y="158" text-anchor="middle" font-family="Meiryo, sans-serif" font-size="26"
+              font-weight="bold" fill="#7c2d12" stroke="#fff7ed" stroke-width="6" paint-order="stroke">ボスをたおして コースクリア！</text>
+
+        <!-- 取ったアイテムの記録 -->
+        <g transform="translate(400,414)">
+          <rect x="-292" y="-24" width="584" height="42" rx="21" fill="#ffffff" fill-opacity="0.85" stroke="#b45309" stroke-width="3"/>
+          <text id="clearBadge" x="0" y="5" text-anchor="middle" font-family="Meiryo, sans-serif"
+                font-size="18" font-weight="bold" fill="#7c2d12"></text>
+        </g>
+      </g>
+    </svg>
+    <div class="clearBtns">
+      <button id="clearRetryBtn">もう一度遊ぶ</button>
+      <button id="clearBackBtn" class="secondary">コースを作り直す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const waveCanvas = document.getElementById("waveCanvas");
+const wctx = waveCanvas.getContext("2d");
+const recordBtn = document.getElementById("recordBtn");
+const stopBtn = document.getElementById("stopBtn");
+const demoBtn = document.getElementById("demoBtn");
+const startBtn = document.getElementById("startBtn");
+const statusEl = document.getElementById("status");
+const sampleRateEl = document.getElementById("sampleRate");
+const levelsEl = document.getElementById("levels");
+const gameCanvas = document.getElementById("gameCanvas");
+const ctx = gameCanvas.getContext("2d");
+const gameArea = document.getElementById("gameArea");
+const result = document.getElementById("result");
+const resultTitle = document.getElementById("resultTitle");
+const resultText = document.getElementById("resultText");
+const progressEl = document.getElementById("progress");
+const weaponInfo = document.getElementById("weaponInfo");
+const shieldInfo = document.getElementById("shieldInfo");
+const rapidInfo = document.getElementById("rapidInfo");
+const clearScreen = document.getElementById("clearScreen");
+
+let audioContext, analyser, mediaStream, source, raf;
+let samples = [];
+let course = [];
+let enemies = [];
+let game = null;
+let keys = {};
+let bullets = [];
+let enemyBullets = [];
+let items = [];
+
+function drawWave(data) {
+  wctx.clearRect(0,0,waveCanvas.width,waveCanvas.height);
+  wctx.fillStyle = "#dbeafe";
+  wctx.fillRect(0,0,waveCanvas.width,waveCanvas.height);
+  wctx.strokeStyle = "#94a3b8";
+  wctx.beginPath(); wctx.moveTo(0,165); wctx.lineTo(waveCanvas.width,165); wctx.stroke();
+
+  if (!data.length) return;
+  wctx.strokeStyle = "#2563eb"; wctx.lineWidth = 2;
+  wctx.beginPath();
+  for (let x=0;x<waveCanvas.width;x++) {
+    const i = Math.floor(x / waveCanvas.width * data.length);
+    const y = 165 - data[i] * 135;
+    if (x===0) wctx.moveTo(x,y); else wctx.lineTo(x,y);
+  }
+  wctx.stroke();
+}
+
+function generateDemo() {
+  const n = 1400, arr=[];
+  // 平坦にならないよう、丘・谷・階段・高台などの「山なり」を並べた見本の波形を作る
+  const pattern=[
+    .20,.20,.55,.80,.45,.15,.15,.60,.95,.70,
+    .30,.55,.85,.35,.20,.75,.75,.40,.90,.55,
+    .25,.65,.30,.85,.50,.20,.70,.95,.45,.25,
+    .60,.35,.80,.55,.25
+  ];
+  for(let i=0;i<n;i++){
+    const t=i/(n-1);
+    const p=t*(pattern.length-1);
+    const i0=Math.floor(p), i1=Math.min(pattern.length-1,i0+1), f=p-i0;
+    // なめらかな丘（スムーズ補間）と階段状の段差（ステップ補間）を交互に混ぜる
+    const smooth=f*f*(3-2*f);
+    const mix=(i0%3===2) ? (f<.45?0:1) : smooth;
+    let v=pattern[i0]*(1-mix)+pattern[i1]*mix;
+    // 細かいでこぼこを少し足す
+    v += Math.sin(t*97)*.045 + Math.sin(t*31)*.035;
+    arr.push(Math.max(0,Math.min(1,v)));
+  }
+  samples=arr;
+  buildCourse();
+  drawWave(samples);
+  statusEl.textContent="デモ音声からコースを作りました。ゲーム開始を押してください。";
+  startBtn.disabled=false;
+}
+
+async function startRecording() {
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    audioContext = new (window.AudioContext||window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 2048;
+    source = audioContext.createMediaStreamSource(mediaStream);
+    source.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    samples=[];
+    recordBtn.disabled=true; stopBtn.disabled=false; demoBtn.disabled=true;
+    statusEl.textContent="録音中… もう一度「録音停止」を押してください。";
+    const tick=()=>{
+      analyser.getFloatTimeDomainData(buf);
+      let rms=0;
+      for(const x of buf) rms += x*x;
+      rms=Math.sqrt(rms/buf.length);
+      samples.push(Math.max(-1,Math.min(1,rms*4.0)));
+      // 録音時間が長くなりすぎないよう最大8秒
+      if(samples.length < 8*30) {
+        drawWave(samples);
+        raf=requestAnimationFrame(tick);
+      } else stopRecording();
+    };
+    tick();
+  } catch(e) {
+    statusEl.textContent="マイクを利用できません。デモ音声を使ってください。";
+  }
+}
+
+function stopRecording() {
+  if(raf) cancelAnimationFrame(raf);
+  if(mediaStream) mediaStream.getTracks().forEach(t=>t.stop());
+  if(audioContext) audioContext.close();
+  recordBtn.disabled=false; stopBtn.disabled=true; demoBtn.disabled=false;
+  if(samples.length){
+    // rmsの時系列をゲーム用の波形として滑らかに再構成
+    const max=Math.max(...samples,0.01);
+    samples=samples.map(v => (v/max)*.9);
+    buildCourse();
+    drawWave(samples);
+    statusEl.textContent="録音からコースを作りました。";
+    startBtn.disabled=false;
+  }
+}
+
+
+const audioFile = document.getElementById("audioFile");
+
+audioFile.addEventListener("change", async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  try {
+    statusEl.textContent = "曲を解析しています…";
+    const ab = await file.arrayBuffer();
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    const decoded = await ac.decodeAudioData(ab);
+    const channel = decoded.getChannelData(0);
+
+    // 曲全体をそのまま長大なコースにせず、最大約30秒相当に短縮
+    const maxSec = Math.min(30, decoded.duration);
+    const startSec = Math.max(0, (decoded.duration-maxSec)/2);
+    const start = Math.floor(startSec*decoded.sampleRate);
+    const end = Math.min(channel.length, start+Math.floor(maxSec*decoded.sampleRate));
+    const raw = channel.slice(start,end);
+
+    // 音量エンベロープを抽出
+    const bins = Math.min(180, Math.max(90, Math.floor(maxSec*6)));
+    samples=[];
+    for(let i=0;i<bins;i++){
+      const a=Math.floor(i/raw.length*raw.length);
+      const b=Math.max(a+1,Math.floor((i+1)/bins*raw.length));
+      let sum=0;
+      for(let j=a;j<b;j+=Math.max(1,Math.floor((b-a)/80))){
+        sum += Math.abs(raw[j]);
+      }
+      const count=Math.max(1,Math.ceil((b-a)/Math.max(1,Math.floor((b-a)/80))));
+      samples.push(sum/count);
+    }
+    const peak=Math.max(...samples,0.001);
+    samples=samples.map(v=>Math.min(1,v/peak));
+    buildCourse();
+    drawWave(samples);
+    startBtn.disabled=false;
+    statusEl.textContent=`「${file.name}」からコースを作りました。`;
+    await ac.close();
+  } catch(e) {
+    console.error(e);
+    statusEl.textContent="この曲を読み込めませんでした。別の音声ファイルを試してください。";
+  }
+});
+
+function buildCourse() {
+  const N=Number(sampleRateEl.value);
+  const levels=Number(levelsEl.value);
+  // 入力波形を「良いところ」で区切り、固定長になりすぎないコースにする
+  const usable = samples.length;
+  const target = Math.max(100, Math.min(180, Math.floor(usable/N*1.8)));
+  course=[];
+  for(let i=0;i<target;i++){
+    const pos=i/(target-1)*(usable-1);
+    const i0=Math.floor(pos), i1=Math.min(usable-1,i0+1);
+    const v=samples[i0]*(i1-pos)+samples[i1]*(pos-i0);
+    const normalized=(v+0.05)/1.0;
+    let h=Math.round((normalized+0.15)*(levels-1)/1.15);
+    h=Math.max(1,Math.min(levels-1,h));
+    // 地形として遊びやすくするため急落・急上昇は少し緩和
+    if(i>0 && h<course[i-1]-3) h=course[i-1]-3;
+    if(i>0 && h>course[i-1]+2) h=course[i-1]+2;
+    course.push(h);
+  }
+  // 始点と終点は安全な地面
+  course[0]=Math.max(2,course[0]);
+  course[1]=course[0];
+  course[course.length-1]=Math.max(2,course[course.length-1]);
+}
+
+function startGame() {
+  if(!course.length) return;
+  gameArea.style.display="block";
+  document.getElementById("setup").style.display="none";
+  result.style.display="none";
+  initGame();
+}
+
+function initGame() {
+  const scale=gameCanvas.height/(Number(levelsEl.value)+1);
+  game={
+    x:55, y:0, vx:0, vy:0, camera:0,
+    onGround:false, won:false, dead:false,
+    speed:4.2, jump:-12.5, gravity:.62,
+    playerW:30, playerH:38, scale,
+    worldW:course.length*48,
+    dir:1,                 // 1=右向き, -1=左向き
+    weapon:"normal",       // アイテムで "power" になる
+    shield:false,          // バリアを持っていると1回だけ攻撃に耐えられる
+    hadShield:false,       // バリアを一度でも手に入れたか（クリア画面の表示用）
+    rapid:false,           // ⚡連射アイテムを取ると押しっぱなしで撃てる
+    shootHeld:false,       // Zキーを押しっぱなしかどうか（連射なしのときは1回だけ撃つ）
+    invuln:0,              // バリアで耐えた直後の無敵時間(ms)
+    mode:"field",          // "field"=コース走行, "boss"=ボス戦ステージ
+    platforms:[], groundY:0, bannerMsg:0,
+    lastShot:0, pickupMsg:0, pickupText:"",
+    now:performance.now(),
+    lastTime:performance.now()
+  };
+  weaponInfo.textContent="武器: ノーマル";
+  shieldInfo.textContent="バリア: なし";
+  rapidInfo.textContent="連射: なし";
+  // 敵は毎回ランダム配置。スタート・ゴール付近は避ける。
+  enemies=[];
+  bullets=[];
+  enemyBullets=[];
+  items=[];
+  const count=Math.max(6,Math.floor(course.length/18));
+  const used=[];
+  // flyer / diver は空中の敵（羽の生えた見た目）
+  const types=["walker","jumper","flyer","charger","diver","flyer"];
+  for(let i=0;i<count;i++){
+    let idx;
+    do { idx=10+Math.floor(Math.random()*(course.length-25)); }
+    while(used.some(u=>Math.abs(u-idx)<6));
+    used.push(idx);
+    const type=types[Math.floor(Math.random()*types.length)];
+    const w=type==="charger"?34:30;
+    const h=(type==="flyer"||type==="diver")?26:28;
+    const x=idx*48+10;
+    const air=(type==="flyer")?70:(type==="diver"?125:0);
+    enemies.push({
+      kind:"enemy", type, x, w, h, phase:Math.random()*Math.PI*2,
+      vx:(Math.random()<.5?-1:1)*(0.7+Math.random()*1.0),
+      vy:0, minX:Math.max(20,idx*48-110),
+      maxX:Math.min(course.length*48-80,idx*48+110),
+      y:terrainY(x+w/2)-h-air,
+      diveTimer:0, diveVX:0, diveVY:0, cool:900+Math.random()*900,
+      hp:1
+    });
+  }
+  // アイテムを持つ敵をランダムに3体えらぶ（★パワーアップ・◆バリア・⚡連射を1つずつ）
+  const pool=enemies.map((e,i)=>i);
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  if(pool.length>0) enemies[pool[0]].drop="power";
+  if(pool.length>1) enemies[pool[1]].drop="shield";
+  if(pool.length>2) enemies[pool[2]].drop="rapid";
+
+  game.y=terrainY(game.x+game.playerW/2)-game.playerH;
+  requestAnimationFrame(loop);
+}
+
+function groundY(index) {
+  index=Math.max(0,Math.min(course.length-1,index));
+  return gameCanvas.height - course[index]*game.scale - 30;
+}
+
+function terrainY(worldX) {
+  if(game && game.mode==="boss") return game.groundY;   // ボスステージは平らな地面
+  const p=worldX/48, i=Math.floor(p), f=p-i;
+  if(i>=course.length-1) return groundY(course.length-1)+30;
+  // course の地面上面を返す
+  return (groundY(i)*(1-f)+groundY(i+1)*f)+30;
+}
+
+function rectHit(a,b){
+  return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+}
+
+
+function spawnEnemyBullet(e, pattern=0) {
+  const sx=e.x+e.w/2, sy=e.y+e.h*.42;
+  const targetX=game.x+game.playerW/2, targetY=game.y+game.playerH/2;
+  const dx=targetX-sx, dy=targetY-sy;
+  const len=Math.hypot(dx,dy)||1;
+  const speed=pattern===2 ? 6.2 : 5.2;
+  enemyBullets.push({
+    x:sx, y:sy, vx:dx/len*speed, vy:dy/len*speed,
+    r:7, life:180, pattern
+  });
+}
+
+// 自キャラの攻撃。向いている方向へ撃つ。パワーアップ中は3方向に広がる。
+function shoot(now) {
+  // 連射アイテムを持っているときだけ押しっぱなしで撃てる（間隔もそのときだけ効く）
+  const interval = game.rapid ? (game.weapon==="power" ? 260 : 150) : 120;
+  if(now - game.lastShot < interval) return;
+  game.lastShot = now;
+  const d=game.dir;
+  const sx=game.x+(d>0?game.playerW+2:-2);
+  const sy=game.y+game.playerH*.45;
+  if(game.weapon==="power"){
+    for(const a of [-0.30,0,0.30]){
+      bullets.push({
+        x:sx, y:sy, vx:Math.cos(a)*9.5*d, vy:Math.sin(a)*9.5,
+        r:6, life:75
+      });
+    }
+  } else {
+    bullets.push({x:sx, y:sy, vx:10*d, vy:0, r:7, life:100});
+  }
+}
+
+// 攻撃を受けたときの処理。バリアがあれば1回だけ耐えて無敵時間になる。
+// 生き残ったら true を返す。
+function takeDamage(now) {
+  if(game.invuln>0) return true;
+  if(game.shield){
+    game.shield=false;
+    game.invuln=1500;
+    game.pickupMsg=now;
+    game.pickupText="バリアで耐えた！";
+    shieldInfo.textContent="バリア: なし";
+    return true;
+  }
+  return false;
+}
+
+// ゴール到達後のボス戦専用ステージ。横スクロールなし・平らな地面＋空中の足場3つ。
+function startBossStage(now) {
+  const W=gameCanvas.width;
+  game.mode="boss";
+  game.groundY=370;                 // 平らな地面の高さ
+  game.worldW=W;
+  game.camera=0;
+  // 中央から左右に同じ高さの足場を2つ、その2つからジャンプで届く高さに中央の足場を1つ
+  game.platforms=[
+    {x:150, y:270, w:210, h:18},    // 左（地面からジャンプで乗れる）
+    {x:700, y:270, w:210, h:18},    // 右（同じ高さ）
+    {x:425, y:170, w:210, h:18}     // 中央（左右の足場からジャンプで乗れる）
+  ];
+  game.x=80; game.y=game.groundY-game.playerH;
+  game.vx=0; game.vy=0; game.dir=1; game.onGround=true;
+  game.bannerMsg=now;
+  bullets=[]; enemyBullets=[]; items=[];
+  enemies=[{
+    kind:"boss", type:"boss",
+    x:W/2-39, y:game.groundY-100, w:78, h:100, vx:0, vy:0,
+    hp:15, maxHp:15, minX:60, maxX:W-140,
+    phase:0, attackTimer:1500, attackCooldown:1000,
+    attackPattern:0, dashTimer:0, dashVX:0
+  }];
+}
+
+function bulletHitsGround(b) {
+  if(b.x<0 || b.x>game.worldW) return false;
+  return b.y+b.r >= terrainY(b.x);
+}
+
+function loop(now) {
+  if(!game || game.dead || game.won) return;
+  const dt=Math.min(2,(now-game.lastTime)/16.67); game.lastTime=now;
+
+  game.now=now;
+  if(game.invuln>0) game.invuln-=16.67*dt;
+
+  if(keys.ArrowLeft){ game.vx=-game.speed; game.dir=-1; }
+  else if(keys.ArrowRight){ game.vx=game.speed; game.dir=1; }
+  else game.vx*=.78;
+
+  const firing = !!(keys.z||keys.Z);
+  if(firing && (game.rapid || !game.shootHeld)) shoot(now);
+  game.shootHeld = firing;
+
+  if((keys[" "]||keys.ArrowUp) && game.onGround && !game.jumpHeld){
+    game.vy=game.jump; game.onGround=false;
+  }
+  game.jumpHeld=!!(keys[" "]||keys.ArrowUp);
+
+  const prevBottom=game.y+game.playerH;
+  game.vy += game.gravity*dt;
+  game.x += game.vx*dt;
+  game.x=Math.max(0,Math.min(game.worldW-game.playerW,game.x));
+  game.y += game.vy*dt;
+
+  const gy=terrainY(game.x+game.playerW/2)-game.playerH;
+  if(game.y>=gy && game.vy>=0){
+    game.y=gy; game.vy=0; game.onGround=true;
+  } else game.onGround=false;
+
+  // 空中の足場に上から乗る（ボスステージ）
+  for(const pf of game.platforms){
+    if(game.vy>=0 && prevBottom<=pf.y+2 && game.y+game.playerH>=pf.y &&
+       game.x+game.playerW>pf.x+4 && game.x<pf.x+pf.w-4){
+      game.y=pf.y-game.playerH; game.vy=0; game.onGround=true;
+    }
+  }
+
+  // 弾を更新
+  for(const b of bullets){
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+  }
+  bullets = bullets.filter(b=>b.life>0 && b.x>-100 && b.x<game.worldW+100 && !bulletHitsGround(b));
+
+  // 敵の弾を更新。地面に当たったら消えるのでステージを貫通しない
+  for(const b of enemyBullets){
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    if(b.pattern===2) b.vy += 0.04*dt;
+  }
+  // プレイヤーとの当たり判定
+  for(const b of enemyBullets){
+    if(rectHit({x:b.x-b.r,y:b.y-b.r,w:b.r*2,h:b.r*2},
+               {x:game.x,y:game.y,w:game.playerW,h:game.playerH})){
+      if(!takeDamage(now)){ endGame(false); return; }
+      b.life=0;
+    }
+  }
+  enemyBullets=enemyBullets.filter(b=>b.life>0 && b.x>-50 && b.x<game.worldW+50 && b.y<gameCanvas.height+30 && !bulletHitsGround(b));
+
+  // アイテム（落下して地面に乗り、触れると効果を得る）
+  for(const it of items){
+    if(!it.landed){
+      it.vy += game.gravity*.6*dt;
+      it.y += it.vy*dt;
+      const fy=terrainY(it.x)-it.r;
+      if(it.y>=fy){ it.y=fy; it.vy=0; it.landed=true; }
+    }
+    if(rectHit({x:it.x-it.r,y:it.y-it.r,w:it.r*2,h:it.r*2},
+               {x:game.x,y:game.y,w:game.playerW,h:game.playerH})){
+      it.got=true;
+      game.pickupMsg=now;
+      if(it.kind==="power"){
+        game.weapon="power";
+        game.pickupText="パワーアップ！";
+        weaponInfo.textContent="武器: パワーアップ";
+      } else if(it.kind==="rapid"){
+        game.rapid=true;
+        game.pickupText="れんしゃができる！";
+        rapidInfo.textContent="連射: あり";
+      } else {
+        game.shield=true; game.hadShield=true;
+        game.pickupText="バリアを手に入れた！";
+        shieldInfo.textContent="バリア: あり";
+      }
+    }
+  }
+  items=items.filter(it=>!it.got);
+
+  // 敵を種類ごとに動かし、敵も攻撃する
+  for(const e of enemies){
+    if(e.type==="boss"){
+      // ボスは左右移動・突進・ジャンプを不規則に切り替える
+      e.attackTimer -= 16.67*dt;
+      e.dashTimer -= 16.67*dt;
+
+      if(e.dashTimer > 0){
+        e.x += e.dashVX*dt;
+      } else {
+        e.x += Math.sin(now/370 + e.phase)*1.7*dt;
+      }
+
+      if(e.x <= e.minX){ e.x=e.minX; e.dashVX=Math.abs(e.dashVX); }
+      if(e.x >= e.maxX){ e.x=e.maxX; e.dashVX=-Math.abs(e.dashVX); }
+
+      e.y=terrainY(e.x+e.w/2)-e.h;
+
+      if(e.attackTimer<=0){
+        e.attackPattern=Math.floor(Math.random()*4);
+        if(e.attackPattern===0){
+          // プレイヤー狙い弾
+          spawnEnemyBullet(e,0);
+        } else if(e.attackPattern===1){
+          // 3方向ショット
+          for(const spread of [-0.35,0,0.35]){
+            const sx=e.x+e.w/2, sy=e.y+e.h*.42;
+            const tx=game.x+game.playerW/2, ty=game.y+game.playerH/2;
+            const base=Math.atan2(ty-sy,tx-sx)+spread;
+            enemyBullets.push({x:sx,y:sy,vx:Math.cos(base)*5.3,vy:Math.sin(base)*5.3,r:7,life:180,pattern:1});
+          }
+        } else if(e.attackPattern===2){
+          // 上下から降る弾を含む広めの攻撃
+          for(let i=-2;i<=2;i++){
+            enemyBullets.push({
+              x:e.x+e.w/2+i*18, y:e.y+e.h*.5,
+              vx:i*0.8, vy:4.5, r:7, life:150, pattern:2
+            });
+          }
+        } else {
+          // 突進
+          e.dashVX=(game.x<e.x?-1:1)*(5.0+Math.random()*2.2);
+          e.dashTimer=380;
+        }
+        e.attackCooldown=650+Math.random()*850;
+        e.attackTimer=e.attackCooldown;
+      }
+    } else if(e.type==="jumper"){
+      e.vy += game.gravity*.8*dt;
+      e.y = (e.y||terrainY(e.x+e.w/2)-e.h) + e.vy*dt;
+      const floor=terrainY(e.x+e.w/2)-e.h;
+      if(e.y>=floor){ e.y=floor; e.vy=-(8+Math.random()*2); }
+      e.x += e.vx*dt;
+      if(Math.random()<0.0015*dt && Math.abs(game.x-e.x)<330) spawnEnemyBullet(e,0);
+    } else if(e.type==="flyer"){
+      // 羽ばたきながら空中をふわふわ飛ぶ敵
+      e.x += e.vx*dt;
+      const hover=terrainY(e.x+e.w/2)-e.h-62+Math.sin(now/260+e.phase)*26;
+      e.y += (hover-e.y)*0.12*dt;
+      if(Math.random()<0.0012*dt && Math.abs(game.x-e.x)<350) spawnEnemyBullet(e,0);
+    } else if(e.type==="diver"){
+      // 高いところを飛び、近づくと急降下してくる敵
+      const hover=terrainY(e.x+e.w/2)-e.h-125+Math.sin(now/380+e.phase)*12;
+      if(e.diveTimer>0){
+        e.diveTimer -= 16.67*dt;
+        e.x += e.diveVX*dt;
+        e.y += e.diveVY*dt;
+        e.diveVY += 0.10*dt;
+        const floor=terrainY(e.x+e.w/2)-e.h;
+        if(e.y>=floor){ e.y=floor; e.diveTimer=0; }
+      } else {
+        e.x += e.vx*dt;
+        e.y += (hover-e.y)*0.07*dt;
+        e.cool -= 16.67*dt;
+        if(e.cool<=0 && Math.abs(game.x-e.x)<300){
+          const dx=(game.x+game.playerW/2)-(e.x+e.w/2);
+          const dy=(game.y+game.playerH/2)-(e.y+e.h/2);
+          const len=Math.hypot(dx,dy)||1;
+          e.diveVX=dx/len*4.2; e.diveVY=Math.abs(dy/len*4.2)+1.0;
+          e.diveTimer=520; e.cool=1900+Math.random()*900;
+        }
+      }
+    } else if(e.type==="charger"){
+      e.x += e.vx*dt;
+      e.y=terrainY(e.x+e.w/2)-e.h;
+      if(Math.abs(game.x-e.x)<260 && game.x>e.x) e.vx=Math.min(3.8,Math.abs(e.vx)+.025);
+      if(Math.random()<0.001*dt && Math.abs(game.x-e.x)<300) spawnEnemyBullet(e,0);
+    } else {
+      e.x += e.vx*dt;
+      e.y=terrainY(e.x+e.w/2)-e.h;
+      if(Math.random()<0.0008*dt && Math.abs(game.x-e.x)<300) spawnEnemyBullet(e,0);
+    }
+    if(e.type!=="boss"){
+      if(e.x <= e.minX){ e.x=e.minX; e.vx=Math.abs(e.vx); }
+      if(e.x >= e.maxX){ e.x=e.maxX; e.vx=-Math.abs(e.vx); }
+    }
+  }
+
+  // 弾と敵の当たり判定
+  for(const b of bullets){
+    for(const e of enemies){
+      if(e.hp<=0) continue;
+      const hit=rectHit({x:b.x-b.r,y:b.y-b.r,w:b.r*2,h:b.r*2},e);
+      if(hit){
+        e.hp--; b.life=0;
+        if(e.hp<=0){
+          e.dead=true;
+          // アイテムを持っている敵（ランダムに決定済み）だけが落とす
+          if(e.drop){
+            items.push({
+              kind:e.drop, x:e.x+e.w/2, y:e.y+e.h/2, vy:-3.5,
+              r:14, phase:Math.random()*Math.PI*2, landed:false, got:false
+            });
+            e.drop=null;
+          }
+        }
+        break;
+      }
+    }
+  }
+  enemies=enemies.filter(e=>!e.dead);
+
+  // プレイヤーと敵の当たり判定
+  for(const e of enemies){
+    if(rectHit({x:game.x,y:game.y,w:game.playerW,h:game.playerH},e)){
+      if(!takeDamage(now)){ endGame(false); return; }
+      // バリアで耐えたときは少しはじき飛ばされる
+      game.vx=(game.x<e.x?-1:1)*7; game.vy=-6;
+      game.x=Math.max(0,Math.min(game.worldW-game.playerW,game.x+game.vx*2));
+    }
+  }
+
+  // ゴールに着いたらボス戦ステージへ
+  if(game.mode==="field" && game.x>game.worldW-120) startBossStage(now);
+
+  if(game.mode==="field"){
+    game.camera=game.x-gameCanvas.width*.35;
+    game.camera=Math.max(0,Math.min(game.worldW-gameCanvas.width,game.camera));
+    progressEl.textContent=Math.floor(game.x/(game.worldW-100)*100)+"%";
+  } else {
+    // ボスを倒したらクリア
+    const boss=enemies.find(e=>e.type==="boss");
+    if(!boss){ endGame(true); return; }
+    game.camera=0;
+    progressEl.textContent="ボス HP "+Math.ceil(boss.hp/boss.maxHp*100)+"%";
+  }
+  drawGame();
+  requestAnimationFrame(loop);
+}
+
+// 羽ばたく羽を描く（空中の敵用）
+function drawWings(cx, cy, phase, fill, stroke, size){
+  const a=Math.sin(phase)*0.65;
+  for(const dir of [-1,1]){
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.scale(dir,1);
+    ctx.rotate(-0.45+a);
+    ctx.fillStyle=fill; ctx.strokeStyle=stroke; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.ellipse(size*0.95,0,size,size*0.42,0,0,Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// コウモリのような尖った羽（急降下する敵用）
+function drawBatWings(cx, cy, phase, fill, stroke, size){
+  const a=Math.sin(phase)*0.5;
+  for(const dir of [-1,1]){
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.scale(dir,1);
+    ctx.fillStyle=fill; ctx.strokeStyle=stroke; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(size*0.7, -size*0.75-a*8, size*1.5, -a*6);
+    ctx.lineTo(size*1.05, size*0.15);
+    ctx.lineTo(size*1.25, size*0.35);
+    ctx.lineTo(size*0.6, size*0.35);
+    ctx.lineTo(size*0.72, size*0.55);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawGame(){
+  ctx.clearRect(0,0,gameCanvas.width,gameCanvas.height);
+  const bossStage = game.mode==="boss";
+
+  if(bossStage){
+    // ボス戦の空（夕暮れ）
+    ctx.fillStyle="#4c1d95"; ctx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
+    ctx.fillStyle="#7e22ce"; ctx.fillRect(0,140,gameCanvas.width,gameCanvas.height-140);
+    ctx.fillStyle="#f59e0b";
+    ctx.beginPath(); ctx.arc(880,110,46,0,Math.PI*2); ctx.fill();
+  } else {
+    // 空
+    ctx.fillStyle="#bfe3ff"; ctx.fillRect(0,0,gameCanvas.width,gameCanvas.height);
+    // 雲
+    ctx.fillStyle="rgba(255,255,255,.65)";
+    for(let i=0;i<7;i++){
+      const x=(i*210-game.camera*.18)%1250;
+      ctx.beginPath(); ctx.arc(x,75+(i%2)*38,22,0,Math.PI*2);
+      ctx.arc(x+25,72+(i%2)*38,30,0,Math.PI*2);
+      ctx.arc(x+58,78+(i%2)*38,20,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  ctx.save(); ctx.translate(-game.camera,0);
+
+  if(bossStage){
+    // 平らな地面
+    ctx.fillStyle="#4d7c0f";
+    ctx.fillRect(0,game.groundY,game.worldW,gameCanvas.height-game.groundY);
+    ctx.strokeStyle="#365314"; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(0,game.groundY); ctx.lineTo(game.worldW,game.groundY); ctx.stroke();
+    // 空中の足場（3つ）
+    for(const pf of game.platforms){
+      ctx.fillStyle="#a16207";
+      ctx.fillRect(pf.x,pf.y,pf.w,pf.h);
+      ctx.fillStyle="#65a30d";
+      ctx.fillRect(pf.x,pf.y,pf.w,6);
+      ctx.strokeStyle="#3f2d0b"; ctx.lineWidth=3;
+      ctx.strokeRect(pf.x,pf.y,pf.w,pf.h);
+    }
+  } else {
+    // 地面
+    ctx.beginPath(); ctx.moveTo(0,gameCanvas.height);
+    for(let i=0;i<course.length;i++){
+      ctx.lineTo(i*48,groundY(i)+30);
+    }
+    ctx.lineTo(game.worldW,gameCanvas.height); ctx.closePath();
+    ctx.fillStyle="#77b255"; ctx.fill();
+    // 地面の輪郭
+    ctx.beginPath();
+    for(let i=0;i<course.length;i++){
+      if(i===0) ctx.moveTo(i*48,groundY(i)+30);
+      else ctx.lineTo(i*48,groundY(i)+30);
+    }
+    ctx.strokeStyle="#3f7d35"; ctx.lineWidth=5; ctx.stroke();
+
+    // ゴール
+    const gx=game.worldW-70, gy=terrainY(gx)-130;
+    ctx.fillStyle="#374151"; ctx.fillRect(gx,gy,8,130);
+    ctx.fillStyle="#fbbf24";
+    ctx.beginPath(); ctx.moveTo(gx+8,gy); ctx.lineTo(gx+78,gy+22); ctx.lineTo(gx+8,gy+44); ctx.closePath(); ctx.fill();
+    ctx.font="bold 18px Meiryo"; ctx.fillStyle="#111827"; ctx.fillText("GOAL",gx-5,gy-10);
+  }
+
+  // 敵（種類ごとに見た目を変える）
+  for(const e of enemies){
+    if(e.type==="boss"){
+      ctx.fillStyle="#7c3aed";
+      ctx.fillRect(e.x,e.y,e.w,e.h);
+      ctx.fillStyle="#f8fafc";
+      ctx.fillRect(e.x+14,e.y+22,15,15); ctx.fillRect(e.x+49,e.y+22,15,15);
+      ctx.fillStyle="#111827";
+      ctx.fillRect(e.x+19,e.y+27,6,6); ctx.fillRect(e.x+54,e.y+27,6,6);
+      ctx.fillStyle="#fbbf24";
+      ctx.fillRect(e.x+16,e.y-13,46,13);
+      ctx.fillStyle="#ef4444";
+      ctx.fillRect(e.x+18,e.y-11,42*Math.max(0,e.hp/e.maxHp),9);
+      ctx.font="bold 14px Meiryo"; ctx.fillStyle="#111827"; ctx.fillText("BOSS",e.x+18,e.y-18);
+    } else if(e.type==="jumper"){
+      ctx.fillStyle="#f97316";
+      ctx.beginPath(); ctx.arc(e.x+14,e.y+14,14,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#111827"; ctx.fillRect(e.x+6,e.y+9,5,5); ctx.fillRect(e.x+17,e.y+9,5,5);
+      ctx.fillRect(e.x+5,e.y+26,7,3); ctx.fillRect(e.x+16,e.y+26,7,3);
+    } else if(e.type==="flyer"){
+      // 羽の生えた空中の敵
+      const cx=e.x+e.w/2, cy=e.y+e.h/2;
+      drawWings(cx,cy-2,game.now/90+e.phase,"rgba(226,232,240,.92)","#0e7490",15);
+      ctx.fillStyle="#0891b2";
+      ctx.beginPath(); ctx.ellipse(cx,cy,14,12,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#164e63"; ctx.lineWidth=2; ctx.stroke();
+      // 触角
+      ctx.strokeStyle="#164e63"; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(cx-5,cy-10); ctx.lineTo(cx-9,cy-18);
+      ctx.moveTo(cx+5,cy-10); ctx.lineTo(cx+9,cy-18);
+      ctx.stroke();
+      // 目とつり眉（敵らしく）
+      ctx.fillStyle="white";
+      ctx.beginPath(); ctx.arc(cx-5,cy-1,4.5,0,Math.PI*2); ctx.arc(cx+5,cy-1,4.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#111827";
+      ctx.beginPath(); ctx.arc(cx-5,cy-1,2.2,0,Math.PI*2); ctx.arc(cx+5,cy-1,2.2,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#111827"; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(cx-10,cy-8); ctx.lineTo(cx-2,cy-5);
+      ctx.moveTo(cx+10,cy-8); ctx.lineTo(cx+2,cy-5);
+      ctx.stroke();
+    } else if(e.type==="diver"){
+      // コウモリのような羽で急降下してくる空中の敵
+      const cx=e.x+e.w/2, cy=e.y+e.h/2;
+      const diving=e.diveTimer>0;
+      drawBatWings(cx,cy-1,game.now/(diving?55:110)+e.phase,"#a78bfa","#4c1d95",16);
+      ctx.fillStyle="#6d28d9";
+      ctx.beginPath(); ctx.ellipse(cx,cy,12,11,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#3b0764"; ctx.lineWidth=2; ctx.stroke();
+      // 耳
+      ctx.fillStyle="#6d28d9";
+      ctx.beginPath();
+      ctx.moveTo(cx-8,cy-8); ctx.lineTo(cx-11,cy-19); ctx.lineTo(cx-2,cy-11); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx+8,cy-8); ctx.lineTo(cx+11,cy-19); ctx.lineTo(cx+2,cy-11); ctx.closePath(); ctx.fill();
+      // 目
+      ctx.fillStyle=diving?"#fca5a5":"#fde047";
+      ctx.beginPath(); ctx.arc(cx-4.5,cy-1,3.4,0,Math.PI*2); ctx.arc(cx+4.5,cy-1,3.4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#111827";
+      ctx.beginPath(); ctx.arc(cx-4.5,cy-1,1.7,0,Math.PI*2); ctx.arc(cx+4.5,cy-1,1.7,0,Math.PI*2); ctx.fill();
+      // 牙
+      ctx.fillStyle="white";
+      ctx.beginPath();
+      ctx.moveTo(cx-3,cy+6); ctx.lineTo(cx-1,cy+11); ctx.lineTo(cx+1,cy+6); ctx.closePath(); ctx.fill();
+    } else if(e.type==="charger"){
+      ctx.fillStyle="#dc2626"; ctx.fillRect(e.x,e.y,e.w,e.h);
+      ctx.fillStyle="#111827"; ctx.fillRect(e.x+6,e.y+7,6,6); ctx.fillRect(e.x+21,e.y+7,6,6);
+    } else {
+      ctx.fillStyle="#ef4444";
+      ctx.beginPath(); ctx.arc(e.x+14,e.y+14,14,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="white"; ctx.beginPath();
+      ctx.arc(e.x+9,e.y+11,4,0,Math.PI*2); ctx.arc(e.x+19,e.y+11,4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#111827"; ctx.beginPath();
+      ctx.arc(e.x+9,e.y+11,2,0,Math.PI*2); ctx.arc(e.x+19,e.y+11,2,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  // アイテム（★=パワーアップ / ◆=バリア）
+  for(const it of items){
+    const bob=it.landed?Math.sin(game.now/220+it.phase)*4:0;
+    ctx.save();
+    ctx.translate(it.x,it.y+bob);
+    if(it.kind==="power"){
+      ctx.fillStyle="rgba(250,204,21,.40)";
+      ctx.beginPath(); ctx.arc(0,0,it.r+10,0,Math.PI*2); ctx.fill();
+      ctx.rotate(Math.sin(game.now/500+it.phase)*0.35);
+      ctx.fillStyle="#f59e0b"; ctx.strokeStyle="#7c2d12"; ctx.lineWidth=3;
+      ctx.beginPath();
+      for(let k=0;k<5;k++){
+        const a1=-Math.PI/2+k*Math.PI*2/5;
+        const a2=a1+Math.PI/5;
+        ctx.lineTo(Math.cos(a1)*it.r,Math.sin(a1)*it.r);
+        ctx.lineTo(Math.cos(a2)*it.r*.45,Math.sin(a2)*it.r*.45);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if(it.kind==="rapid"){
+      // 連射（いなずま）
+      ctx.fillStyle="rgba(236,72,153,.40)";
+      ctx.beginPath(); ctx.arc(0,0,it.r+10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#ec4899"; ctx.strokeStyle="#831843"; ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(-4,-15); ctx.lineTo(9,-15); ctx.lineTo(1,-3);
+      ctx.lineTo(10,-3); ctx.lineTo(-6,15); ctx.lineTo(-1,1); ctx.lineTo(-9,1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      // バリア（盾のかたち）
+      ctx.fillStyle="rgba(56,189,248,.40)";
+      ctx.beginPath(); ctx.arc(0,0,it.r+10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#38bdf8"; ctx.strokeStyle="#0c4a6e"; ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(0,-it.r);
+      ctx.lineTo(it.r*.85,-it.r*.55);
+      ctx.lineTo(it.r*.85,it.r*.25);
+      ctx.lineTo(0,it.r);
+      ctx.lineTo(-it.r*.85,it.r*.25);
+      ctx.lineTo(-it.r*.85,-it.r*.55);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle="#e0f2fe"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(0,-it.r*.55); ctx.lineTo(0,it.r*.55); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 自キャラの弾（背景と敵の弾から見分けやすいオレンジ＋白フチ）
+  for(const b of bullets){
+    ctx.fillStyle="rgba(255,94,0,.35)";
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r+5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ff5e00";
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.5; ctx.stroke();
+  }
+  // 敵の弾
+  for(const b of enemyBullets){
+    ctx.fillStyle="#111827";
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#ef4444"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r+3,0,Math.PI*2); ctx.stroke();
+  }
+
+  // プレイヤー（左右の向きに合わせて反転して描く）
+  // バリアで耐えた直後は点滅させる
+  const blink = game.invuln>0 && Math.floor(game.now/90)%2===0;
+  ctx.save();
+  ctx.globalAlpha = blink ? 0.35 : 1;
+  ctx.translate(game.x+game.playerW/2, game.y);
+  ctx.scale(game.dir,1);   // 左を向いているときは左右反転
+  // 背中のリュック（どちらを向いているか分かる目印）
+  ctx.fillStyle="#1e3a8a"; ctx.fillRect(-20,9,6,18);
+  // からだ
+  ctx.fillStyle="#2563eb"; ctx.fillRect(-15,0,30,38);
+  // ぼうし
+  ctx.fillStyle="#1d4ed8"; ctx.fillRect(-15,0,30,9);
+  ctx.fillRect(15,4,9,4);
+  // 目（前を向いている側に寄せる）
+  ctx.fillStyle="#f8fafc";
+  ctx.fillRect(0,13,7,8); ctx.fillRect(9,13,6,8);
+  ctx.fillStyle="#111827";
+  ctx.fillRect(4,16,3,4); ctx.fillRect(12,16,3,4);
+  // 口
+  ctx.fillStyle="#1e3a8a"; ctx.fillRect(2,27,10,3);
+  // 武器（パワーアップすると先が大きくなる）
+  ctx.fillStyle="#334155";
+  ctx.fillRect(13,18,game.weapon==="power"?14:8,6);
+  if(game.weapon==="power"){
+    ctx.fillStyle="#f59e0b"; ctx.fillRect(25,17,4,8);
+  }
+  ctx.restore();
+
+  // バリアを持っているときは光る球でつつむ
+  if(game.shield){
+    ctx.strokeStyle="rgba(56,189,248,.95)"; ctx.lineWidth=3;
+    ctx.fillStyle="rgba(125,211,252,.22)";
+    ctx.beginPath();
+    ctx.ellipse(game.x+game.playerW/2, game.y+game.playerH/2, game.playerW*.95, game.playerH*.75, 0, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  // 画面上の表示（武器・バリアの状態）
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  ctx.fillRect(12,12,196,80);
+  ctx.strokeStyle="#94a3b8"; ctx.lineWidth=2; ctx.strokeRect(12,12,196,80);
+  ctx.font="bold 15px Meiryo";
+  ctx.fillStyle=game.weapon==="power"?"#c2410c":"#1f2937";
+  ctx.fillText(game.weapon==="power"?"武器: パワーアップ":"武器: ノーマル",22,33);
+  ctx.fillStyle=game.shield?"#0369a1":"#64748b";
+  ctx.fillText(game.shield?"バリア: あり":"バリア: なし",22,57);
+  ctx.fillStyle=game.rapid?"#be185d":"#64748b";
+  ctx.fillText(game.rapid?"連射: あり":"連射: なし",22,81);
+
+  // ボスのHPバー
+  if(game.mode==="boss"){
+    const boss=enemies.find(e=>e.type==="boss");
+    if(boss){
+      const bw=440, bx=(gameCanvas.width-bw)/2;
+      ctx.fillStyle="rgba(15,23,42,.75)"; ctx.fillRect(bx-4,14,bw+8,26);
+      ctx.fillStyle="#ef4444";
+      ctx.fillRect(bx,18,bw*Math.max(0,boss.hp/boss.maxHp),18);
+      ctx.strokeStyle="#f8fafc"; ctx.lineWidth=2; ctx.strokeRect(bx,18,bw,18);
+      ctx.font="bold 14px Meiryo"; ctx.fillStyle="#f8fafc";
+      ctx.fillText("BOSS",bx-58,33);
+    }
+  }
+
+  // ボス戦開始の合図
+  if(game.bannerMsg && game.now-game.bannerMsg<1800){
+    ctx.textAlign="center";
+    ctx.font="bold 40px Meiryo";
+    ctx.strokeStyle="#1e1b4b"; ctx.lineWidth=7;
+    ctx.strokeText("ボス戦スタート！",gameCanvas.width/2,180);
+    ctx.fillStyle="#fde047";
+    ctx.fillText("ボス戦スタート！",gameCanvas.width/2,180);
+    ctx.textAlign="left";
+  }
+
+  // アイテム取得などのメッセージ
+  if(game.pickupMsg && game.now-game.pickupMsg<2000 && game.pickupText){
+    ctx.textAlign="center";
+    ctx.font="bold 27px Meiryo";
+    ctx.strokeStyle="white"; ctx.lineWidth=6;
+    ctx.strokeText(game.pickupText,gameCanvas.width/2,108);
+    ctx.fillStyle="#c2410c";
+    ctx.fillText(game.pickupText,gameCanvas.width/2,108);
+    ctx.textAlign="left";
+  }
+}
+
+// クリア画面の紙ふぶきを作る
+function buildConfetti(){
+  const ns="http://www.w3.org/2000/svg";
+  const g=document.getElementById("confetti");
+  g.innerHTML="";
+  const colors=["#ef4444","#f59e0b","#22c55e","#3b82f6","#a855f7","#ec4899","#fde047","#06b6d4"];
+  for(let i=0;i<48;i++){
+    const x=Math.random()*800;
+    const w=7+Math.random()*7, h=11+Math.random()*10;
+    const piece=document.createElementNS(ns,"g");
+    const move=document.createElementNS(ns,"animateTransform");
+    move.setAttribute("attributeName","transform");
+    move.setAttribute("type","translate");
+    move.setAttribute("values",x+" -40; "+(x+(Math.random()*140-70))+" 490");
+    move.setAttribute("dur",(2.8+Math.random()*2.6).toFixed(2)+"s");
+    move.setAttribute("begin",(-Math.random()*5).toFixed(2)+"s");
+    move.setAttribute("repeatCount","indefinite");
+    piece.appendChild(move);
+    const r=document.createElementNS(ns,"rect");
+    r.setAttribute("x",(-w/2).toFixed(1)); r.setAttribute("y",(-h/2).toFixed(1));
+    r.setAttribute("width",w.toFixed(1)); r.setAttribute("height",h.toFixed(1));
+    r.setAttribute("rx","2");
+    r.setAttribute("fill",colors[i%colors.length]);
+    const spin=document.createElementNS(ns,"animateTransform");
+    spin.setAttribute("attributeName","transform");
+    spin.setAttribute("type","rotate");
+    spin.setAttribute("values","0;360");
+    spin.setAttribute("dur",(0.9+Math.random()*1.4).toFixed(2)+"s");
+    spin.setAttribute("repeatCount","indefinite");
+    r.appendChild(spin);
+    piece.appendChild(r);
+    g.appendChild(piece);
+  }
+}
+
+function showClearScreen(){
+  const badge=document.getElementById("clearBadge");
+  const power = game.weapon==="power" ? "取得" : "みつからず";
+  const shield = game.shield ? "のこった" : (game.hadShield ? "つかった" : "みつからず");
+  const rapid = game.rapid ? "取得" : "みつからず";
+  badge.textContent="★攻撃UP: "+power+"　◆バリア: "+shield+"　⚡連射: "+rapid;
+  buildConfetti();
+  result.style.display="none";
+  clearScreen.style.display="flex";
+}
+
+function endGame(clear){
+  if(clear) {
+    game.won=true;
+    showClearScreen();
+  } else {
+    game.dead=true; resultTitle.textContent="💥 GAME OVER";
+    resultText.textContent="敵の攻撃に当たってしまいました。もう一度挑戦してみよう！";
+    result.style.display="flex";
+  }
+}
+
+recordBtn.onclick=startRecording;
+stopBtn.onclick=stopRecording;
+demoBtn.onclick=generateDemo;
+startBtn.onclick=startGame;
+retryBtn.onclick=()=>{ result.style.display="none"; initGame(); };
+backBtn.onclick=()=>{
+  result.style.display="none"; gameArea.style.display="none";
+  document.getElementById("setup").style.display="block";
+};
+document.getElementById("clearRetryBtn").onclick=()=>{
+  clearScreen.style.display="none"; initGame();
+};
+document.getElementById("clearBackBtn").onclick=()=>{
+  clearScreen.style.display="none"; gameArea.style.display="none";
+  document.getElementById("setup").style.display="block";
+};
+window.addEventListener("keydown",e=>{
+  if(["ArrowLeft","ArrowRight","ArrowUp"," ","z","Z"].includes(e.key)) e.preventDefault();
+  keys[e.key]=true;
+});
+window.addEventListener("keyup",e=>{ keys[e.key]=false; });
+
+document.getElementById("courseBackBtn").onclick=()=>{
+  if(game) { game.dead=true; game.won=true; }
+  result.style.display="none";
+  clearScreen.style.display="none";
+  gameArea.style.display="none";
+  document.getElementById("setup").style.display="block";
+  statusEl.textContent="コース作成画面に戻りました。";
+};
+
+drawWave([]);
+</script>
+</body>
+</html>
