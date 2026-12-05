@@ -71,7 +71,7 @@ const APPS = [
   },
   {
     title: "画像のデジタル化（ドット絵）",
-    url: "https://a-atsu-lab.github.io/image-digitalhtml",
+    url: "https://a-atsu-lab.github.io/image-digital.html",
     description: "ドット絵を描きながら、画素のデータ量を考えてみよう。",
     category: ["デジタル化"],
     icon: "💻",
