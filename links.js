@@ -5,7 +5,7 @@
      追加・編集してこのファイルを書き出せます。
    ・直接書き換える場合は、APPS の { ... } を1つコピーして
      中身を変えるだけでOKです（最後の , を忘れずに）。
-   最終更新: 2026-12-05
+   最終更新: 2026-12-06
    ========================================================= */
 
 // サイト全体の設定
@@ -127,25 +127,25 @@ const APPS = [
   },
   {
     title: "プログラムよみとき道場１（基礎編）",
-    url: "https://a-atsu-lab.github.io/pro-yomitoki-v1",
+    url: "https://a-atsu-lab.github.io/pro-yomitoki-v1.html",
     description: "共通テスト用の言語表記のプログラミング練習問題です。スマホでもできます。入試まで使ってください。とにかくプログラムを読みまくりましょう。",
-    category: ["プログラミング","共通テスト対策"],
+    category: "プログラミング,共通テスト対策",
     icon: "📝",
     added: "2026-11-04"
   },
   {
     title: "プログラムよみとき道場２（応用編）",
-    url: "https://a-atsu-lab.github.io/pro-yomitoki-v2",
+    url: "https://a-atsu-lab.github.io/pro-yomitoki-v2.html",
     description: "共テや情報関係基礎のような問題にしました。",
-    category: ["プログラミング","共通テスト対策"],
+    category: "プログラミング,共通テスト対策",
     icon: "📝",
     added: "2026-11-25"
   },
   {
     title: "プログラムよみとき道場３（文章からよみとく）",
-    url: "https://a-atsu-lab.github.io/pro-yomitoki-v3",
+    url: "https://a-atsu-lab.github.io/pro-yomitoki-v3.html",
     description: "文章を読みながらプログラムをイメージする力をつけるための問題を意識しました。",
-    category: ["プログラミング","共通テスト対策"],
+    category: "プログラミング,共通テスト対策",
     icon: "📝",
     added: "2026-12-03"
   },
