@@ -89,6 +89,20 @@ body.tray-off #tray{display:none}
 #ctxbar{position:absolute;left:10px;top:10px;background:#fff7dc;border:1px solid #e0c56b;border-radius:6px;padding:4px 10px;display:none;z-index:4}
 #welcome{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:18px 22px;max-width:460px;z-index:6;line-height:1.8}
 #welcome h2{margin:0 0 4px;font-size:17px}
+#tut{position:absolute;left:12px;bottom:12px;width:340px;max-width:calc(100% - 24px);background:#fff;border:2px solid #ff7a00;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.18);padding:12px 14px;z-index:7;display:none;line-height:1.7}
+#tut .th{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#b55a00;font-weight:700}
+#tut .th .x{margin-left:auto;border:0;background:transparent;font-size:16px;cursor:pointer;color:#5d6670;padding:0 4px}
+#tut h3{margin:2px 0 4px;font-size:15px}
+#tut .tb2{font-size:13px}
+#tut .tok{display:none;margin-top:6px;background:#e7f7ec;color:#11703a;border-radius:6px;padding:3px 8px;font-weight:700;font-size:12.5px}
+#tut.done .tok{display:block}
+#tut .tbar{height:5px;background:#eee;border-radius:3px;margin:6px 0 2px;overflow:hidden}
+#tut .tbar i{display:block;height:100%;background:#ff7a00}
+#tut .tbtns{display:flex;gap:6px;margin-top:8px}
+#tut .tbtns .next{margin-left:auto}
+#tut.done .tbtns .next{background:#1f6feb;color:#fff;border-color:#1f6feb}
+.tut-hl{outline:3px solid #ff7a00!important;outline-offset:2px;border-radius:5px;animation:tutpulse 1.1s ease-in-out infinite}
+@keyframes tutpulse{50%{outline-color:#ffc58a}}
 #welcome ol{margin:6px 0 10px;padding-left:20px}
 .modal{position:fixed;inset:0;background:rgba(20,26,32,.45);display:none;align-items:center;justify-content:center;z-index:50}
 .modal.show{display:flex}
@@ -126,6 +140,7 @@ body.tray-off #tray{display:none}
     <div class="spacer"></div>
     <button class="tb" id="btnTray" title="右側のパネル（インストラクターなど）を隠す・表示する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>パネルを隠す</button>
     <button class="tb" id="btnSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
+    <button class="tb" id="btnTut" title="基本操作のチュートリアル"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c3 3 9 3 12 0v-5"/></svg>チュートリアル</button>
     <button class="tb" id="btnHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>操作ガイド</button>
   </header>
   <nav id="toolbar"></nav>
@@ -135,17 +150,15 @@ body.tray-off #tray{display:none}
       <div id="selbox"></div>
       <div id="tip"></div>
       <div id="bzbar"><span>ペン：点 <b id="bzCount">0</b> 個　最初の点をクリックで閉じる</span><button class="btn primary" id="bzOk">ここで終わる (Enter)</button><button class="btn" id="bzCancel">やめる (Esc)</button></div>
+      <div id="tut"></div>
       <div id="ctxbar">グループを編集中：<b id="ctxName"></b>　<button class="btn" id="ctxExit">編集を終わる (Esc)</button></div>
       <div id="welcome">
         <h2>かたちラボ3D へようこそ</h2>
         <div style="color:#5d6670">面を描いて、押し出して、形を作るCADです。</div>
-        <ol>
-          <li><b>長方形</b>ツール（<span class="kbd">R</span>）で床に長方形を描く</li>
-          <li><b>プッシュ/プル</b>（<span class="kbd">P</span>）で面をクリックし、引き上げてクリック</li>
-          <li>上の面に<b>線</b>（<span class="kbd">L</span>）を引き、その線を<b>移動</b>（<span class="kbd">M</span>）で持ち上げると屋根になる</li>
-        </ol>
-        <div style="font-size:12px;color:#5d6670">視点：<span id="welcomeMouse"></span><br>右の「インストラクター」に、いま使っている道具の使い方が出ます。</div>
-        <div class="btnrow" style="margin-top:10px"><button class="btn primary" id="welcomeClose">はじめる</button><button class="btn" id="welcomeHelp">操作ガイド</button></div>
+        <p style="margin:10px 0 6px">はじめて使うときは、<b>基本操作のチュートリアル</b>（3分ほど）で、視点の回し方・動かし方・拡大縮小などを練習できます。チュートリアルを始めますか？</p>
+        <div style="font-size:12px;color:#5d6670">視点：<span id="welcomeMouse"></span><br>あとでいつでも、上のバーの「チュートリアル」から始められます。</div>
+        <div class="btnrow" style="margin-top:10px"><button class="btn primary" id="welcomeTut">チュートリアルを始める</button><button class="btn" id="welcomeClose">今はしない</button></div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#5d6670;cursor:pointer"><input type="checkbox" id="welcomeNoAsk">次回から聞かない</label>
       </div>
     </div>
     <aside id="tray">
@@ -693,7 +706,7 @@ function visibleKeys() { return ['root', ...model.groups.filter(g => !g.hidden).
 let undoStack = [], redoStack = [], lastSnap = JSON.stringify(serialize()), dirty = false;
 function commit() { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); lastSnap = JSON.stringify(serialize()); redoStack = []; dirty = true; pruneSel(); renderAll(); updatePanels(); }
 function restoreSnap(s) { model = deserialize(JSON.parse(s)); lastSnap = s; if (ctx && !groupById(ctx)) ctx = null; clearSel(); $('#projName').value = model.name; renderAll(); updatePanels(); }
-function undo() { if (!undoStack.length) return; cancelTool(); redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast('元に戻しました'); }
+function undo() { if (!undoStack.length) return; tutFlag('undo'); cancelTool(); redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast('元に戻しました'); }
 function redo() { if (!redoStack.length) return; cancelTool(); undoStack.push(lastSnap); restoreSnap(redoStack.pop()); toast('やり直しました'); }
 // 直前の操作を、新しい数値でやり直す（操作の後に数値を入力したとき）
 function redoLastWith(apply) { if (!undoStack.length) return false; model = deserialize(JSON.parse(undoStack[undoStack.length - 1])); apply(); lastSnap = JSON.stringify(serialize()); pruneSel(); renderAll(); updatePanels(); return true; }
@@ -1548,7 +1561,7 @@ tools.pushpull = {
   },
   doPP(key, fid, d) {
     const geo = geoByKey(key); if (!geo.F.has(fid)) return;
-    geo.pushPull(fid, d); lastPP = d; this.post = { key, fid }; commit(); setVCB('距離', fmtNum(d));
+    geo.pushPull(fid, d); lastPP = d; this.post = { key, fid }; commit(); tutFlag('pp'); setVCB('距離', fmtNum(d));
   },
   vcb(t) {
     const d = parseLen(t); if (d == null || Math.abs(d) < 1e-6) { toast('距離を数値で入力してください（マイナスで押し込み）'); return; }
@@ -1954,6 +1967,7 @@ function modelBounds() {
   return any ? [mn, mx] : null;
 }
 function zoomExtents() {
+  tutFlag('extents');
   const b = modelBounds(); const c = b ? toV(vsc(vadd(b[0], b[1]), 0.5)) : new V3(1500, 1000, 600); const r = b ? Math.max(vdist(b[0], b[1]) / 2, 300) : 3500;
   const dir = cam.position.clone().sub(controls.target).normalize(); const dist = r / Math.sin(perspCam.fov * DEG / 2) * 1.1;
   if (cam === orthoCam) { orthoCam.zoom = 1; setOrthoFrustum(dist); }
@@ -2204,7 +2218,7 @@ function openModal(title, content) { $('#modalTitle').textContent = title; const
 function closeModal() { $('#modal').classList.remove('show'); }
 $('#modalClose').onclick = closeModal; $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 let toastT = null; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
-function hideWelcome() { const w = $('#welcome'); if (w.style.display !== 'none') { w.style.display = 'none'; settings.welcome = false; saveSettings(); } }
+function hideWelcome() { const w = $('#welcome'); if (w.style.display !== 'none') { w.style.display = 'none'; const na = $('#welcomeNoAsk'); settings.askTut = !(na && na.checked); saveSettings(); } }
 const MOUSE_DESC = { trackpad: '2本指でスワイプして回転、ピンチ（2本指でつまむ・広げる）で拡大・縮小、Shift＋2本指スワイプで平行移動（MacBookなどのトラックパッド向け）', middle: '中ボタンドラッグで回転、Shift＋中ボタンで平行移動、ホイールで拡大・縮小（マウス向け）', right: '右ドラッグで回転、Shift＋右ドラッグで平行移動、ホイールで拡大・縮小（中ボタンのないノートPC向け）' };
 function applyMouse() { if (!MOUSE_DESC[settings.mouse]) settings.mouse = 'middle'; controls.mouseButtons = { LEFT: isCam(tool) ? tool.cam : null, MIDDLE: settings.mouse === 'right' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, RIGHT: settings.mouse === 'right' ? THREE.MOUSE.ROTATE : null }; $('#welcomeMouse').textContent = MOUSE_DESC[settings.mouse]; const b = $('#btnInput'); if (b) { b.textContent = settings.mouse === 'trackpad' ? '操作：トラックパッド' : '操作：マウス'; b.title = MOUSE_DESC[settings.mouse] + '（クリックで切り替え）'; } }
 function applyTray() { document.body.classList.toggle('tray-off', !!settings.trayOff); const b = $('#btnTray'); if (b) b.lastChild.textContent = settings.trayOff ? 'パネルを表示' : 'パネルを隠す'; }
@@ -2291,7 +2305,7 @@ $('#projName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key
 $('#ctxExit').onclick = exitGroup;
 $('#chkTris').checked = settings.tris; $('#chkTris').onchange = e => { settings.tris = e.target.checked; saveSettings(); renderAll(); };
 $('#btnData').onclick = showData;
-$('#welcomeClose').onclick = hideWelcome; $('#welcomeHelp').onclick = () => { hideWelcome(); showHelp(); };
+$('#welcomeClose').onclick = hideWelcome; $('#welcomeTut').onclick = () => { hideWelcome(); startTutorial(); }; $('#btnTut').onclick = () => { hideWelcome(); startTutorial(); };
 window.addEventListener('beforeunload', e => { if (dirty && (model.root.F.size || model.groups.length)) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- 描画ループ ----------
@@ -2309,12 +2323,65 @@ function loop(now) {
   const dist = cam.position.distanceTo(controls.target);
   if (cam === perspCam) { const nn = Math.max(0.5, dist / 3000), ff = dist * 400; if (Math.abs(perspCam.near - nn) / nn > 0.2 || Math.abs(perspCam.far - ff) / ff > 0.2) { perspCam.near = nn; perspCam.far = ff; perspCam.updateProjectionMatrix(); } }
   else { const ff = dist * 400; if (Math.abs(orthoCam.far - ff) / ff > 0.2) { orthoCam.near = -ff; orthoCam.far = ff; orthoCam.updateProjectionMatrix(); } }
-  renderer.render(scene, cam); updateLabels();
+  renderer.render(scene, cam); updateLabels(); tutTick();
+}
+
+
+// ---------- 基本操作チュートリアル ----------
+const tut = { on: false, i: 0, done: false, flags: {}, base: null, timer: null };
+function tutFlag(k) { tut.flags[k] = true; }
+function camState() { const d = cam.position.clone().sub(controls.target); const dist = d.length(); return { dir: d.normalize(), dist, t: controls.target.clone(), zoom: cam === orthoCam ? orthoCam.zoom : 1 }; }
+const TUT_MODE = () => settings.mouse === 'trackpad' ? 'tp' : settings.mouse === 'right' ? 'r' : 'm';
+function faceCount() { let n = model.root.F.size; model.groups.forEach(g => n += g.geo.F.size); return n; }
+const TUT_STEPS = [
+  { t: '画面の見方', b: () => `上に<b>道具（ツールバー）</b>、右に<b>使い方の説明（インストラクター）</b>、右下に<b>数字を入れる欄</b>があります。<br>マウスとトラックパッドは、右下の<b>「操作：…」ボタン</b>で切り替えられます（いまは「${settings.mouse === 'trackpad' ? 'トラックパッド' : 'マウス'}」）。<br>このチュートリアルは、右上の × でいつでも終われます。`, hl: '#btnInput' },
+  { t: '視点を回す', b: () => ({ tp: '<b>2本指でスワイプ</b>してみましょう（クリックはしません）。', m: '<b>中ボタン（ホイール）を押したまま</b>、マウスを動かしてみましょう。', r: '<b>右ボタンを押したまま</b>、マウスを動かしてみましょう。' })[TUT_MODE()] + '<br>モデルのまわりを、ぐるっと回りこむように見る向きが変わります。<br><span style="font-size:12px;color:#5d6670">うまくいかないときは、ツールバーの「オービット」（<span class="kbd">O</span>）を選んで、クリックしたまま動かしても回せます。</span>',
+    hl: '[data-id="orbit"]', check: b => camState().dir.angleTo(b.dir) > 25 * DEG },
+  { t: '視点を平行に動かす', b: () => ({ tp: '<b>Shift キーを押しながら2本指でスワイプ</b>してみましょう。', m: '<b>Shift キーを押しながら、中ボタンを押したまま</b>マウスを動かしてみましょう。', r: '<b>Shift キーを押しながら、右ボタンを押したまま</b>マウスを動かしてみましょう。' })[TUT_MODE()] + '<br>見る向きはそのままで、画面が上下左右にずれます。<br><span style="font-size:12px;color:#5d6670">ツールバーの「パン」（<span class="kbd">H</span>）を選んで、クリックしたまま動かしても同じです。</span>',
+    hl: '[data-id="pan"]', check: b => camState().t.distanceTo(b.t) > b.dist * 0.12 },
+  { t: '拡大・縮小する', b: () => ({ tp: '<b>2本指でつまむ・広げる（ピンチ）</b>をしてみましょう。', m: '<b>ホイールを回して</b>みましょう。', r: '<b>ホイールを回して</b>みましょう。' })[TUT_MODE()] + '<br>マウスのある場所に向かって近づいたり、遠ざかったりします。',
+    hl: '[data-id="zoom"]', check: b => { const c = camState(); return Math.abs(c.dist / b.dist - 1) > 0.3 || Math.abs(c.zoom / b.zoom - 1) > 0.3; } },
+  { t: '真上から見る', b: () => 'ツールバーのオレンジの枠のボタン（<b>上から</b>）を押してみましょう。<br>図面のように、真上から見た向きになります。',
+    hl: '[data-id="@top"]', check: () => camState().dir.z > 0.97 },
+  { t: '斜めからの見た目に戻す', b: () => '今度は<b>等角</b>ボタン（オレンジの枠）を押して、斜めから見た向きに戻しましょう。<br>正面・右・後ろ・左から見るボタンもあります。',
+    hl: '[data-id="@iso"]', check: () => { const z = camState().dir.z; return z > 0.2 && z < 0.9; } },
+  { t: '全体を見わたす', b: () => '<b>全体表示</b>ボタン（オレンジの枠）を押すか、<span class="kbd">Shift</span>＋<span class="kbd">Z</span> を押しましょう。<br>視点が迷子になったら、まずこれです。',
+    hl: '[data-id="@extents"]', check: () => tut.flags.extents },
+  { t: '形を描いてみる', b: () => 'ツールバーの<b>長方形</b>（<span class="kbd">R</span>）を選び、床の上で<b>1つ目の角をクリック → 2つ目の角をクリック</b>して、長方形を描きましょう。',
+    hl: '[data-id="rect"]', enter: b => { b.faces = faceCount(); }, check: b => faceCount() > b.faces },
+  { t: '立体にする', b: () => '<b>プッシュ/プル</b>（<span class="kbd">P</span>）を選び、いま描いた長方形を<b>クリック → マウスを上に動かす → もう一度クリック</b>しましょう。<br>面が引き上げられて、箱になります。',
+    hl: '[data-id="pushpull"]', check: () => tut.flags.pp },
+  { t: '元に戻す', b: () => `まちがえたときは <span class="kbd">${IS_MAC ? '⌘' : 'Ctrl'}</span>＋<span class="kbd">Z</span> で元に戻せます。やってみましょう（上のバーの戻る矢印ボタンでもできます）。<br><span style="font-size:12px;color:#5d6670">戻しすぎたら ${IS_MAC ? '⌘' : 'Ctrl'}＋Y でやり直せます。</span>`,
+    hl: '#btnUndo', check: () => tut.flags.undo },
+  { t: 'おつかれさまでした！', b: () => 'これで基本操作は終わりです。<br>・道具を選ぶと、右の<b>インストラクター</b>に使い方が出ます。<br>・くわしいことは、上のバーの<b>操作ガイド</b>にまとめてあります。<br>・作ったものは<b>保存</b>で、個人フォルダに保存しましょう。', last: true }
+];
+function tutClearHl() { document.querySelectorAll('.tut-hl').forEach(e => e.classList.remove('tut-hl')); }
+function startTutorial() { tut.on = true; tut.i = 0; tut.flags = {}; tutShow(); }
+function endTutorial() { tut.on = false; clearTimeout(tut.timer); tutClearHl(); const el = $('#tut'); el.style.display = 'none'; el.innerHTML = ''; }
+function tutShow() {
+  const st = TUT_STEPS[tut.i]; tut.done = false; clearTimeout(tut.timer); tutClearHl();
+  tut.base = camState(); tut.flags = {}; if (st.enter) st.enter(tut.base);
+  const el = $('#tut'); el.className = ''; el.style.display = 'block';
+  const n = TUT_STEPS.length;
+  el.innerHTML = `<div class="th">基本操作チュートリアル　${tut.i + 1} / ${n}<button class="x" title="チュートリアルを終わる">×</button></div><div class="tbar"><i style="width:${(tut.i + 1) / n * 100}%"></i></div>
+    <h3>${st.t}</h3><div class="tb2">${st.b()}</div><div class="tok">✓ できました！</div>
+    <div class="tbtns">${tut.i > 0 ? '<button class="btn back">戻る</button>' : ''}<button class="btn end">終わる</button><button class="btn next">${st.last ? '閉じる' : st.check ? 'とばす' : '次へ'}</button></div>`;
+  el.querySelector('.x').onclick = endTutorial; el.querySelector('.end').onclick = endTutorial;
+  const bk = el.querySelector('.back'); if (bk) bk.onclick = () => { tut.i--; tutShow(); };
+  el.querySelector('.next').onclick = () => { if (st.last) { endTutorial(); return; } tut.i++; tutShow(); };
+  if (st.hl) document.querySelectorAll(st.hl).forEach(e => e.classList.add('tut-hl'));
+}
+function tutTick() {
+  if (!tut.on || tut.done) return; const st = TUT_STEPS[tut.i]; if (!st || !st.check) return;
+  let ok = false; try { ok = !!st.check(tut.base); } catch (e) {}
+  if (!ok) return;
+  tut.done = true; const el = $('#tut'); el.classList.add('done'); el.querySelector('.next').textContent = '次へ';
+  tutClearHl(); tut.timer = setTimeout(() => { if (tut.on && tut.done) { tut.i++; tutShow(); } }, 1600);
 }
 
 // ---------- 起動 ----------
 buildToolbar(); renderSwatches(); renderImagePanel(); applyMouse(); setTool('select'); renderAll(); updatePanels(); controls.update();
-if (!settings.welcome) $('#welcome').style.display = 'none';
+if (settings.askTut === false) $('#welcome').style.display = 'none';
 if (trackpadAuto) { saveSettings(); setTimeout(() => toast('トラックパッド向けの操作にしました（2本指スワイプで回転・ピンチで拡大縮小）。設定で変えられます'), 800); }
 requestAnimationFrame(loop);
 window.__cadReady = true; $('#loading').remove();
