@@ -184,6 +184,7 @@ body.tray-off #tray{display:none}
         <div class="stat"><span>頂点の数</span><b id="stVerts">0</b></div>
         <div class="stat"><span>表示用の三角形の数</span><b id="stTris">0</b></div>
         <div class="stat"><span>STLにしたときのサイズ</span><b id="stSize">0 B</b></div>
+        <div class="stat"><span>全体の大きさ（幅×奥行×高さ）</span><b id="stBox">-</b></div>
         <div class="btnrow"><button class="btn" id="btnData">データの中身を見る</button></div>
         <div class="note">このアプリは形を「頂点・線・面」で記録しています。画面に表示するときや3Dプリンタ用のSTLにするときは、面を三角形に分けます。同じ形でも、表し方によってデータの量が変わります。</div>
       </div></div>
@@ -688,7 +689,7 @@ function evalExpr(s) { s = s.trim(); if (!s || !/^[0-9+\-*/(). ]+$/.test(s)) ret
 function parseLen(s) { s = zen(s).trim().toLowerCase(); let mul = 1; const m = s.match(/^(.*?)\s*(mm|cm|m)$/); if (m) { s = m[1]; mul = { mm: 1, cm: 10, m: 1000 }[m[2]]; } const v = evalExpr(s); return v == null ? null : v * mul; }
 
 // ---------- 設定 ----------
-const settings = { mouse: 'middle', circleSegs: 48, bezierSegs: 16, drawPlane: 'auto', xray: false, tris: false, welcome: true, axes: true };
+const settings = { mouse: 'middle', circleSegs: 48, bezierSegs: 16, drawPlane: 'auto', xray: false, tris: false, welcome: true, axes: true, bed: [220, 220, 220], showBed: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('katachi3d-su-settings') || '{}')); } catch (e) {}
 settings.drawPlane = 'auto';
 if (!settings.v2) { settings.v2 = true; if (settings.circleSegs === 24) settings.circleSegs = 48; }
@@ -701,7 +702,7 @@ function newModel() { return { name: '無題のモデル', root: new Geo(), grou
 let model = newModel();
 const serialize = () => ({ app: 'katachi-lab-3d', format: 'faces', version: 2, name: model.name, nextGid: model.nextGid, root: model.root.toJSON(), groups: model.groups.map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, kind: g.kind || undefined, geo: g.geo.toJSON() })), dims: model.dims, nextDid: model.nextDid });
 const isCam = t => !!t && t.cam != null;
-const deserialize = o => ({ name: o.name || '無題のモデル', nextGid: o.nextGid || 1, root: Geo.fromJSON(o.root), groups: (o.groups || []).map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, kind: g.kind, geo: Geo.fromJSON(g.geo) })), dims: (o.dims || []).map(d => ({ id: d.id, a: d.a.slice(), b: d.b.slice(), o: (d.o || [0, 0, 0]).slice() })), nextDid: o.nextDid || ((o.dims || []).reduce((m, d) => Math.max(m, d.id), 0) + 1) });
+const deserialize = o => ({ name: o.name || '無題のモデル', nextGid: o.nextGid || 1, root: Geo.fromJSON(o.root), groups: (o.groups || []).map(g => ({ id: g.id, name: g.name, hidden: !!g.hidden, kind: g.kind, geo: Geo.fromJSON(g.geo) })), dims: (o.dims || []).map(d => Object.assign({ id: d.id, a: d.a.slice(), b: d.b.slice(), o: (d.o || [0, 0, 0]).slice() }, d.kind ? { kind: d.kind } : {})), nextDid: o.nextDid || ((o.dims || []).reduce((m, d) => Math.max(m, d.id), 0) + 1) });
 const groupById = id => model.groups.find(g => g.id === id);
 const geoByKey = k => k === 'root' ? model.root : (groupById(+k.slice(1)) || {}).geo;
 let ctx = null; // 編集中のグループID
@@ -734,7 +735,7 @@ const scene = new THREE.Scene();
 const perspCam = new THREE.PerspectiveCamera(35, 1, 1, 1e7);
 const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e6, 1e6);
 let cam = perspCam;
-perspCam.position.set(7000, -9000, 6000);
+perspCam.position.set(110 + 380, 110 - 437, 40 + 323); // 3Dプリンタの造形範囲が収まる視点
 const controls = new OrbitControls(cam, canvas);
 controls.zoomToCursor = true; controls.screenSpacePanning = true; controls.enableDamping = false;
 // ---- トラックパッド操作：2本指スワイプ＝回転、ピンチ＝拡大縮小、Shift＋2本指＝平行移動 ----
@@ -778,7 +779,7 @@ let gScale = 1;
 vp.addEventListener('gesturestart', e => { if (settings.mouse !== 'trackpad') return; e.preventDefault(); gScale = e.scale || 1; });
 vp.addEventListener('gesturechange', e => { if (settings.mouse !== 'trackpad') return; e.preventDefault(); const sc = e.scale || 1; zoomBy(Math.max(0.5, Math.min(2, gScale / sc)), e); gScale = sc; });
 vp.addEventListener('gestureend', e => { if (settings.mouse === 'trackpad') e.preventDefault(); });
-controls.target.set(1500, 1000, 600);
+controls.target.set(110, 110, 40);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3ad, 1.9));
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(0.5, -0.8, 1); scene.add(sun);
 const sun2 = new THREE.DirectionalLight(0xffffff, 0.45); sun2.position.set(-0.7, 0.6, 0.3); scene.add(sun2);
@@ -787,7 +788,7 @@ const overlay = new THREE.Group(); scene.add(overlay);
 const raycaster = new THREE.Raycaster();
 const FRONT = new THREE.Color('#f4f3ee'), BACK = new THREE.Color('#a9b6ca'), SELC = new THREE.Color('#3d7bf0'), HOVC = new THREE.Color('#79a6ff');
 const EDGE = new THREE.Color('#111418'), SELE = new THREE.Color('#1f5fe0'), MARK = new THREE.Color('#ff7a00'), FADE = new THREE.Color('#9aa1a8');
-const C_END = 0x10a020, C_MID = 0x00a8d8, C_EDGE = 0xd01818, C_FACE = 0x2050ff;
+const C_END = 0x10a020, C_MID = 0x00a8d8, C_EDGE = 0xd01818, C_FACE = 0x2050ff, C_CEN = 0xb5179e;
 const AXIS = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], AXIS_COL = [0xd62020, 0x14a03c, 0x1f4fe0], AXIS_LBL = ['赤い軸上', '緑の軸上', '青い軸上'];
 
 // 軸
@@ -796,10 +797,29 @@ const axesObj = new THREE.Group(); scene.add(axesObj);
   const L = 1e6;
   AXIS.forEach((a, i) => {
     const pos = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), toV(a).multiplyScalar(L)]), new THREE.LineBasicMaterial({ color: AXIS_COL[i] }));
-    const neg = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), toV(a).multiplyScalar(-L)]), new THREE.LineDashedMaterial({ color: AXIS_COL[i], dashSize: 150, gapSize: 120 }));
+    const neg = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), toV(a).multiplyScalar(-L)]), new THREE.LineDashedMaterial({ color: AXIS_COL[i], dashSize: 8, gapSize: 6 }));
     neg.computeLineDistances(); axesObj.add(pos, neg);
   });
 })();
+
+// 3Dプリンタの造形範囲（床の方眼と、造形できる空間の枠）
+const bedObj = new THREE.Group(); scene.add(bedObj);
+function buildBed() {
+  bedObj.children.slice().forEach(o => { bedObj.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  const [W, D, H] = settings.bed; const fine = [], bold = [];
+  for (let x = 0; x <= W + 1e-6; x += 10) (Math.round(x) % 50 === 0 ? bold : fine).push(new V3(x, 0, 0), new V3(x, D, 0));
+  for (let y = 0; y <= D + 1e-6; y += 10) (Math.round(y) % 50 === 0 ? bold : fine).push(new V3(0, y, 0), new V3(W, y, 0));
+  const mk = (pts, color, op) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); l.renderOrder = -2; return l; };
+  bedObj.add(mk(fine, 0x6b7c8f, 0.22), mk(bold, 0x4a5a6c, 0.45));
+  const bp = [new V3(0, 0, 0), new V3(W, 0, 0), new V3(W, D, 0), new V3(0, D, 0)];
+  bedObj.add(mk([0, 1, 1, 2, 2, 3, 3, 0].map(i => bp[i]), 0x1f4fe0, 0.8));
+  const C = [[0, 0, 0], [W, 0, 0], [W, D, 0], [0, D, 0], [0, 0, H], [W, 0, H], [W, D, H], [0, D, H]].map(a => toV(a));
+  const box = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0, 4], [1, 5], [2, 6], [3, 7], [4, 5], [5, 6], [6, 7], [7, 4]].flatMap(([i, j]) => [C[i], C[j]])), new THREE.LineDashedMaterial({ color: 0x1f4fe0, dashSize: 6, gapSize: 5, transparent: true, opacity: 0.4, depthWrite: false }));
+  box.computeLineDistances(); bedObj.add(box);
+  bedObj.visible = !!settings.showBed;
+}
+buildBed();
+const bedOver = () => { const b = modelBounds(); if (!b) return null; const sz = [0, 1, 2].map(i => b[1][i] - b[0][i]); return { sz, over: sz.some((v, i) => v > settings.bed[i] + 1e-6), out: b[0].some(v => v < -1e-6) || b[1].some((v, i) => v > settings.bed[i] + 1e-6) }; };
 
 // 面の三角形分割
 function triFace(geo, f) {
@@ -865,7 +885,39 @@ function buildGeoObj(k) {
   return { group: grp, front, back };
 }
 function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+// 円（曲線の印がついた線がつながって、どの点も中心から同じ距離にあるもの）を探す
+const circleCache = new Map();
+function circlesOf(k) {
+  if (circleCache.has(k)) return circleCache.get(k);
+  const geo = geoByKey(k), out = { list: [], byV: new Map() };
+  if (geo) {
+    const par = new Map(); const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+    for (const e of geo.E.values()) { if (!e.curve || e.soft) continue; for (const v of [e.a, e.b]) if (!par.has(v)) par.set(v, v); const a = find(e.a), b = find(e.b); if (a !== b) par.set(a, b); }
+    const comp = new Map(); for (const v of par.keys()) { const r = find(v); if (!comp.has(r)) comp.set(r, []); comp.get(r).push(v); }
+    for (const vs of comp.values()) {
+      if (vs.length < 5) continue; const P = vs.map(v => geo.P(v)); const A = P[0];
+      let B = P[0], bd = -1; for (const q of P) { const d = vdist(q, A); if (d > bd) { bd = d; B = q; } }
+      let C = P[0], ba = -1; for (const q of P) { const a = vlen(vcross(vsub(B, A), vsub(q, A))); if (a > ba) { ba = a; C = q; } }
+      const ab = vsub(B, A), ac = vsub(C, A), nn = vcross(ab, ac), n2 = vdot(nn, nn); if (n2 < 1e-12) continue;
+      const c = vadd(A, vsc(vadd(vsc(vcross(nn, ab), vdot(ac, ac)), vsc(vcross(ac, nn), vdot(ab, ab))), 1 / (2 * n2)));
+      const r = vdist(A, c), nu = vnorm(nn), tol = Math.max(0.01, r * 0.003);
+      if (!(r > 1e-6) || !P.every(q => Math.abs(vdist(q, c) - r) < tol && Math.abs(vdot(vsub(q, c), nu)) < tol)) continue;
+      const ci = { c: c.map(rnd), r, n: nu, verts: new Set(vs), count: vs.length }; out.list.push(ci); vs.forEach(v => out.byV.set(v, ci));
+    }
+  }
+  circleCache.set(k, out); return out;
+}
+const circTol = ci => Math.max(0.05, ci.r * 0.02);
+// ある点がのっている円（または中心になっている円）を探す
+function circleNear(p, keys) {
+  for (const k of keys) for (const ci of circlesOf(k).list) {
+    if (Math.abs(vdot(vsub(p, ci.c), ci.n)) > circTol(ci)) continue;
+    const d = vdist(p, ci.c); if (d < circTol(ci) || Math.abs(d - ci.r) < circTol(ci)) return { k, ci, center: d < circTol(ci) };
+  }
+  return null;
+}
 function renderAll() {
+  circleCache.clear();
   if (typeof updateVHandleAnchor === 'function') updateVHandleAnchor();
   for (const o of objByKey.values()) { geoRoot.remove(o.group); disposeGroup(o.group); }
   objByKey.clear();
@@ -923,13 +975,21 @@ function infer(e, o = {}) {
   }
   if (!res) { const s = scr([0, 0, 0]); if (!s.behind && Math.hypot(s.x - P.x, s.y - P.y) < 10) res = { p: [0, 0, 0], type: 'end', label: '原点', color: C_END }; }
   if (!res) {
+    bd = 10;
+    for (const k of objByKey.keys()) for (const ci of circlesOf(k).list) {
+      if (o.exclude && [...ci.verts].some(v => o.exclude.has(k + ':' + v))) continue;
+      const s = scr(ci.c); if (s.behind) continue; const d = Math.hypot(s.x - P.x, s.y - P.y);
+      if (d < bd && !behind(ci.c, fh)) { bd = d; res = { p: ci.c.slice(), type: 'center', label: '円の中心', color: C_CEN, circle: ci }; }
+    }
+  }
+  if (!res) {
     bd = 8;
     for (const k of objByKey.keys()) {
       const geo = geoByKey(k);
       for (const [, ed] of geo.E) { if (ed.soft) continue; if (o.exclude && (o.exclude.has(k + ':' + ed.a) || o.exclude.has(k + ':' + ed.b))) continue; const m = vsc(vadd(geo.P(ed.a), geo.P(ed.b)), 0.5); const s = scr(m); if (s.behind) continue; const d = Math.hypot(s.x - P.x, s.y - P.y); if (d < bd && !behind(m, fh)) { bd = d; res = { p: m, type: 'mid', label: '中点', color: C_MID }; } }
     }
   }
-  if (res && res.type === 'end' && !(o.from && vdist(res.p, o.from) < 1e-6)) track(res.p);
+  if (res && (res.type === 'end' || res.type === 'center') && !(o.from && vdist(res.p, o.from) < 1e-6)) track(res.p);
   setRay(e);
   const eh = res ? null : pickEdge(e, 6, { exclude: o.exclude, fh });
   let guide = null;
@@ -985,7 +1045,7 @@ const guideDot = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashed
 function showInf(res, e, from) {
   const tip = $('#tip');
   if (!res) { marker.visible = false; tip.style.display = 'none'; guideLine.visible = false; guideDot.visible = false; return; }
-  marker.position.set(...res.p); marker.material.color.set(res.color); marker.visible = ['end', 'mid', 'edge', 'face', 'axis', 'from'].includes(res.type);
+  marker.position.set(...res.p); marker.material.color.set(res.color); marker.visible = ['end', 'mid', 'edge', 'face', 'axis', 'from', 'center'].includes(res.type);
   if (res.label) { const P = ptr(e); tip.textContent = res.label; tip.style.left = (P.x + 16) + 'px'; tip.style.top = (P.y + 14) + 'px'; tip.style.display = 'block'; } else tip.style.display = 'none';
   if (from && vdist(from, res.p) > 1e-6) { guideLine.geometry.dispose(); guideLine.geometry = new THREE.BufferGeometry().setFromPoints([toV(from), toV(res.p)]); guideLine.material.color.set(res.type === 'axis' ? res.color : 0x111418); guideLine.visible = true; } else guideLine.visible = false;
   if (res.guide) { const L = vdist(res.guide.a, res.guide.b) || 1; guideDot.geometry.dispose(); guideDot.geometry = new THREE.BufferGeometry().setFromPoints([toV(res.guide.a), toV(res.guide.b)]); guideDot.computeLineDistances(); guideDot.material.dashSize = L / 30; guideDot.material.gapSize = L / 40; guideDot.material.color.set(res.guide.color); guideDot.visible = true; } else guideDot.visible = false;
@@ -1238,7 +1298,7 @@ function planeFromInf(r) {
 // ---- 作図平面（何もない所で描くときの平面） ----
 const PLANES = { auto: { name: '自動', n: null, tip: '面の上ならその面、何もない所なら床と平行に描く' }, xy: { name: '床（水平面）', n: [0, 0, 1], col: 0x1f4fe0, ax: [0, 1] }, xz: { name: '正面（赤と青の縦の面）', n: [0, -1, 0], col: 0x14a03c, ax: [0, 2] }, yz: { name: '側面（緑と青の縦の面）', n: [1, 0, 0], col: 0xd62020, ax: [1, 2] } };
 const fixedN = () => (PLANES[settings.drawPlane] || PLANES.auto).n;
-const PLANE_TOOLS = ['line', 'rect', 'circle', 'bezier', 'sphere'];
+const PLANE_TOOLS = ['line', 'rect', 'circle', 'bezier', 'text3d'];
 function setDrawPlane(m) {
   if (tool.id === 'bezier' && tool.A && tool.A.length && m !== settings.drawPlane) { toast('ペンで点を置いている途中は平面を変えられません（Enterで終わるかEscでやめてから）'); return; }
   settings.drawPlane = m; saveSettings(); updateToolbar();
@@ -1578,42 +1638,226 @@ function renderImagePanel() {
 }
 $('#imgInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) importImage(f); e.target.value = ''; });
 
-// ---- 球 ----
-tools.sphere = {
-  id: 'sphere', name: '球', key: 'K', vcbLabel: '半径',
-  hint: '球を置きたい場所（床や面の上）をクリックし、マウスを動かして大きさを決めてクリック。数字で半径（例：500、1m）を入力。球はその面の上に乗る形でできます',
-  activate() { this.b = null; },
-  cancel() { if (this.b) { this.b = null; clearPreview(); clearLabels('sp'); hideInf(); return true; } return false; },
-  circles(c, r) { const segs = [], n = 48; const ring = (f) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; segs.push([f(a), f(b)]); } };
-    ring(a => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2]]); ring(a => [c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]); ring(a => [c[0], c[1] + r * Math.cos(a), c[2] + r * Math.sin(a)]); return segs; },
+// ---- 3Dテキスト（フォントの輪郭から文字の面を作る） ----
+// フォントの輪郭は opentype.js（MIT License）で読み取る。フォントは Fontsource（jsDelivr）が配信する
+// SIL Open Font License 1.1 のフォントを、必要な文字の部分だけ読み込む
+const OT_VER = '1.3.4';
+const TEXT_FONTS = {
+  gothic: { name: 'ゴシック体（Noto Sans JP）', pkg: 'noto-sans-jp' },
+  maru: { name: '丸ゴシック体（M PLUS Rounded 1c）', pkg: 'm-plus-rounded-1c' },
+  mincho: { name: '明朝体（Noto Serif JP）', pkg: 'noto-serif-jp' }
+};
+let otLib = null;
+async function loadOpentype() {
+  if (otLib) return otLib;
+  try {
+    const m = await import(`https://cdn.jsdelivr.net/npm/opentype.js@${OT_VER}/dist/opentype.module.js`);
+    const lib = m && typeof m.parse === 'function' ? m : (m && m.default && typeof m.default.parse === 'function' ? m.default : null); if (!lib) throw new Error('no parse');
+    otLib = lib;
+  } catch (e) {
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = `https://cdn.jsdelivr.net/npm/opentype.js@${OT_VER}/dist/opentype.min.js`; s.onload = res; s.onerror = () => rej(new Error('文字の形を読み取る部品（opentype.js）を読み込めませんでした')); document.head.appendChild(s); });
+    if (!window.opentype || typeof window.opentype.parse !== 'function') throw new Error('文字の形を読み取る部品（opentype.js）を読み込めませんでした');
+    otLib = window.opentype;
+  }
+  return otLib;
+}
+function parseUnicodeRange(s) {
+  return s.split(',').map(t => t.trim().replace(/^U\+/i, '')).filter(Boolean).map(t => {
+    if (t.includes('?')) return [parseInt(t.replace(/\?/g, '0'), 16), parseInt(t.replace(/\?/g, 'F'), 16)];
+    const [a, b] = t.split('-'); return [parseInt(a, 16), parseInt(b || a, 16)];
+  }).filter(r => isFinite(r[0]) && isFinite(r[1]));
+}
+const fontCssCache = new Map(), fontFileCache = new Map();
+async function fontFaces(key, weight) {
+  const id = key + '@' + weight; if (fontCssCache.has(id)) return fontCssCache.get(id);
+  const url = `https://cdn.jsdelivr.net/npm/@fontsource/${TEXT_FONTS[key].pkg}@5/${weight}.css`;
+  const res = await fetch(url); if (!res.ok) throw new Error('フォントの情報を読み込めませんでした（' + res.status + '）');
+  const css = await res.text(); const faces = [];
+  for (const blk of css.split('@font-face').slice(1)) {
+    const urls = [...blk.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map(m => m[1]);
+    // opentype.js は WOFF2 を読めないので WOFF（なければ TTF/OTF）を使う
+    let f = urls.find(u => /\.woff$/i.test(u)) || urls.find(u => /\.(ttf|otf)$/i.test(u));
+    if (!f) { const w2 = urls.find(u => /\.woff2$/i.test(u)); if (w2) f = w2.replace(/\.woff2$/i, '.woff'); }
+    if (!f) continue;
+    const ur = (blk.match(/unicode-range\s*:\s*([^;}]+)/i) || [])[1];
+    faces.push({ url: new URL(f, url).href, ranges: ur ? parseUnicodeRange(ur) : [[0, 0x10ffff]] });
+  }
+  if (!faces.length) throw new Error('フォントのファイルが見つかりませんでした');
+  fontCssCache.set(id, faces); return faces;
+}
+function loadFontFile(u) {
+  if (!fontFileCache.has(u)) fontFileCache.set(u, fetch(u).then(r => { if (!r.ok) throw new Error('フォントを読み込めませんでした（' + r.status + '）'); return r.arrayBuffer(); }).then(b => otLib.parse(b)).catch(err => { fontFileCache.delete(u); throw err; }));
+  return fontFileCache.get(u);
+}
+// パスの命令（M/L/Q/C/Z）を折れ線の輪郭にする。単位は em（文字の大きさ＝1）。y は上向き
+function flattenGlyphPath(cmds) {
+  const out = []; let pts = null, fl = null, cx = 0, cy = 0;
+  const close = () => {
+    if (!pts) return;
+    const q = [], f = [];
+    for (let i = 0; i < pts.length; i++) { if (q.length && Math.hypot(pts[i][0] - q[q.length - 1][0], pts[i][1] - q[q.length - 1][1]) < 1e-6) { f[f.length - 1] = f[f.length - 1] || fl[i]; continue; } q.push(pts[i]); f.push(fl[i]); }
+    let closeFl = false;
+    if (q.length > 1 && Math.hypot(q[0][0] - q[q.length - 1][0], q[0][1] - q[q.length - 1][1]) < 1e-6) { closeFl = f.pop(); q.pop(); }
+    if (q.length >= 3 && Math.abs(area2(q)) > 1e-6) out.push({ pts: q, curve: f.slice(1).concat([closeFl]) });
+    pts = null; fl = null;
+  };
+  for (const c of cmds) {
+    if (c.type === 'M') { close(); pts = [[c.x, -c.y]]; fl = [false]; cx = c.x; cy = c.y; }
+    else if (c.type === 'L') { if (!pts) { pts = [[cx, -cy]]; fl = [false]; } pts.push([c.x, -c.y]); fl.push(false); cx = c.x; cy = c.y; }
+    else if (c.type === 'Q' || c.type === 'C') {
+      if (!pts) { pts = [[cx, -cy]]; fl = [false]; }
+      const P = c.type === 'Q' ? [[cx, cy], [c.x1, c.y1], [c.x, c.y]] : [[cx, cy], [c.x1, c.y1], [c.x2, c.y2], [c.x, c.y]];
+      let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      const n = Math.max(2, Math.min(8, Math.ceil(L / 0.06)));
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, u = 1 - t; let x, y;
+        if (P.length === 3) { x = u * u * P[0][0] + 2 * u * t * P[1][0] + t * t * P[2][0]; y = u * u * P[0][1] + 2 * u * t * P[1][1] + t * t * P[2][1]; }
+        else { x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0]; y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1]; }
+        pts.push([x, -y]); fl.push(true);
+      }
+      cx = c.x; cy = c.y;
+    } else if (c.type === 'Z') close();
+  }
+  close(); return out;
+}
+// 文字列 → 輪郭（em単位、左下を(0,0)に）
+async function buildTextShape(text, key, weight) {
+  await loadOpentype(); const faces = await fontFaces(key, weight);
+  let x = 0; const loops = [], missing = [];
+  for (const ch of [...text]) {
+    if (ch === ' ') { x += 0.3; continue; } if (ch === '　') { x += 1; continue; }
+    const cp = ch.codePointAt(0); let glyph = null, font = null;
+    for (const fc of faces.filter(f => f.ranges.some(([a, b]) => cp >= a && cp <= b))) { const f = await loadFontFile(fc.url); const g = f.charToGlyph(ch); if (g && g.index > 0) { glyph = g; font = f; break; } }
+    if (!glyph) { missing.push(ch); x += 0.5; continue; }
+    loops.push(...flattenGlyphPath(glyph.getPath(x, 0, 1).commands));
+    x += glyph.advanceWidth / font.unitsPerEm;
+  }
+  if (!loops.length) return { loops: [], missing };
+  let mn = [Infinity, Infinity], mx = [-Infinity, -Infinity];
+  for (const L of loops) for (const p of L.pts) { mn = [Math.min(mn[0], p[0]), Math.min(mn[1], p[1])]; mx = [Math.max(mx[0], p[0]), Math.max(mx[1], p[1])]; }
+  for (const L of loops) L.pts = L.pts.map(p => [p[0] - mn[0], p[1] - mn[1]]);
+  return { loops, w: mx[0] - mn[0], h: mx[1] - mn[1], missing };
+}
+function windNum(pt, loops) {
+  let w = 0;
+  for (const L of loops) { const P = L.pts; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; const s = (b[0] - a[0]) * (pt[1] - a[1]) - (pt[0] - a[0]) * (b[1] - a[1]); if (a[1] <= pt[1]) { if (b[1] > pt[1] && s > 0) w++; } else if (b[1] <= pt[1] && s < 0) w--; } }
+  return w;
+}
+// 面の内側の1点（いちばん大きい三角形の重心）
+function faceInnerPt(geo, fid) {
+  const f = geo.F.get(fid); let best = null, ba = -1;
+  for (const t of triFace(geo, f)) { const [A, B, C] = t.map(id => geo.P(id)); const a = vlen(vcross(vsub(B, A), vsub(C, A))); if (a > ba) { ba = a; best = vsc(vadd(vadd(A, B), C), 1 / 3); } }
+  return best || geo.P(f.outer[0]);
+}
+// 文字の輪郭（平面上の座標・mm）を、平面 pl（o, u, v, n）の上に面として描く。depth > 0 なら押し出す
+function placeTextGeo(geo, loops, pl, cam, depth) {
+  const n = pl.n, [cn, cw] = canon(n, vdot(n, pl.o));
+  const inP = p => Math.abs(vdot(cn, p) - cw) < PTOL;
+  const to2 = q => { const d = vsub(q, pl.o); return [vdot(d, pl.u), vdot(d, pl.v)]; };
+  const to3 = q => vadd(vadd(pl.o, vsc(pl.u, q[0])), vsc(pl.v, q[1]));
+  const onPlane = () => [...geo.F].filter(([, f]) => Math.abs(vdot(f.n, cn)) > 0.9999 && inP(geo.P(f.outer[0]))).map(([id]) => id);
+  const oldPolys = onPlane().map(id => { const f = geo.F.get(id); return { o: f.outer.map(i => to2(geo.P(i))), h: f.holes.map(h => h.map(i => to2(geo.P(i)))) }; });
+  const inOld = pt => oldPolys.some(o => pip2(pt, o.o) && !o.h.some(h => pip2(pt, h)));
+  const filledPt = id => windNum(to2(faceInnerPt(geo, id)), loops) !== 0;
+  // 1) 輪郭の線を引き、その平面の面を作り直す
+  const segs = [];
+  for (const L of loops) {
+    const ids = L.pts.map(q => geo.addVertex(to3(q)));
+    for (let i = 0; i < ids.length; i++) { const a = ids[i], b = ids[(i + 1) % ids.length]; if (a === b) continue; geo.addEdge(a, b, L.curve[i] ? { curve: true } : {}); segs.push([geo.P(a).slice(), geo.P(b).slice()]); }
+  }
+  const fresh = []; geo.reface(cn, cw, { newSegs: segs, prefN: n, freshOut: fresh });
+  // 2) 文字の外（「O」の内側など）にできた余分な面を消す。もともと面があった所はそのまま
+  for (const id of fresh) { if (!geo.F.has(id)) continue; const pt = to2(faceInnerPt(geo, id)); if (windNum(pt, loops) === 0 && !inOld(pt)) geo.F.delete(id); }
+  // 3) 文字の中で輪郭が重なっていた所の線を消して、1つの面にまとめる
+  const filled = new Set(onPlane().filter(filledPt)); const ef = geo.edgeFaces(); let rm = false;
+  for (const [eid, e] of [...geo.E]) { const fs = ef.get(geo.key(e.a, e.b)); if (fs && fs.length === 2 && filled.has(fs[0]) && filled.has(fs[1])) { geo.removeEdge(eid); rm = true; } }
+  if (rm) geo.reface(cn, cw, {});
+  const pv = new Set(); for (const [id, v] of geo.V) if (inP(v.p)) pv.add(id);
+  geo.healCollinear(pv); geo.removeOrphans();
+  const letterPts = onPlane().filter(filledPt).map(id => faceInnerPt(geo, id));
+  // 4) 押し出す
+  if (depth > 1e-6) {
+    for (const p of letterPts) {
+      const pt = to2(p);
+      const fid = onPlane().find(id => { const f = geo.F.get(id); return pip2(pt, f.outer.map(i => to2(geo.P(i)))) && !f.holes.some(h => pip2(pt, h.map(i => to2(geo.P(i))))); });
+      if (fid == null) continue; const f = geo.F.get(fid);
+      geo.pushPull(fid, depth * (vdot(f.n, n) >= 0 ? 1 : -1));
+    }
+  }
+  return letterPts.length;
+}
+const textSpec = Object.assign({ text: 'ABC', font: 'gothic', weight: 700, size: 20, depth: 0 }, settings.textSpec || {});
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function openTextDialog() {
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="ei-row"><label>文字</label><input type="text" id="txT" maxlength="20" value="${escAttr(textSpec.text)}" style="font-size:15px"></div>
+  <div class="ei-row"><label>書体</label><select id="txF" style="flex:1">${Object.entries(TEXT_FONTS).map(([k, f]) => `<option value="${k}" ${textSpec.font === k ? 'selected' : ''}>${f.name}</option>`).join('')}</select></div>
+  <div class="ei-row"><label>太さ</label><select id="txW" style="flex:1"><option value="400" ${textSpec.weight == 400 ? 'selected' : ''}>ふつう</option><option value="700" ${textSpec.weight == 700 ? 'selected' : ''}>太字</option></select></div>
+  <div class="ei-row"><label>文字の大きさ</label><input type="text" id="txS" value="${fmtNum(textSpec.size)}"><span>mm</span></div>
+  <div class="ei-row"><label>押し出す厚み</label><input type="text" id="txD" value="${fmtNum(textSpec.depth)}"><span>mm</span></div>
+  <div class="note">文字の大きさは、全角1文字分の高さです。押し出す厚みを 0 にすると、文字の形の面だけができます（あとからプッシュ/プルで押し出せます）。20文字まで。日本語も使えます。<br>はじめて使う書体は、フォントの読み込みに少し時間がかかります。</div>
+  <div class="btnrow" style="margin-top:10px"><button class="btn primary" id="txOk">置く場所を選ぶ</button><button class="btn" id="txNg">やめる</button></div>`;
+  openModal('3Dテキスト', d);
+  const T = d.querySelector('#txT'); setTimeout(() => { T.focus(); T.select(); }, 50);
+  const ok = async () => {
+    const text = T.value.replace(/[\r\n]/g, '').slice(0, 20), size = parseLen(d.querySelector('#txS').value), depth = parseLen(d.querySelector('#txD').value || '0');
+    if (!text.trim()) { toast('文字を入力してください'); return; }
+    if (!(size > 0)) { toast('文字の大きさを数値で入力してください（例：20）'); return; }
+    if (depth == null || depth < 0) { toast('押し出す厚みは 0 以上の数値にしてください'); return; }
+    Object.assign(textSpec, { text, font: d.querySelector('#txF').value, weight: +d.querySelector('#txW').value, size, depth });
+    settings.textSpec = Object.assign({}, textSpec); saveSettings(); closeModal();
+    const t = tools.text3d; t.shape = null; t.loading = true; toast('フォントを読み込んでいます…');
+    try {
+      const sh = await buildTextShape(textSpec.text, textSpec.font, textSpec.weight); t.loading = false;
+      if (!sh.loops.length) { toast('この書体では、入力した文字の形が見つかりませんでした'); return; }
+      if (tool !== t) { t.skipDialog = true; setTool('text3d'); } t.shape = sh;
+      setHint('文字を置きたい場所（床や面の上）をクリック。文字の左下がクリックした点になります。数字を打つと文字の大きさ（mm）を変えられます');
+      toast(sh.missing.length ? `この書体にない文字は飛ばしました：${sh.missing.join('')}` : '置きたい場所をクリックしてください');
+    } catch (err) { t.loading = false; console.error(err); toast('文字を準備できませんでした：' + (err.message || err) + '（インターネット接続や cdn.jsdelivr.net へのアクセスを確認してください）'); }
+  };
+  d.querySelector('#txOk').onclick = ok; d.querySelector('#txNg').onclick = () => { closeModal(); if (tool.id === 'text3d' && !tools.text3d.shape) setTool('select'); };
+  d.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) ok(); }));
+}
+tools.text3d = {
+  id: 'text3d', name: '3Dテキスト', key: '', vcbLabel: '大きさ',
+  hint: '出てきた画面で文字を入力し「置く場所を選ぶ」→ 置きたい場所（床や面の上）をクリック。文字の左下がクリックした点になります',
+  activate() { this.last = null; if (this.skipDialog) { this.skipDialog = false; return; } this.shape = null; openTextDialog(); },
+  plane(r) {
+    let pl = planeFromInf(r); let n = pl.n;
+    if (vdot(n, vsub(camPos(), r.p)) < 0) n = vsc(n, -1);
+    let o = r.p;
+    const fh = r.face; if (fh && fh.geo && fh.fid != null && fh.geo.F.has(fh.fid) && Math.abs(Math.abs(vdot(fh.geo.F.get(fh.fid).n, n)) - 1) < 1e-6) { const f = fh.geo.F.get(fh.fid); o = projPlane(r.p, n, vdot(n, fh.geo.P(f.outer[0]))); }
+    pl = makePlane(n, o); pl.o = o; return pl;
+  },
+  scaled() { const s = textSpec.size; return this.shape.loops.map(L => ({ pts: L.pts.map(p => [p[0] * s, p[1] * s]), curve: L.curve })); },
   move(e) {
-    if (!this.b) { const r = inferStart(e); this.last = r; showInf(r, e); if (fixedN()) showPlaneGrid(r && r.p); return; }
-    const r = infer(e, Object.assign({ from: this.b, plane: this.pl }, planeAxes(this.pl))); if (!r) return;
-    this.r = vdist(r.p, this.b); showInf(r, e, this.b);
-    const c = vadd(this.b, vsc(this.n, this.r)); setPreviewSegs(this.circles(c, this.r), 0x1f6feb);
-    setVCB('半径', fmtNum(this.r)); setLabel('sp', r.p, `半径 ${fmtLen(this.r)}（直径 ${fmtLen(this.r * 2)}）`);
+    if (!this.shape) return;
+    const r = inferStart(e); this.last = r; if (!r) return; showInf(r, e); if (fixedN()) showPlaneGrid(r.p);
+    const pl = this.plane(r), s = textSpec.size, segs = [];
+    const to3 = q => vadd(vadd(pl.o, vsc(pl.u, q[0] * s)), vsc(pl.v, q[1] * s));
+    for (const L of this.shape.loops) for (let i = 0; i < L.pts.length; i++) segs.push([to3(L.pts[i]), to3(L.pts[(i + 1) % L.pts.length])]);
+    setPreviewSegs(segs, 0x1f6feb);
+    setLabel('tx', to3([this.shape.w, this.shape.h]), `${fmtLen(this.shape.w * s)} × ${fmtLen(this.shape.h * s)}`); setVCB('大きさ', fmtNum(s));
   },
   click(e) {
-    if (!this.b) {
-      const r = this.last || inferStart(e); if (!r) return; this.b = r.p.slice(); this.pl = planeFromInf(r); this.r = 0;
-      let n = this.pl.n; if (!(r.face && r.face.n) && vdot(n, vsub(camPos(), this.b)) < 0) n = vsc(n, -1); this.n = n; return;
-    }
-    this.finish(this.r);
-  },
-  finish(r) {
-    if (!(r > 0.01)) { toast('大きさが0です'); return; }
-    const c = vadd(this.b, vsc(this.n, r)); const nLon = Math.max(8, settings.circleSegs), nLat = Math.max(4, Math.round(nLon / 2));
-    if (ctx) activeGeo().addSphere(c, r, nLon, nLat);
-    else { const ng = new Geo(); ng.addSphere(c, r, nLon, nLat); const gid = model.nextGid++; model.groups.push({ id: gid, name: '球' + gid, kind: 'sphere', geo: ng }); clearSel(); sel.groups.add(gid); }
-    this.b = null; clearPreview(); clearLabels('sp'); hideInf(); commit();
-    toast(`球をつくりました（面 ${nLon * nLat} 枚の多面体）。ほかの形とくっつかないよう、グループになっています`);
+    if (this.loading) { toast('フォントを読み込み中です。少し待ってください'); return; }
+    if (!this.shape) { openTextDialog(); return; }
+    const r = this.last || inferStart(e); if (!r) return;
+    const pl = this.plane(r), loops = this.scaled(), depth = textSpec.depth, geo = activeGeo();
+    clearPreview(); clearLabels('tx'); hideInf(); toast('文字を作っています…');
+    setTimeout(() => {
+      try { placeTextGeo(geo, loops, pl, camPos(), depth); }
+      catch (err) { console.error(err); restoreSnap(lastSnap); toast('文字を作れませんでした。大きさや置く場所を変えて試してください'); return; }
+      commit();
+      if (depth > 0) { setTool('select'); toast('文字を置きました'); }
+      else { setTool('pushpull'); toast('文字の面ができました。文字の面をクリックして押し出しましょう（面をダブルクリックで前回と同じ距離）'); }
+    }, 30);
   },
   vcb(t) {
-    const m = zen(t).trim().toLowerCase().match(/^(\d+)\s*s$/); if (m) { settings.circleSegs = Math.max(8, Math.min(128, +m[1])); saveSettings(); toast(`球の経線の数を ${settings.circleSegs} にしました`); return; }
-    const r = parseLen(t); if (!(r > 0)) { toast('半径を数値で入力してください（例：500、1m）'); return; }
-    if (!this.b) { toast('先に置く場所をクリックしてください'); return; } this.finish(r);
+    const s = parseLen(t); if (!(s > 0)) { toast('文字の大きさを数値で入力してください（例：20、2cm）'); return; }
+    textSpec.size = s; settings.textSpec = Object.assign({}, textSpec); saveSettings(); toast(`文字の大きさを ${fmtLen(s)} にしました`);
   },
-  deactivate() { clearLabels('sp'); }
+  deactivate() { clearLabels('tx'); this.loading = false; }
 };
 
 // ---- プッシュ/プル ----
@@ -1931,7 +2175,7 @@ function drawDims(force) {
     if (Math.hypot(sx, sy) > 1 ? (nx * sx + ny * sy) < 0 : ny > 0) { nx = -nx; ny = -ny; }
     let ang = Math.atan2(dy, dx) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
     const mx = (A2.x + B2.x) / 2 + nx * 9, my = (A2.y + B2.y) / 2 + ny * 9;
-    const txt = fmtNum(vdist(d.a, d.b));
+    const txt = (d.kind === 'r' ? 'R' : d.kind === 'd' ? 'φ' : '') + fmtNum(vdist(d.a, d.b));
     body += `<text class="${d === dimPrev ? '' : 'dimtxt'}" data-id="${d.id}" x="${f(mx)}" y="${f(my)}" transform="rotate(${f(ang)} ${f(mx)} ${f(my)})" text-anchor="middle" dominant-baseline="central" font-size="12.5" fill="${col}" stroke="#fff" stroke-width="3.5" paint-order="stroke" style="font-variant-numeric:tabular-nums">${txt}</text>`;
     out += `<g stroke="${col}" stroke-width="1">${body}</g>`;
   }
@@ -1942,7 +2186,7 @@ function moveDimsWith(origPts, fn) {
   if (!model.dims || !model.dims.length || !origPts.length) return;
   const on = q => origPts.some(p => Math.abs(p[0] - q[0]) < 0.05 && Math.abs(p[1] - q[1]) < 0.05 && Math.abs(p[2] - q[2]) < 0.05);
   for (const d of model.dims) {
-    const ma = on(d.a), mb = on(d.b); if (!ma && !mb) continue;
+    let ma = on(d.a), mb = on(d.b); if (d.kind === 'r' && mb) ma = true; if (!ma && !mb) continue;
     const na = ma ? fn(d.a) : d.a, nb = mb ? fn(d.b) : d.b;
     let o = d.o;
     if (ma && mb) o = vsub(fn(vadd(d.a, d.o)), fn(d.a));
@@ -1956,7 +2200,29 @@ function vertAt(p) {
   return null;
 }
 // 寸法の長さを入力 → 端についている形を伸び縮みさせる
+// 円の半径を変える（同じ軸・同じ半径の円＝円柱の上下や穴の上下もいっしょに）
+function resizeCircle(k, ci, newR) {
+  if (!(newR > 0)) { toast('半径（直径）を正の数で入力してください'); return false; }
+  if (Math.abs(newR - ci.r) < 1e-6) return true;
+  const geo = geoByKey(k), kk = newR / ci.r, nn = ci.n, vs = new Set();
+  for (const c2 of circlesOf(k).list) {
+    if (Math.abs(c2.r - ci.r) > circTol(ci) || Math.abs(Math.abs(vdot(c2.n, nn)) - 1) > 1e-4 || vlen(vcross(vsub(c2.c, ci.c), nn)) > 0.05) continue;
+    c2.verts.forEach(v => vs.add(v));
+  }
+  const fn = p => { const q = vadd(ci.c, vsc(nn, vdot(vsub(p, ci.c), nn))); return vadd(q, vsc(vsub(p, q), kk)); };
+  const rd = model.dims.filter(d => (d.kind === 'r' || d.kind === 'd') && Math.abs(vdist(d.a, d.b) - (d.kind === 'd' ? 2 : 1) * ci.r) < circTol(ci) && vlen(vcross(vsub(d.kind === 'd' ? vsc(vadd(d.a, d.b), 0.5) : d.a, ci.c), nn)) < 0.05).map(d => ({ d, a: d.a.slice(), b: d.b.slice() }));
+  const orig = [...vs].map(v => geo.P(v).slice());
+  geo.transformVerts(vs, fn); moveDimsWith(orig, fn);
+  for (const x of rd) { x.d.a = fn(x.a); x.d.b = fn(x.b); }
+  commit(); toast(`半径を ${fmtLen(newR)}（直径 ${fmtLen(newR * 2)}）にしました`); return true;
+}
 function resizeByDim(d, newL) {
+  if (d && (d.kind === 'r' || d.kind === 'd')) {
+    if (!(newL > 0)) { toast('長さを正の数で入力してください'); return false; }
+    const keys = ctx ? [activeKey()] : visibleKeys(); const c = d.kind === 'd' ? vsc(vadd(d.a, d.b), 0.5) : d.a, r0 = vdist(d.a, d.b) / (d.kind === 'd' ? 2 : 1);
+    for (const k of keys) { const ci = circlesOf(k).list.find(x => vdist(x.c, c) < 0.05 && Math.abs(x.r - r0) < circTol(x)); if (ci) return resizeCircle(k, ci, d.kind === 'd' ? newL / 2 : newL); }
+    toast('この寸法の円が見つかりませんでした'); return false;
+  }
   if (!d) return false; const L = vdist(d.a, d.b);
   if (!(newL > 0)) { toast('長さを正の数で入力してください（例：1200、1.2m）'); return false; }
   if (L < 1e-6) return false; if (Math.abs(newL - L) < 1e-6) return true;
@@ -2005,9 +2271,9 @@ $('#dimsvg').addEventListener('pointerdown', e => {
 });
 tools.tape = {
   id: 'tape', name: '寸法', key: 'T', vcbLabel: '長さ',
-  hint: '測りたい2点をクリック → 寸法線を置く位置をクリック。寸法は画面に残ります。寸法の数字をクリックすると、長さを入力して形の大きさを変えられます',
-  activate() { this.a = null; this.b = null; this.post = null; },
-  cancel() { if (this.a) { this.a = null; this.b = null; dimPrev = null; clearPreview(); clearLabels('tp_'); hideInf(); setHint(this.hint); return true; } return false; },
+  hint: '測りたい2点をクリック → 寸法線を置く位置をクリック。円の半径は「円の中心」（紫の点）と円周の点、直径は円周の向かい合う2点をクリック。寸法の数字をクリックすると、長さを入力して形の大きさを変えられます',
+  activate() { this.a = null; this.b = null; this.post = null; this.kind = null; },
+  cancel() { if (this.a) { this.a = null; this.b = null; this.kind = null; dimPrev = null; clearPreview(); clearLabels('tp_'); hideInf(); setHint(this.hint); return true; } return false; },
   offsetFor(e) {
     const ray = setRay(e), P = ptr(e), M = vsc(vadd(this.a, this.b), 0.5), u = vnorm(vsub(this.b, this.a)), st = niceStep(); let best = null;
     for (const ax of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
@@ -2018,22 +2284,33 @@ tools.tape = {
     }
     return best ? best.o : [0, 0, 0];
   },
+  // 2点が「円の中心と円周」なら半径、「円周の向かい合う2点」なら直径
+  kindFor(a, b) {
+    const keys = ctx ? [activeKey()] : visibleKeys(); const A = circleNear(a, keys), B = circleNear(b, keys);
+    const same = A && B && A.ci === B.ci;
+    if (same && A.center !== B.center) { const ci = A.ci, q = A.center ? b : a; const u = vnorm(vsub(q, ci.c)); return { kind: 'r', ci, a: ci.c.slice(), b: vadd(ci.c, vsc(u, ci.r)) }; }
+    if (same && !A.center && !B.center && vdist(vsc(vadd(a, b), 0.5), A.ci.c) < Math.max(0.1, A.ci.r * 0.06)) { const ci = A.ci, u = vnorm(vsub(b, a)); return { kind: 'd', ci, a: vsub(ci.c, vsc(u, ci.r)), b: vadd(ci.c, vsc(u, ci.r)) }; }
+    return null;
+  },
   move(e) {
-    if (this.b) { dimPrev = { id: -1, a: this.a, b: this.b, o: this.offsetFor(e) }; drawDims(true); return; }
+    if (this.b) { dimPrev = Object.assign({ id: -1, a: this.a, b: this.b, o: this.offsetFor(e) }, this.kind ? { kind: this.kind } : {}); drawDims(true); return; }
     const r = infer(e, { from: this.a }); this.last = r; showInf(r, e, this.a); if (!r || !this.a) return;
-    const L = vdist(this.a, r.p); setVCB('長さ', fmtNum(L)); setLabel('tp_', vsc(vadd(this.a, r.p), 0.5), fmtLen(L));
-    setPreviewSegs([[this.a, r.p]], 0xd9480f);
+    const L = vdist(this.a, r.p); setVCB('長さ', fmtNum(L)); const kd = this.kindFor(this.a, r.p);
+    setLabel('tp_', vsc(vadd(this.a, r.p), 0.5), kd ? (kd.kind === 'r' ? `半径 ${fmtLen(kd.ci.r)}（直径 ${fmtLen(kd.ci.r * 2)}）` : `直径 ${fmtLen(kd.ci.r * 2)}（半径 ${fmtLen(kd.ci.r)}）`) : fmtLen(L));
+    setPreviewSegs([[this.a, r.p]], kd ? C_CEN : 0xd9480f);
   },
   click(e) {
     if (this.b) {
-      const d = { id: model.nextDid++, a: this.a.slice(), b: this.b.slice(), o: this.offsetFor(e) };
-      model.dims.push(d); this.a = this.b = null; dimPrev = null; this.post = d.id; commit(); drawDims(true);
+      const d = Object.assign({ id: model.nextDid++, a: this.a.slice(), b: this.b.slice(), o: this.offsetFor(e) }, this.kind ? { kind: this.kind } : {});
+      model.dims.push(d); this.a = this.b = null; this.kind = null; dimPrev = null; this.post = d.id; commit(); drawDims(true);
       setHint('寸法を置きました。続けて数字を入れて Enter を押すと、その長さに形を変えられます'); setVCB('長さ', ''); return;
     }
     const r = this.last || infer(e); if (!r) return;
     if (!this.a) { this.a = r.p.slice(); this.post = null; return; }
     if (vdist(this.a, r.p) < 1e-6) return;
     this.b = r.p.slice(); clearLabels('tp_'); clearPreview(); hideInf();
+    const kd = this.kindFor(this.a, this.b); this.kind = kd ? kd.kind : null;
+    if (kd) { this.a = kd.a; this.b = kd.b; setHint(`${kd.kind === 'r' ? '半径' : '直径'} ${fmtLen(vdist(kd.a, kd.b))}（${kd.kind === 'r' ? '直径' : '半径'} ${fmtLen(kd.kind === 'r' ? kd.ci.r * 2 : kd.ci.r)}）　寸法線を置く位置をクリック`); this.move(e); return; }
     const dd = vsub(this.b, this.a); setHint(`長さ ${fmtLen(vlen(dd))}（X ${fmtNum(dd[0])}　Y ${fmtNum(dd[1])}　Z ${fmtNum(dd[2])} mm）　寸法線を置く位置をクリック`);
     this.move(e);
   },
@@ -2078,7 +2355,7 @@ const INSTRUCT = {
   bezier: { d: '点を順につないで、直線と曲線のまじった形を描きます（イラストソフトのペンツールと同じ使い方）。下絵をなぞるのにも便利です。', s: ['<b>クリック</b>：角の点（直線でつながる）', '<b>クリックしたままドラッグ</b>：なめらかな点（青いハンドルが出て、曲線でつながる）', '最初の点をクリック：閉じて面になる', '<span class="kbd">Enter</span>：閉じずに終わる'], k: '青いハンドルをドラッグ：曲がり方を直す（<span class="kbd">Alt</span>を押しながらで片側だけ）<br>置いた点をドラッグ：点を動かす　<span class="kbd">Backspace</span>：1つ戻す<br>2つの点の間の曲線はベジェ曲線<br><b>B(t) = (1−t)³P₀ + 3(1−t)²t P₁ + 3(1−t)t² P₂ + t³P₃</b><br>（P₀・P₃が点、P₁・P₂がハンドル）で計算し、数字で入力した「分割数」の本数の線で表します' },
   imgedit: { d: '選んだ下絵（画像）の大きさと位置を変えます。', s: ['選択ツールで画像をクリックすると選ばれ、四隅にオレンジの点が出る', '角の点をドラッグ：大きさを変える（縦横の比率はそのまま）', '画像の中をドラッグ：動かす', '画像の外をクリック or <span class="kbd">Esc</span>：選択をやめる'], k: '数字で幅を入力（例：<b>9100</b>、<b>9.1m</b>、<b>50%</b>）<br>実際の寸法に正確に合わせるなら「2点で大きさを合わせる」が便利' },
   imgscale: { d: '下絵を実際の寸法に合わせます。', s: ['下絵の上で、長さの分かる1点目をクリック', '2点目をクリック', '実際の長さを入力して <span class="kbd">Enter</span>'], k: '例：間取り図の「3640」の寸法線の両端をクリックして <b>3640</b> と入力' },
-  sphere: { d: '球をつくります。ほかの形とくっつかないよう、グループとしてできあがります。', s: ['置きたい場所（床や面の上）をクリック', 'マウスを動かして大きさを決める', 'クリックで確定'], k: '数字で半径を入力（例：<b>500</b>、<b>1m</b>）<br>球は、たくさんの小さな平らな面（四角形と三角形）を組み合わせた<b>多面体</b>で近似しています。「<b>96s</b>」のように入力すると経線を増やしてなめらかにできる（データは増える）<br>作図平面を「正面」などにすると、壁などの縦の面にくっつけて置ける<br><b>大きさを変える</b>：球をクリックして選び、右の「エンティティ情報」で直径を入力（尺度ツールの角のグリップでも変えられる）' },
+  text3d: { d: '文字を入力して、文字の形の面（または立体）を作ります。日本語も使えます。', s: ['出てきた画面で文字・書体・大きさ・押し出す厚みを決めて「置く場所を選ぶ」', '置きたい場所（床や面の上）をクリック（文字の左下がその点になる）', '厚みを 0 にしたときは、続けてプッシュ/プルで文字を押し出す'], k: '置く前に数字を打つと、文字の大きさ（mm）を変えられる<br>大きさは<b>全角1文字分の高さ</b>（小さい文字や記号は、それより低くなる）<br>立体の面の上に置くと、その面に文字が描かれる。押し出すと浮き出し、<b>マイナス</b>の距離で押し込むと彫り込みになる<br>3Dプリンタで出すなら、文字の線の太さが 1mm 以上になるよう、大きめ・太字にする<br>書体：Noto Sans JP、M PLUS Rounded 1c、Noto Serif JP（SIL Open Font License）' },
   rect: { d: '長方形の面を描きます。床にも、立体の面の上にも描けます。', s: ['1つ目の角をクリック', '2つ目の角をクリック'], k: '数字で「幅,奥行」を入力（例：<b>3600,2700</b>、<b>3.6m,2.7m</b>）<br>「正方形」と表示されたら正方形' },
   circle: { d: '円（正多角形）の面を描きます。押し出すと円柱になります。', s: ['中心をクリック', '大きさを決めてクリック'], k: '数字で半径を入力。「<b>32s</b>」と入力すると辺の数を32に<br>辺の数を増やすとなめらかになるが、データは増える' },
   pushpull: { d: '面を押したり引いたりして立体にします。いちばんよく使う道具です。', s: ['面をクリック', 'マウスを動かして高さを決める', 'クリックで確定'], k: '数字で距離を入力。確定した直後に数字を打つと、距離を直せる<br>反対側の面まで押し込むと穴があく<br>面を<b>ダブルクリック</b>：前回と同じ距離で押し出す' },
@@ -2086,7 +2363,7 @@ const INSTRUCT = {
   move: { d: '選んだものを動かします。Ctrlでコピーもできます。', s: ['動かすものを選ぶ（または、そのままクリック）', '基準の点をクリック', '移動先をクリック'], k: '数字で距離を入力<br><span class="kbd">Ctrl</span> コピーに切り替え<br>コピー直後に「<b>5x</b>」：同じ間隔で5つ並べる／「<b>/4</b>」：間を4等分<br>線や頂点だけ動かすと形が変形する（屋根づくりに便利）' },
   rotate: { d: '選んだものを回します。', s: ['回すものを選ぶ', '回転の中心をクリック', '基準の方向をクリック', '回したい方向をクリック'], k: '15°ごとに吸い付く。数字で角度を入力<br>面の上で始めると、その面に垂直な軸で回る<br><span class="kbd">→</span><span class="kbd">←</span><span class="kbd">↑</span> 回転軸を赤・緑・青に固定<br><span class="kbd">Ctrl</span> コピー（直後に「<b>6x</b>」で円形に並べる）' },
   scale: { d: '選んだものの大きさを変えます。縦・横・高さを別々に変えて、比率を変えることもできます。', s: ['大きさを変えるものを選ぶ（トリプルクリックで形全体）', '周りに出る緑の点（グリップ）をドラッグ'], k: '<b>角</b>の点：全体を同じ比率で<br><b>辺の中央</b>の点：2つの方向を<br><b>面の中央</b>の点：1つの方向だけ（細長くする・平たくする）<br><span class="kbd">Ctrl</span>を押しながら：中心を基準に<br>数字：倍率（<b>1.5</b>）、長さ（<b>3000mm</b>）、2方向なら <b>2,0.5</b><br><b>-1</b>：鏡に映したように反転' },
-  tape: { d: '製図のような寸法線をつけます。寸法は画面に残り、保存もされます。', s: ['測りたい1点目をクリック', '2点目をクリック', '寸法線を置く位置をクリック（形から少し離す）'], k: '<b>形の大きさを数字で決める</b>：寸法を置いた直後に数字を入れて <span class="kbd">Enter</span>（例：<b>1200</b>、<b>1.2m</b>）<br>置いてある寸法は、数字をクリックすると長さを入力できる（選択ツールではダブルクリック）<br>長さを変えると、寸法の終わりの点がある側が伸び縮みする<br>形を動かすと、角についている寸法もいっしょに動く<br>寸法を消す：選択ツールで数字をクリックして <span class="kbd">Delete</span>、または消しゴムで数字をクリック' },
+  tape: { d: '製図のような寸法線をつけます。寸法は画面に残り、保存もされます。', s: ['測りたい1点目をクリック', '2点目をクリック', '寸法線を置く位置をクリック（形から少し離す）'], k: '<b>円の半径</b>：紫の「円の中心」と円周の点をクリック → <b>R</b>（radius）の寸法<br><b>円の直径</b>：円周の向かい合う2点をクリック → <b>φ</b>（ファイ）の寸法<br>円の線や面を選択ツールで選ぶと、右の「エンティティ情報」でも半径・直径を見たり変えたりできる<br><b>形の大きさを数字で決める</b>：寸法を置いた直後に数字を入れて <span class="kbd">Enter</span>（例：<b>1200</b>、<b>1.2m</b>）<br>置いてある寸法は、数字をクリックすると長さを入力できる（選択ツールではダブルクリック）<br>長さを変えると、寸法の終わりの点がある側が伸び縮みする<br>形を動かすと、角についている寸法もいっしょに動く<br>寸法を消す：選択ツールで数字をクリックして <span class="kbd">Delete</span>、または消しゴムで数字をクリック' },
   paint: { d: '面に色（マテリアル）を塗ります。', s: ['右の「マテリアル」で色を選ぶ', '面をクリック'], k: '<span class="kbd">Alt</span>＋クリック：その面の色を拾う<br>面の<b>裏側</b>は青みがかった灰色で表示される' },
   orbit: { d: '視点をぐるっと回します。', s: ['ドラッグする'], k: 'どの道具を使っていても、中ボタンドラッグで回せる' },
   pan: { d: '視点を平行に動かします。', s: ['ドラッグする'], k: 'どの道具を使っていても、Shift＋中ボタンドラッグで動かせる' },
@@ -2103,8 +2380,8 @@ const ICONS = {
   eraser: '<path d="M4 15 13 6l7 7-6 6H8z" fill="#f4a3b4" stroke="#222"/><path d="M8.5 10.5l7 7" stroke="#222"/><path d="M8 19h12" stroke="#222"/>',
   line: '<path d="M4 20 16 4l3 2L8 21z" fill="#f5d36b" stroke="#222"/><path d="M4 20l1-3 3 2z" fill="#222"/>',
   rect: '<rect x="4" y="6" width="16" height="12" fill="#dbe6f7" stroke="#222"/>',
-  sphere: '<circle cx="12" cy="12" r="8.5" fill="#dbe6f7" stroke="#222"/><ellipse cx="12" cy="12" rx="8.5" ry="3" fill="none" stroke="#222" stroke-width=".8"/><ellipse cx="12" cy="12" rx="3" ry="8.5" fill="none" stroke="#222" stroke-width=".8"/>',
   bezier: '<path d="M3 19C6 5 18 19 21 5" fill="none" stroke="#222" stroke-width="1.6"/><path d="M3 19 7 8M21 5 17 16" stroke="#5b6b7c" stroke-dasharray="1.5 1.5"/><rect x="5.5" y="6.5" width="3" height="3" fill="#1f6feb" stroke="none"/><rect x="15.5" y="14.5" width="3" height="3" fill="#1f6feb" stroke="none"/>',
+  text3d: '<path d="M7 4h10l2 2H9z" fill="#9ec0f7" stroke="#222"/><path d="M5 6h12v4h-3.5v10h-5V10H5z" fill="#dbe6f7" stroke="#222"/><path d="M17 6l2 0v4l-2 0M13.5 20l2 0V10" fill="none" stroke="#222"/>',
   circle: '<circle cx="12" cy="12" r="8" fill="#dbe6f7" stroke="#222"/><path d="M12 12h8" stroke="#d62020"/>',
   pushpull: '<path d="M4 15l8 4 8-4-8-4z" fill="#dbe6f7" stroke="#222"/><path d="M12 15V4M8.5 7.5 12 4l3.5 3.5" stroke="#d62020" stroke-width="1.8" fill="none"/>',
   offset: '<rect x="3" y="4" width="18" height="16" fill="#dbe6f7" stroke="#222"/><rect x="7" y="8" width="10" height="8" fill="#fff" stroke="#d62020"/>',
@@ -2132,7 +2409,7 @@ const ICONS = {
   xray: '<rect x="4" y="4" width="12" height="12" fill="#dbe6f7" fill-opacity=".5" stroke="#222"/><rect x="8" y="8" width="12" height="12" fill="#dbe6f7" fill-opacity=".5" stroke="#222"/>'
 };
 const svgIcon = id => `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.3">${ICONS[id] || ''}</svg>`;
-const TB = [['select', 'eraser'], ['line', 'bezier', 'rect', 'circle', 'sphere'], ['pushpull', 'offset'], ['move', 'scale'], ['tape', 'paint'], ['@extents', '@iso', '@top', '@front', '@right', '@back', '@left'], ['@xray'], ['@image']];
+const TB = [['select', 'eraser'], ['line', 'bezier', 'rect', 'circle', 'text3d'], ['pushpull', 'offset'], ['move', 'scale'], ['tape', 'paint'], ['@extents', '@iso', '@top', '@front', '@right', '@back', '@left'], ['@xray'], ['@image']];
 const ACTIONS = {
   extents: { name: '全体表示', key: 'Shift+Z', act: () => zoomExtents() },
   iso: { name: '等角（斜めから）', act: () => setView([1, -1.15, 0.85]) }, top: { name: '上から', act: () => setView([0, 0, 1]) }, front: { name: '正面から', act: () => setView([0, -1, 0]) },
@@ -2181,7 +2458,7 @@ function modelBounds() {
 }
 function zoomExtents() {
   tutFlag('extents');
-  const b = modelBounds(); const c = b ? toV(vsc(vadd(b[0], b[1]), 0.5)) : new V3(1500, 1000, 600); const r = b ? Math.max(vdist(b[0], b[1]) / 2, 300) : 3500;
+  const b = modelBounds(); const c = b ? toV(vsc(vadd(b[0], b[1]), 0.5)) : new V3(settings.bed[0] / 2, settings.bed[1] / 2, settings.bed[2] / 4); const r = b ? Math.max(vdist(b[0], b[1]) / 2, 20) : Math.hypot(...settings.bed) / 2;
   const dir = cam.position.clone().sub(controls.target).normalize(); const dist = r / Math.sin(perspCam.fov * DEG / 2) * 1.1;
   if (cam === orthoCam) { orthoCam.zoom = 1; setOrthoFrustum(dist); }
   animateTo(c, c.clone().add(dir.multiplyScalar(dist)));
@@ -2289,14 +2566,15 @@ function renderEntityInfo() {
   const el = $('#eiBody'); const geo = activeGeo(); const nF = sel.faces.size, nE = sel.edges.size, nG = sel.groups.size;
   const sd = selDim != null && model.dims.find(d => d.id === selDim);
   if (sd) {
-    el.innerHTML = `<div class="ei-head">寸法</div><div class="ei-row"><label>長さ</label><input type="text" id="eiDimL" value="${fmtNum(vdist(sd.a, sd.b))}"><span>mm</span></div><div style="font-size:11px;color:#5d6670;line-height:1.6">数字を変えてEnterを押すと、寸法の端についている形がその長さになるように伸び縮みします（寸法の数字をダブルクリックしても入力できます）。</div><div class="btnrow" style="margin-top:6px"><button class="btn" id="eiDimDel">寸法を消す</button></div>`;
+    el.innerHTML = `<div class="ei-head">${sd.kind === 'r' ? '寸法（半径）' : sd.kind === 'd' ? '寸法（直径）' : '寸法'}</div><div class="ei-row"><label>${sd.kind === 'r' ? '半径' : sd.kind === 'd' ? '直径' : '長さ'}</label><input type="text" id="eiDimL" value="${fmtNum(vdist(sd.a, sd.b))}"><span>mm</span></div><div style="font-size:11px;color:#5d6670;line-height:1.6">数字を変えてEnterを押すと、寸法の端についている形がその長さになるように伸び縮みします（寸法の数字をダブルクリックしても入力できます）。</div><div class="btnrow" style="margin-top:6px"><button class="btn" id="eiDimDel">寸法を消す</button></div>`;
     const inp = el.querySelector('#eiDimL'); inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { resizeByDim(sd, parseLen(inp.value)); } else if (e.key === 'Escape') inp.blur(); };
     el.querySelector('#eiDimDel').onclick = () => deleteSelection();
     return;
   }
   if (!nF && !nE && !nG) { el.innerHTML = `<div class="ei-head">何も選択されていません</div><div style="color:#5d6670;line-height:1.7">選択ツール（<span class="kbd">Space</span>）で、線・面・グループをクリックすると、ここに長さや面積が出ます。</div>`; return; }
   const btns = [];
-  let html = '';
+  let html = '', selCircle = null;
+  const circleRows = c => `<div class="ei-row"><label>半径</label><input type="text" id="eiRad" value="${fmtNum(c.r)}"><span>mm</span></div><div class="ei-row"><label>直径</label><input type="text" id="eiDiaC" value="${fmtNum(c.r * 2)}"><span>mm</span></div><div style="font-size:11px;color:#5d6670;line-height:1.6">正${c.count}角形で円を表しています。数字を変えて Enter で、円の大きさが変わります（円柱や穴は上下いっしょに）。</div>`;
   if (nG === 1 && !nF && !nE) {
     const g = groupById([...sel.groups][0]);
     const bb = g.geo.bbox(); const sz = bb ? [0, 1, 2].map(i => bb[1][i] - bb[0][i]) : [0, 0, 0];
@@ -2310,10 +2588,12 @@ function renderEntityInfo() {
   } else if (nF === 1 && !nE && !nG) {
     const fid = [...sel.faces][0], f = geo.F.get(fid), A = geo.faceArea(fid);
     html = `<div class="ei-head">面</div><div class="ei-row"><label>面積</label><span class="ei-val">${A >= 1e5 ? (A / 1e6).toFixed(3) + ' m²' : fmtNum(A) + ' mm²'}</span></div><div class="ei-row"><label>頂点の数</label><span class="ei-val">${f.outer.length}${f.holes.length ? `（穴 ${f.holes.length}個）` : ''}</span></div><div class="ei-row"><label>色</label><span class="ei-val">${(MATERIALS.find(m => m[0] === f.mat) || [0, f.mat ? f.mat : '既定'])[1]}</span></div>`;
+    const cs = circlesOf(activeKey()); const c0 = cs.byV.get(f.outer[0]); if (c0 && f.outer.every(v => cs.byV.get(v) === c0)) { selCircle = c0; html = html.replace('<div class="ei-head">面</div>', '<div class="ei-head">面（円）</div>') + circleRows(c0); }
     btns.push(['面を反転', reverseFaces], ['削除', deleteSelection, 'danger']);
   } else if (nE === 1 && !nF && !nG) {
     const e = geo.E.get([...sel.edges][0]); const L = vdist(geo.P(e.a), geo.P(e.b));
     html = `<div class="ei-head">線（エッジ）</div><div class="ei-row"><label>長さ</label><span class="ei-val">${fmtLen(L)}</span></div>`;
+    const c0 = circlesOf(activeKey()).byV.get(e.a); if (c0 && c0.verts.has(e.b)) { selCircle = c0; html = '<div class="ei-head">線（円の一部）</div>' + circleRows(c0) + `<div class="ei-row"><label>1辺の長さ</label><span class="ei-val">${fmtLen(L)}</span></div>`; }
     btns.push(['削除', deleteSelection, 'danger']);
   } else {
     let area = 0; for (const fid of sel.faces) area += geo.faceArea(fid);
@@ -2334,6 +2614,10 @@ function renderEntityInfo() {
       const r = Math.max(...sz) / 2, mat = ([...g1.geo.F.values()][0] || {}).mat || null; const c = [(bb[0][0] + bb[1][0]) / 2, (bb[0][1] + bb[1][1]) / 2, (bb[0][2] + bb[1][2]) / 2];
       const ng = new Geo(); ng.addSphere(c, r, n, Math.max(4, Math.round(n / 2))); for (const f of ng.F.values()) f.mat = mat; g1.geo = ng; commit(); toast(`分割数を ${n} にしました（面 ${ng.F.size} 枚）`);
     };
+  }
+  if (selCircle) {
+    const ck = activeKey(), c0 = selCircle;
+    for (const [id, half] of [['#eiRad', false], ['#eiDiaC', true]]) { const inp = el.querySelector(id); if (!inp) continue; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); }; inp.onchange = () => { const v = parseLen(inp.value); if (!(v > 0)) { inp.value = fmtNum(half ? c0.r * 2 : c0.r); return; } resizeCircle(ck, c0, half ? v / 2 : v); }; }
   }
   const nm = el.querySelector('#eiName'); if (nm) { nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onchange = () => { groupById([...sel.groups][0]).name = nm.value || 'グループ'; commit(); }; }
 }
@@ -2361,6 +2645,7 @@ function updateStats() {
   for (const k of visibleKeys()) { const g = geoByKey(k); if (!g) continue; F += g.F.size; E += [...g.E.values()].filter(e => !e.soft).length; V += g.V.size; for (const f of g.F.values()) T += f.outer.length - 2 + 2 * f.holes.length + f.holes.reduce((s, h) => s + h.length, 0); }
   $('#stFaces').textContent = F.toLocaleString(); $('#stEdges').textContent = E.toLocaleString(); $('#stVerts').textContent = V.toLocaleString(); $('#stTris').textContent = T.toLocaleString();
   $('#stSize').textContent = bytesStr(84 + 50 * T);
+  const bo = bedOver(), sb = $('#stBox'); if (sb) { sb.textContent = bo ? bo.sz.map(fmtNum).join(' × ') + ' mm' + (bo.over ? '（造形範囲をこえています）' : '') : '-'; sb.style.color = bo && bo.over ? '#b42318' : ''; }
 }
 const bytesStr = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
 document.querySelectorAll('.sec>h3').forEach(h => h.onclick = () => h.parentElement.classList.toggle('closed'));
@@ -2411,8 +2696,14 @@ async function saveFile(filename, data) {
 }
 const safeName = () => (model.name || 'model').replace(/[\\/:*?"<>|]/g, '_').trim() || 'model';
 function saveProject() { model.name = $('#projName').value || model.name; saveFile(safeName() + '.json', JSON.stringify(Object.assign(serialize(), { images }))); dirty = false; }
-function exportSTL() {
+function exportSTL(force) {
   const tris = allTriangles(); if (!tris.length) { toast('書き出す面がありません'); return; }
+  const bo = bedOver();
+  if (!force && bo && bo.over) {
+    const d = document.createElement('div'); d.innerHTML = `<p>モデル全体の大きさが <b>${bo.sz.map(fmtNum).join(' × ')} mm</b> で、3Dプリンタの造形範囲（${settings.bed.join(' × ')} mm）をこえています。このままでは印刷できません。</p><p style="font-size:12px;color:#5d6670">尺度ツールや寸法で小さくするか、いくつかの部品に分けて書き出しましょう。</p>`;
+    const br = document.createElement('div'); br.className = 'btnrow'; const ok = document.createElement('button'); ok.className = 'btn'; ok.textContent = 'それでも書き出す'; ok.onclick = () => { closeModal(); exportSTL(true); };
+    const ng = document.createElement('button'); ng.className = 'btn primary'; ng.textContent = 'やめる'; ng.onclick = closeModal; br.append(ng, ok); d.appendChild(br); openModal('造形範囲をこえています', d); return;
+  }
   const buf = new ArrayBuffer(84 + 50 * tris.length), dv = new DataView(buf); const head = 'katachi-lab-3d STL (unit: mm)'; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
   dv.setUint32(80, tris.length, true); let o = 84;
   for (const t of tris) { const n = vnorm(vcross(vsub(t[1], t[0]), vsub(t[2], t[0]))); for (const v of [n, ...t]) { dv.setFloat32(o, v[0], true); dv.setFloat32(o + 4, v[1], true); dv.setFloat32(o + 8, v[2], true); o += 12; } dv.setUint16(o, 0, true); o += 2; }
@@ -2453,9 +2744,11 @@ function showSettings() {
   <label class="check"><input type="checkbox" id="setInv" ${settings.invertOrbit ? 'checked' : ''}>トラックパッドで回す向きを逆にする</label>
   <h4 style="margin:12px 0 4px">円の分割数（辺の数）</h4><input type="number" id="setSegs" min="3" max="200" value="${settings.circleSegs}" style="width:90px;padding:4px">
   <h4 style="margin:12px 0 4px">表示</h4><label class="check"><input type="checkbox" id="setAxes" ${settings.axes ? 'checked' : ''}>赤・緑・青の軸を表示</label>
+  <label class="check"><input type="checkbox" id="setBed" ${settings.showBed ? 'checked' : ''}>3Dプリンタの造形範囲（床の方眼と枠）を表示</label>
+  <div class="ei-row"><label style="width:auto">造形サイズ（幅,奥行,高さ）</label><input type="text" id="setBedSz" value="${settings.bed.join(',')}" style="width:120px;flex:none;padding:3px 6px"><span>mm</span></div>
   <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="setOk">決定</button></div>`;
   openModal('設定', d);
-  d.querySelector('#setOk').onclick = () => { const nm = d.querySelector('input[name=ms]:checked').value; if (nm !== settings.mouse) settings.mouseChosen = true; settings.mouse = nm; settings.invertOrbit = d.querySelector('#setInv').checked; settings.circleSegs = Math.max(3, Math.min(200, +d.querySelector('#setSegs').value || 24)); settings.axes = d.querySelector('#setAxes').checked; saveSettings(); applyMouse(); closeModal(); renderAll(); };
+  d.querySelector('#setOk').onclick = () => { const nm = d.querySelector('input[name=ms]:checked').value; if (nm !== settings.mouse) settings.mouseChosen = true; settings.mouse = nm; settings.invertOrbit = d.querySelector('#setInv').checked; settings.circleSegs = Math.max(3, Math.min(200, +d.querySelector('#setSegs').value || 24)); settings.axes = d.querySelector('#setAxes').checked; settings.showBed = d.querySelector('#setBed').checked; { const v = zen(d.querySelector('#setBedSz').value).split(/[,\s]+/).filter(Boolean).map(Number); if (v.length === 3 && v.every(x => x > 0 && x < 1e5)) settings.bed = v; } buildBed(); saveSettings(); applyMouse(); closeModal(); renderAll(); };
 }
 function showHelp() {
   openModal('操作ガイド', `
@@ -2463,7 +2756,7 @@ function showHelp() {
   <p>①<b>長方形・円・線</b>で面を描く → ②<b>プッシュ/プル</b>で面を押し出して立体にする → ③面の上に線や長方形を描き足して、さらに押したり引いたりする。<br>
   形は「頂点・線・面」でできていて、<b>くっついた形は一体</b>になります。別の部品にしたいときは、形をトリプルクリックで選んで右クリック→「グループを作成」。</p>
   <h4 style="margin:10px 0 0">視点</h4><p>${MOUSE_DESC[settings.mouse]}。<span class="kbd">Shift</span>＋<span class="kbd">Z</span> で全体表示。ツールバー右側のボタンで、上・正面・右などから見られます。</p>
-  <h4 style="margin:10px 0 0">描く平面</h4><p>長方形・円・ペン・線・球は、立体の面の上ならその面に、何もない所では床と平行な面に描きます。縦の面に描きたいときは、先に立体を作り、その側面の上で描きます。</p>
+  <h4 style="margin:10px 0 0">描く平面</h4><p>長方形・円・ペン・線・3Dテキストは、立体の面の上ならその面に、何もない所では床と平行な面に描きます。縦の面に描きたいときは、先に立体を作り、その側面の上で描きます。</p>
   <h4 style="margin:10px 0 0">推定（吸い付き）</h4>
   <table><tr><th>表示</th><th>意味</th></tr>
   <tr><td><b style="color:#10a020">● 端点</b></td><td>線の端に吸い付いている</td></tr><tr><td><b style="color:#00a8d8">● 中点</b></td><td>線のちょうど真ん中</td></tr>
@@ -2475,22 +2768,25 @@ function showHelp() {
   <h4 style="margin:10px 0 0">キー一覧</h4>
   <table><tr><th>キー</th><th>道具</th><th>キー</th><th>道具</th></tr>
   <tr><td>Space</td><td>選択</td><td>M</td><td>移動</td></tr><tr><td>E</td><td>消しゴム</td><td></td><td></td></tr>
-  <tr><td>L</td><td>線</td><td>S</td><td>尺度</td></tr><tr><td>K</td><td>球</td><td></td><td></td></tr><tr><td>V</td><td>ペン（ベジェ曲線）</td><td></td><td></td></tr><tr><td>R</td><td>長方形</td><td>T</td><td>寸法</td></tr>
+  <tr><td>L</td><td>線</td><td>S</td><td>尺度</td></tr><tr><td>V</td><td>ペン（ベジェ曲線）</td><td></td><td></td></tr><tr><td>R</td><td>長方形</td><td>T</td><td>寸法</td></tr>
   <tr><td>C</td><td>円</td><td>B</td><td>ペイント</td></tr><tr><td>P</td><td>プッシュ/プル</td><td></td><td></td></tr>
   <tr><td>F</td><td>オフセット</td><td>Shift+Z</td><td>全体表示</td></tr>
   <tr><td>G</td><td>グループを作成</td><td>Ctrl+Z / Y</td><td>元に戻す / やり直し</td></tr></table>
   <h4 style="margin:10px 0 0">下絵をなぞって作る</h4><p>①ツールバー右端の画像ボタン（または右の「下絵」）で、間取り図や写真を読み込む ②「2点で大きさを合わせる」で、長さの分かる2点をクリックして実際の長さを入力 ③「上から」ボタンで真上から見て、<b>ペン</b>・<b>線</b>・<b>長方形</b>でなぞる ④できた面を<b>プッシュ/プル</b>で立体にする。正面や側面に置いた下絵の上にも直接描けます。</p>
   <h4 style="margin:10px 0 0">保存</h4><p>「保存」でファイル（.json）を書き出し、<b>個人フォルダ</b>に入れてください（PCを再起動すると、ブラウザ内のデータは消えます）。続きは「開く」で読み込みます。3Dプリンタ用には「STL書き出し」（単位mm）。</p>
   <h4 style="margin:10px 0 0">このアプリについて</h4>
-  <p style="font-size:12px">使用している部品（どちらも無料で自由に使えるライセンスです）<br>
+  <p style="font-size:12px">使用している部品（いずれも無料で自由に使えるライセンスです）<br>
   ・3D表示：<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>（MIT License, Copyright © 2010-2023 three.js authors）<br>
   ・フォント：<a href="https://fonts.google.com/noto/specimen/Noto+Sans+JP" target="_blank" rel="noopener">Noto Sans JP</a>（SIL Open Font License 1.1）<br>
+  ・3Dテキストの書体：<a href="https://fonts.google.com/noto/specimen/Noto+Sans+JP" target="_blank" rel="noopener">Noto Sans JP</a>、<a href="https://fonts.google.com/noto/specimen/Noto+Serif+JP" target="_blank" rel="noopener">Noto Serif JP</a>、<a href="https://fonts.google.com/specimen/M+PLUS+Rounded+1c" target="_blank" rel="noopener">M PLUS Rounded 1c</a>（いずれも SIL Open Font License 1.1。<a href="https://fontsource.org/" target="_blank" rel="noopener">Fontsource</a> 経由で必要な文字の分だけ読み込み）<br>
+  ・文字の形の読み取り：<a href="https://opentype.js.org/" target="_blank" rel="noopener">opentype.js</a>（MIT License, Copyright © 2020 Frederik De Bleser）<br>
+  3Dテキストで作った文字の形は、作品の一部として自由に使えます（フォントのライセンスが制限しているのは、フォントそのものの再配布や販売です）。<br>
   アイコンやプログラム、説明文はこのアプリのために作ったものです。<br>
   下絵として読み込んだ画像は保存ファイルに含まれます。他人が作った図面や写真を使った作品を公開するときは、その画像の権利に注意してください。</p>`);
 }
 
 // ---------- キーボード ----------
-const KEYMAP = { ' ': 'select', e: 'eraser', l: 'line', v: 'bezier', k: 'sphere', r: 'rect', c: 'circle', p: 'pushpull', f: 'offset', m: 'move', s: 'scale', t: 'tape', b: 'paint' };
+const KEYMAP = { ' ': 'select', e: 'eraser', l: 'line', v: 'bezier', r: 'rect', c: 'circle', p: 'pushpull', f: 'offset', m: 'move', s: 'scale', t: 'tape', b: 'paint' };
 window.addEventListener('keydown', e => {
   if ($('#modal').classList.contains('show')) { if (e.key === 'Escape') closeModal(); return; }
   const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
@@ -2518,7 +2814,7 @@ window.addEventListener('keydown', e => {
 });
 
 // ---------- ボタン ----------
-$('#btnNew').onclick = newProject; $('#btnOpen').onclick = () => $('#fileInput').click(); $('#btnSave').onclick = saveProject; $('#btnExport').onclick = exportSTL;
+$('#btnNew').onclick = newProject; $('#btnOpen').onclick = () => $('#fileInput').click(); $('#btnSave').onclick = saveProject; $('#btnExport').onclick = () => exportSTL();
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo; $('#btnSettings').onclick = showSettings; $('#btnHelp').onclick = showHelp;
 $('#projName').addEventListener('change', e => { model.name = e.target.value || '無題のモデル'; commit(); });
 $('#projName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
