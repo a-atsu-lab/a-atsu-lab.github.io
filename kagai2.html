@@ -203,11 +203,13 @@ body.has-fs{overflow:hidden}
 .card.fs .fig,.card.fs .units,.card.fs .ex,.card.fs .ans{zoom:var(--z,1)}
 @media(min-width:900px){.card.fs .ch h3{font-size:26px}.card.fs .ch .tag{font-size:17px}}
 .secn{display:none}.card.fs .secn{display:block;flex-basis:100%;font-weight:800;font-size:14px;color:var(--sub);line-height:1.2}
-.snav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;gap:10px;justify-content:center;align-items:center;padding:10px;background:var(--bg);border-top:3px solid var(--line)}
+.snav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;flex-wrap:wrap;gap:8px 10px;justify-content:center;align-items:center;padding:10px;background:var(--bg);border-top:3px solid var(--line)}
 body.has-fs .snav{display:flex}
 .snav button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 18px;min-height:44px;font-weight:800}
 .snav button:disabled{opacity:.35}
 .snav .nx{background:var(--sun);color:#1d1b24}
+.snav .zm{display:inline-flex;gap:4px}.snav .zm button{padding:6px 10px;min-width:44px}
+.card.fs{touch-action:pan-x pan-y}
 .snav span{font-weight:800;min-width:5em;text-align:center;white-space:nowrap}
 body.has-fs .pz{bottom:84px}
 .pagefs{border:2px solid #1d1b24;background:#1d1b24;color:var(--sun);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:800;font-size:14px}
@@ -536,22 +538,29 @@ framePlayer(f,FR,drawBoard,drawTbl);}
 {const cards=[...document.querySelectorAll('.card')];let cur=-1;
 cards.forEach(c=>{const sec=c.closest('section'),sp=document.createElement('span');sp.className='secn';sp.textContent=((sec.querySelector('.no')||{}).textContent||'')+'　'+((sec.querySelector('h2')||{}).textContent||'');c.querySelector('.ch').prepend(sp);
  const b=document.createElement('button');b.className='fsb';b.textContent='スライド表示';b.setAttribute('aria-label','この問題から授業スライドで表示');c.querySelector('.ch').append(b)});
-const nav=document.createElement('div');nav.className='snav';nav.innerHTML='<button id="sbp">← 前へ</button><span id="ssi"></span><button class="nx" id="sbn">次へ →</button><button id="sbx">閉じる</button>';document.body.append(nav);
-const bp=nav.querySelector('#sbp'),bn=nav.querySelector('#sbn'),si=nav.querySelector('#ssi');
+const nav=document.createElement('div');nav.className='snav';nav.innerHTML='<button id="sbp">← 前へ</button><span id="ssi"></span><button class="nx" id="sbn">次へ →</button><button id="sbx">閉じる</button><span class="zm"><button id="szo" aria-label="縮小">－</button><button id="szr" aria-label="拡大率をもとにもどす">100%</button><button id="szi" aria-label="拡大">＋</button></span>';document.body.append(nav);
+const bp=nav.querySelector('#sbp'),bn=nav.querySelector('#sbn'),si=nav.querySelector('#ssi'),szr=nav.querySelector('#szr');
+let base=1,uz=1;const apply=()=>{if(cur<0)return;cards[cur].style.setProperty('--z',(base*uz).toFixed(3));szr.textContent=Math.round(uz*100)+'%'};
+const setUz=v=>{uz=Math.min(4,Math.max(.5,v));apply()};
 const req=()=>{try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
 const ext=()=>{try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}};
 const fit=()=>{if(cur<0)return;const c=cards[cur];c.style.setProperty('--z',1);
  const h=[...c.children].filter(e=>e.matches('.fig,.units,.ans')).reduce((a,e)=>a+e.offsetHeight,0)||1;
- const avail=innerHeight-c.querySelector('.ch').offsetHeight-100,z=Math.max(1,Math.min(1.9,innerWidth/760,avail/h));c.style.setProperty('--z',z.toFixed(2))};
+ const avail=innerHeight-c.querySelector('.ch').offsetHeight-100,z=Math.max(1,Math.min(1.9,innerWidth/760,avail/h));base=z;apply()};
 const unset=c=>{c.classList.remove('fs');c.style.removeProperty('--z');c.querySelector('.fsb').textContent='スライド表示'};
 const go=i=>{if(i<0||i>=cards.length)return;if(cur>=0)unset(cards[cur]);cur=i;const c=cards[i];c.classList.add('fs');c.scrollTop=0;c.querySelector('.fsb').textContent='閉じる';document.body.classList.add('has-fs');
  si.textContent=`${i+1} / ${cards.length}`;bp.disabled=i===0;bn.disabled=i===cards.length-1;fit()};
-const close=keep=>{if(cur<0)return;const c=cards[cur];unset(c);cur=-1;document.body.classList.remove('has-fs');if(!keep)ext();c.scrollIntoView({block:'start'})};
+const close=keep=>{if(cur<0)return;uz=1;szr.textContent='100%';const c=cards[cur];unset(c);cur=-1;document.body.classList.remove('has-fs');if(!keep)ext();c.scrollIntoView({block:'start'})};
 document.addEventListener('click',e=>{const b=e.target.closest('.fsb');if(!b)return;const i=cards.indexOf(b.closest('.card'));if(cur===i)close();else{go(i);req()}});
 bp.onclick=()=>go(cur-1);bn.onclick=()=>go(cur+1);nav.querySelector('#sbx').onclick=()=>close();
 document.addEventListener('keydown',e=>{if(cur<0)return;if(e.target.closest&&e.target.closest('input,select,textarea'))return;
  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}else if(e.key==='Escape')close()});
 addEventListener('resize',fit);
+nav.querySelector('#szi').onclick=()=>setUz(uz*1.2);nav.querySelector('#szo').onclick=()=>setUz(uz/1.2);szr.onclick=()=>setUz(1);
+{const pts=new Map();let d0=0,z0=1,raf=0;const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+ document.addEventListener('pointerdown',e=>{if(cur<0||e.pointerType!=='touch'||!e.target.closest('.card.fs'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){d0=dist();z0=uz}});
+ document.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&d0>0){const r=dist()/d0;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>setUz(z0*r))}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 const pf=document.getElementById('pagefs');
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&cur>=0)close(true)});
 pf.onclick=()=>{const i=cards.findIndex(c=>c.getBoundingClientRect().bottom>90);go(i<0?0:i);req()};}
