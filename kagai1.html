@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>情報Ⅰ 模試 図解モード</title>
+<meta name="claude:search" content="2026年度全統プレ共通テスト情報Ⅰ（11月）の図解・アニメーション版の解説。各設問の図を再生・ステップ送りして、しくみを目で見て理解する。標本化と量子化、シーザー暗号のずらし、シェアサイクルの通信の流れ、時刻表のタイムライン、ヒストグラム、まな板のネタ載せかえ、回帰直線と残差などを動かせる。マークシート風のポップなデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=M+PLUS+1+Code:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 元気で親しみやすい。図が主役で文章は短く
+   IDEA: マークシート解説の「図解ページ」。各設問が動く図版のカード
+   PICTURE: 各カードの大きな図（SVG/HTML）に再生・コマ送りボタン
+   COLOUR and TYPE: 白地＋ひまわり黄の帯、大問ごとに赤・緑・青・橙。M PLUS Rounded 1c
+   LAYOUT: 帯→大問チップ→図カードを1列。図は最大620px幅で中央 */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#16151c);--ink:light-dark(#1d1b24,#f3f0f7);--sub:light-dark(#5d5967,#b9b4c4);--card:light-dark(#fff,#211f2a);--line:light-dark(#1d1b24,#4a4658);--soft:light-dark(#f4f1e8,#2a2834);--sun:#ffd23f;--q1:#ff5d73;--q2:#10ad9c;--q3:#3d7bff;--q4:#ff9f1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.2;text-wrap:balance;margin:0}
+.mono{font-family:"M PLUS 1 Code",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--q3);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+svg text{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;fill:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sun);color:#1d1b24;background-image:radial-gradient(#1d1b2414 2px,transparent 2.5px);background-size:22px 22px;padding:26px 0 30px;border-bottom:3px solid #1d1b24}
+.kick{display:inline-block;background:#1d1b24;color:var(--sun);border-radius:99px;padding:2px 14px;font-weight:800;font-size:14px}
+.top h1{font-size:clamp(34px,6vw,52px);margin:12px 0 8px}
+.top p{margin:0 0 12px;max-width:34em}
+.back{display:inline-block;border:2px solid #1d1b24;background:#fff;color:#1d1b24;border-radius:99px;padding:8px 16px;font-weight:800;font-size:14px;text-decoration:none;box-shadow:3px 3px 0 #1d1b24}
+.nav{background:var(--bg);border-bottom:2px solid var(--line)}
+.nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+.nav a{flex:none;text-decoration:none;color:#fff;font-weight:800;border-radius:99px;padding:8px 16px;font-size:15px;border:2px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+</style>
+<header class="top"><div class="wrap">
+ <span class="kick">2026年度 全統プレ共通テスト（11月）</span>
+ <h1>情報Ⅰ 図解モード</h1>
+ <p>しくみを「動く図」で見るページです。各図の再生ボタンやコマ送りで確かめてから、答えをめくってください。動いている図をタップすると一時停止できます。</p>
+ <a class="back" href="https://claude.ai/artifact/Q3ELF8MeNbfoAd91U79T2o">文章でくわしく読む（解説モード）</a> <button class="pagefs" id="pagefs">授業スライドで表示</button>
+</div></header>
+<nav class="nav"><div class="wrap">
+ <a href="#q1" style="background:var(--q1)">第1問</a><a href="#q2" style="background:var(--q2)">第2問</a><a href="#q3" style="background:var(--q3)">第3問</a><a href="#q4" style="background:#d97c00">第4問</a>
+</div></nav>
+
+<style>
+.sec{padding:30px 0 6px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sh .no{background:var(--c);color:#fff;border:3px solid var(--line);border-radius:16px;padding:4px 14px;font-size:24px;font-weight:800;box-shadow:4px 4px 0 var(--line)}
+.sh h2{font-size:clamp(22px,4vw,30px)}
+.card{background:var(--card);border:3px solid var(--line);border-radius:20px;margin:0 0 20px;overflow:hidden}
+.ch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:3px solid var(--line);background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.ch .tag{background:var(--c);color:#fff;border-radius:10px;padding:2px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+.ch h3{font-size:18px;flex:1 1 10em}
+.fig{padding:14px 16px 6px}
+.fig svg{display:block;width:100%;max-width:620px;margin:0 auto;height:auto;overflow:visible}
+.cap{margin:8px 0 0;font-weight:800;min-height:1.7em;text-align:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.ctl button,.seg button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 16px;min-height:44px;font-weight:800;font-size:14px}
+.ctl button.main{background:var(--c);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.ans{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px 14px;border-top:2px dashed color-mix(in srgb,var(--c) 50%,transparent);margin-top:8px}
+.ans .rev{border:2px solid var(--line);background:var(--sun);color:#1d1b24;border-radius:99px;padding:6px 16px;min-height:44px;font-weight:800;font-size:14px}
+.ans .chips{display:flex;flex-wrap:wrap;gap:8px;filter:blur(7px);transition:filter .3s}
+.ans.open .chips{filter:none}
+.chip{border:2px solid var(--line);border-radius:12px;padding:2px 10px;font-weight:800;background:var(--soft);white-space:nowrap}
+.mk{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;margin-left:4px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:15px}
+.pt{flex-basis:100%;margin:0;display:none}
+.ans.open .pt{display:block}
+.note{font-size:13px;color:var(--sub);text-align:center;margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:8px 0}
+.row label{font-weight:800}
+input[type=range]{width:min(300px,100%);accent-color:var(--c)}
+input[type=number],select{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink);min-height:44px;max-width:100%}
+.big{font-size:clamp(22px,5vw,30px);font-weight:800;text-align:center;word-break:break-all}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+/* 部品ごとのスタイル */
+.url{font-family:"M PLUS 1 Code",monospace;font-size:clamp(13px,3.4vw,17px);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px auto;max-width:560px;background:var(--soft);display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
+.url .lk{flex:none;width:14px;height:16px;border:2px solid var(--ink);border-radius:3px;position:relative;margin-top:4px}
+.url .lk::before{content:"";position:absolute;left:1px;top:-8px;width:8px;height:8px;border:2px solid var(--ink);border-bottom:0;border-radius:6px 6px 0 0}
+.url .rest{transition:opacity .4s}.url .dm{border-radius:6px;transition:background .4s,box-shadow .4s;padding:0 2px}
+.url.hl .rest{opacity:.3}.url.hl .dm{background:var(--sun);color:#1d1b24;box-shadow:0 0 0 3px var(--sun)}
+.url .who{flex:none;font-family:"M PLUS Rounded 1c";font-weight:800;font-size:13px;border-radius:99px;padding:0 8px;color:#fff}
+.cia g{transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+.pop{animation:pop .45s backwards cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{opacity:0;transform:scale(.2)}}
+.pop{transform-box:fill-box;transform-origin:center}
+.scr{width:min(300px,100%);margin:0 auto;border:3px solid var(--line);border-radius:14px;padding:12px;background:var(--card);position:relative}
+.scr .tt{font-size:13px;font-weight:800;margin-bottom:8px}
+.scr .bt{display:flex;gap:8px;margin-bottom:10px}
+.scr .bt span{flex:1;border:2px solid var(--line);border-radius:8px;text-align:center;padding:8px 0;font-weight:800;font-size:14px;transition:box-shadow .25s,background .25s}
+.scr .bx{border:2px solid var(--line);border-radius:8px;padding:8px;min-height:44px;font-size:14px;transition:box-shadow .25s}
+.scr .fc{box-shadow:0 0 0 4px var(--q1)}
+.scr .hit{background:var(--sun);color:#1d1b24}
+.scr .cur{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid var(--ink);transform:rotate(-30deg);transition:left .7s,top .7s;left:85%;top:85%}
+.lots{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:560px;margin:0 auto}
+.lot b{display:block;margin-bottom:4px}
+.slots{display:flex;gap:5px}
+.slot{flex:1;height:48px;border:2px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:13px;font-weight:800;transition:transform .3s,box-shadow .3s}
+.slot.W{background:#cfeee9;color:#0b5c53}.slot.Z{background:#3a3746;color:#fff}.slot.E{background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--sub) 25%,transparent) 6px 8px)}
+.slot.on{transform:translateY(-6px);box-shadow:0 0 0 4px var(--q1)}
+.maxl{font-size:13px;color:var(--sub);transition:color .3s}.maxl.on{color:var(--q1);font-weight:800}
+.hist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.hb{display:flex;align-items:flex-end;gap:3px;height:160px;border-bottom:2px solid var(--line);position:relative;padding-top:18px}
+.hb div{flex:1;border:2px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;height:0;transition:height .7s cubic-bezier(.3,1.3,.5,1),opacity .4s}
+.hb .ln{position:absolute;top:0;bottom:0;width:0;border-left:3px dashed var(--q1);opacity:0;transition:opacity .4s}
+.hb .ln span{position:absolute;top:-4px;left:4px;font-size:12px;font-weight:800;color:var(--q1);white-space:nowrap}
+.hx{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.heat{border-collapse:collapse;margin:0 auto;font-size:14px}
+.heat th,.heat td{border:2px solid var(--line);padding:5px 6px;text-align:center;min-width:34px}
+.heat th{background:var(--soft);font-size:12px}
+.heat td{font-weight:800;transition:background .3s}
+.heat td.hi{animation:hit .5s backwards;outline:4px solid var(--q1);outline-offset:-4px}
+@keyframes hit{from{transform:scale(1.5);opacity:.2}}
+.scroll{overflow-x:auto}
+.kai{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.kai .tk{width:34px;height:34px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:800;transition:background .2s,transform .2s}
+.kai .tk.on{background:var(--q3);color:#fff;transform:translateY(-5px)}
+.bars{display:flex;gap:10px;justify-content:center;align-items:flex-end;height:130px;border-bottom:2px solid var(--line);max-width:360px;margin:0 auto}
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bars i{display:block;width:100%;background:var(--q3);border:2px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;transition:height .3s,background .3s}
+.bars i.chk{background:var(--q1)}
+.bars span{font-weight:800}
+.bl{display:flex;gap:10px;justify-content:center;max-width:360px;margin:2px auto 0;font-size:12px;color:var(--sub)}.bl span{flex:1;text-align:center}
+.sushi{position:relative;height:280px;max-width:560px;margin:0 auto}
+.case{position:absolute;left:0;right:0;top:0;height:80px;border:3px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--q3) 10%,transparent)}
+.case::after{content:"ケース";position:absolute;right:8px;bottom:-22px;font-size:12px;color:var(--sub);font-weight:800}
+.board{position:absolute;left:12%;right:12%;top:150px;height:86px;border:3px solid var(--line);border-radius:10px;background:light-dark(#f1dcb4,#5a4a33)}
+.board::before{content:"";position:absolute;left:50%;top:6px;bottom:6px;border-left:2px dashed var(--line)}
+.board::after{content:"まな板（左｜右）";position:absolute;left:0;bottom:-24px;font-size:12px;color:var(--sub);font-weight:800}
+.neta{position:absolute;width:17%;white-space:nowrap;letter-spacing:-.04em;height:62px;border:2px solid var(--line);border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:clamp(11px,2.6vw,14px);color:#1d1b24;transition:left .7s cubic-bezier(.4,1.3,.5,1),top .7s cubic-bezier(.4,1.3,.5,1);z-index:2}
+.neta.in{box-shadow:0 0 0 4px var(--sun)}
+.neta{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:2px}
+.neta .nb{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#1d1b24;color:#fff;font-size:12px;letter-spacing:0}
+.ord{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0 4px}
+.ord span{width:30px;height:30px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:14px;transition:background .2s}
+.ord span.now{background:var(--sun);color:#1d1b24}.ord span.done{opacity:.45}
+.cnt{font-size:22px;font-weight:800;text-align:center}
+.scale{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:600px;margin:0 auto}
+.scale div{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--soft)}
+.scale b{display:block}
+@media(max-width:600px){.hist,.scale{grid-template-columns:minmax(0,1fr)}.heat{font-size:12px}.heat th,.heat td{min-width:28px;padding:4px 3px}}
+.foot{padding:26px 0 50px;color:var(--sub);font-size:14px}
+.pz{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;border:3px solid var(--line);background:var(--sun);color:#1d1b24;border-radius:99px;padding:10px 20px;font-weight:800;box-shadow:4px 4px 0 var(--line);min-height:44px;white-space:nowrap}
+body.paused .fig *{animation-play-state:paused!important}
+.fig{cursor:pointer}
+.vars{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-weight:800;margin:6px 0}
+.vars b{display:inline-block;min-width:2em;text-align:center;background:var(--soft);border:2px solid var(--line);border-radius:8px;padding:0 6px}
+.arr{display:flex;gap:4px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap}
+.arr .anm{font-weight:800;flex-basis:100%;text-align:center;line-height:1.2}
+.cell{width:min(56px,18%);border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--card);transition:background .25s,transform .25s}
+.cell small{display:block;font-size:11px;color:var(--sub);border-bottom:1.5px solid var(--line)}
+.cell b{display:block;font-size:20px;line-height:1.4}
+.cell em{display:block;font-style:normal;font-size:10px;color:var(--sub);white-space:nowrap}
+.cell.on{background:var(--sun);color:#1d1b24;transform:translateY(-4px)}.cell.on small,.cell.on em{color:#1d1b24}
+.cell.chk{background:color-mix(in srgb,var(--q1) 30%,var(--card))}
+.neta .kc{font-size:11px;background:#fff;color:#1d1b24;border-radius:99px;padding:0 6px;border:1.5px solid #1d1b24;letter-spacing:0}
+.neta .tg{position:absolute;top:-13px;right:-10px;background:var(--q1);color:#fff;font-size:11px;padding:0 7px;border-radius:99px;border:2px solid var(--line);letter-spacing:0}
+
+.fsb{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:44px;font-weight:800;font-size:14px;margin-left:auto;white-space:nowrap}
+.card.fs{position:fixed;inset:0;z-index:30;margin:0;border-radius:0;border:0;overflow:auto;overscroll-behavior:contain}
+.card.fs .ch{position:sticky;top:0;z-index:3}
+body.has-fs{overflow:hidden}
+.card.fs{padding-bottom:84px}
+.card.fs .fig,.card.fs .units,.card.fs .ex,.card.fs .ans{zoom:var(--z,1)}
+@media(min-width:900px){.card.fs .ch h3{font-size:26px}.card.fs .ch .tag{font-size:17px}}
+.secn{display:none}.card.fs .secn{display:block;flex-basis:100%;font-weight:800;font-size:14px;color:var(--sub);line-height:1.2}
+.snav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;gap:10px;justify-content:center;align-items:center;padding:10px;background:var(--bg);border-top:3px solid var(--line)}
+body.has-fs .snav{display:flex}
+.snav button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 18px;min-height:44px;font-weight:800}
+.snav button:disabled{opacity:.35}
+.snav .nx{background:var(--sun);color:#1d1b24}
+.snav span{font-weight:800;min-width:5em;text-align:center;white-space:nowrap}
+body.has-fs .pz{bottom:84px}
+.pagefs{border:2px solid #1d1b24;background:#1d1b24;color:var(--sun);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:800;font-size:14px}
+.slrow{flex-direction:column;gap:0}
+.slw{width:min(320px,100%)}
+.slw input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:10px;margin:14px 0 0;border:0;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--line);cursor:pointer}
+.slw input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:var(--c);border:3px solid var(--line)}
+.slw input::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:var(--c);border:3px solid var(--line)}
+.sl{position:relative;height:30px;font-size:13px;font-weight:800}
+.sl span{position:absolute;top:8px;left:calc(12px + (100% - 24px) * var(--f));transform:translateX(-50%);white-space:nowrap}
+.sl span::before{content:"";position:absolute;left:50%;top:-8px;height:7px;border-left:2px solid var(--line)}
+.sld{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+
+</style>
+<footer class="wrap foot">問題・正答は河合塾「2026年度 全統プレ共通テスト 情報Ⅰ」より。図はこのページ独自のもので、「イメージ」「概数」と書いたものは図から読み取った値や説明用の値です。</footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let PAUSED=false;
+const tween=(ms,f,done)=>{if(RM){f(1);done&&done();return}let el=0,last=performance.now();const s=t=>{const dt=t-last;last=t;if(!PAUSED)el+=dt;const p=Math.min(el/ms,1);f(p<.5?2*p*p:1-(-2*p+2)**2/2);p<1?requestAnimationFrame(s):done&&done()};requestAnimationFrame(s)};
+const wait=ms=>new Promise(r=>{if(RM)return r();let el=0,last=performance.now();const s=t=>{const dt=t-last;last=t;if(!PAUSED)el+=dt;el>=ms?r():requestAnimationFrame(s)};requestAnimationFrame(s)});
+const pz=document.createElement('button');pz.className='pz';pz.hidden=true;pz.textContent='一時停止中 ― タップで再開';document.body.append(pz);
+const setP=v=>{PAUSED=v;document.body.classList.toggle('paused',v);pz.hidden=!v};
+document.addEventListener('click',e=>{if(e.target===pz){setP(false);return}if(e.target.closest('.fig')&&!e.target.closest('button,input,select,label,a,option'))setP(!PAUSED)});
+const BIKE=c=>`<circle cx="-11" cy="5" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="11" cy="5" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M-11,5 L-4,-7 L8,-7 L11,5 M-4,-7 L0,5 L-11,5 M0,5 L8,-7 M8,-7 L6,-13 L12,-13 M-4,-7 L-5,-11 M-8,-11 L-2,-11" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const $=(r,s)=>r.querySelector(s);
+const M=s=>s.split(' ').map(x=>`<span class="mk">${x}</span>`).join('');
+
+const S=[['q1','第1問','var(--q1)','小問集合'],['q2','第2問','var(--q2)','シェアサイクルと時刻表'],['q3','第3問','var(--q3)','寿司とまな板のプログラム'],['q4','第4問','var(--q4)','花粉飛散量のデータ分析']];
+/* [大問, タグ, 見出し, 図ID, 正解[[記号,答え]], ひとこと] */
+const C=[
+[0,'問1 a','偽サイトはドメイン名でバレる','url',[['ア','②']],'鍵マーク（https）は偽サイトにも付く。本物かどうかは、ドメイン名で見分ける。'],
+[0,'問1 b','セキュリティの3要素','cia',[['イ','②'],['ウ','⓪'],['エ','①']],'予備＝止めない（可用性）、二要素認証＝見せない（機密性）、電子署名＝変えさせない（完全性）。'],
+[0,'問2 a','標本化は「どこで区切るか」','samp',[['オ','⑤']],'動画は一定の「時間」ごとに静止画を記録する。だから「い」が誤りで、答えは「あ・う」。'],
+[0,'問2 b','量子化：近い段階へ丸める','quant',[['カ','③'],['キ','②']],'図1は 01 01 10 11 10、図2は 010 011 100 101 100。段階が多いほど元の波に近い。'],
+[0,'問3','シーザー暗号のずらしを重ねる','caesar',[['ク','d'],['ケ','e'],['コ','e'],['サ','②'],['シ','②']],'e12してd5すると7文字進めたことになり、d14してe7で7文字戻る。26文字で一周するので、e63（11文字）だけが d14（12文字）と違う。'],
+[0,'問4 a','3つのUIを地図にする','uimap',[['ス','③']],'CUIはコマンドを覚える必要があり、NUIより学習コストが高い。'],
+[0,'問4 b','キーボード派もマウス派もOKな画面','ui',[['セ','③']],'最初から入力欄が操作対象（太枠）なので、そのまま文字入力でき、ボタンもクリックできる。'],
+[1,'A 問1','図1 精算機とラックの通信','flow1',[['ア','③'],['イ','②']],'サーバが会員登録を確認してから精算機が解錠を指示する。料金計算には解錠の日時が必要。'],
+[1,'A 問2','図2 専用アプリ版の通信','flow2',[['ウ','①'],['エ','②']],'精算機の代わりに自転車がサーバと通信する。返却場所は、自転車が受信したビーコンの信号でわかる。'],
+[1,'A 問3','2つの市の駐輪場を数える','lots',[['オ','③'],['カ','③'],['キ','⓪']],'返却可能台数 ＝ 最大駐輪台数 − 置かれている全台数。W市が知らないのは、Z市側の最大台数とZ市の自転車の台数。'],
+[1,'B 問1','3回の試行をタイムラインで','time',[['ク','③'],['ケ','ⓑ'],['コ','ⓔ'],['サ','ⓓ']],'着いた時刻の次に来る便に乗る。B駅での待ち時間が乗り換え時間。'],
+[1,'B 問2','ヒストグラムを動かして読む','hist',[['シ','③'],['ス','⑤']],'130分未満は列車が半数超え、バスは半数未満。分布の山は列車が左なので、平均も列車が小さい。'],
+[1,'B 問3','ヒートマップで数える','heat',[['セ','⑧'],['ソ','⑥'],['タ','③'],['チツ','4 4']],'所要時間差が0以上は81回、うち乗り換え35分以上は33回。バスが確実によいのは44回。'],
+[2,'問1','Kaisu 配列が数えるようす','kaisu',[['ア','③'],['イ','5'],['ウ','①'],['エ','4']],'注文ごとに Kaisu[neta] を1増やし、最後に Kaisu[j] > 0 のネタを数える。'],
+[2,'問2・問3','まな板の載せかえアニメーション','sushi',[['オカ','2 3'],['キク','2 3'],['ケコ','2 4'],['サ','②'],['シ','③'],['ス','①'],['セ','6'],['ソ','⓪'],['タ','⓪'],['チ','③']],'手法Aは回数の少ない方を、手法Bは直前に注文されなかった方を載せかえる。問題の注文ではA 8回、B 6回。'],
+[3,'問1','外れ値は平均を大きく動かす','outl',[['ア','③'],['イ','①'],['ウ','③']],'外れ値を外すと平均は大きく下がるが、中央値はほとんど動かない。'],
+[3,'問2','尺度と相関のものさし','corr',[['エ','①'],['オ','⓪'],['カ','④']],'西暦と気温は0が「なし」ではない間隔尺度。相関はスギ×ヒノキ0.76（強い正）と降水量×ヒノキ−0.41（やや強い負）。'],
+[3,'問3','回帰直線で予測して残差を見る','reg',[['キ','③'],['ク','⓪']],'x＝540の予測値は5164、残差は3103−5164＝−2061。'],
+[3,'問4','d₁ と d₂ をくらべる','dd',[['ケ','③'],['コ','①'],['サ','①'],['シ','①']],'グループQは点のばらつきが大きく、予測の精度は低い。点①は破線の近くにあるので、d₂ ＞ d₁。']
+];
+
+const main=document.getElementById('main');
+main.innerHTML=S.map((s,si)=>`<section class="sec" id="${s[0]}" style="--c:${s[2]}"><div class="sh"><span class="no">${s[1]}</span><h2>${s[3]}</h2></div>
+${C.map((q,ci)=>q[0]!==si?'':`<article class="card"><div class="ch"><span class="tag">${q[1]}</span><h3>${q[2]}</h3></div>
+<div class="fig" id="f-${q[3]}"></div>
+<div class="ans"><button class="rev">答えを見る</button><div class="chips">${q[4].map(a=>`<span class="chip">${a[0]}${M(a[1])}</span>`).join('')}</div><p class="pt">${q[5]}</p></div></article>`).join('')}</section>`).join('');
+main.addEventListener('click',e=>{const b=e.target.closest('.rev');if(b){const a=b.parentElement;a.classList.toggle('open');b.textContent=a.classList.contains('open')?'かくす':'答えを見る'}});
+const F=id=>document.getElementById('f-'+id);
+
+/* ---- 1-1a URL ---- */
+F('url').innerHTML=`<div class="url" id="u1"><span class="who" style="background:var(--q2)">本物</span><span class="lk"></span><span><span class="rest">https://www.</span><span class="dm">kodepay.jp</span><span class="rest">/point</span></span></div>
+<div class="url" id="u2"><span class="who" style="background:var(--q1)">偽物</span><span class="lk"></span><span><span class="rest">https://</span><span class="dm">kodepay.jp-point.xyz</span><span class="rest">/login</span></span></div>
+<p class="cap" id="ucap">どちらも鍵マーク付きの https …見分けられる？</p><div class="ctl"><button class="main" id="ub">ドメイン名を光らせる</button></div><p class="note">URLは説明用の架空のものです</p>`;
+$(F('url'),'#ub').onclick=async()=>{const u1=$(F('url'),'#u1'),u2=$(F('url'),'#u2'),cap=$(F('url'),'#ucap');u1.classList.remove('hl');u2.classList.remove('hl');cap.textContent='https:// の後ろから、最初の / までがドメイン名';await wait(900);u1.classList.add('hl');await wait(700);u2.classList.add('hl');await wait(500);cap.textContent='偽物は「jp-point.xyz」という別のサイト。kodepay.jp に見せかけている'};
+
+/* ---- 1-1b CIA ---- */
+const V3={top:[200,52],L:[78,232],R:[322,232]};
+F('cia').innerHTML=`<svg class="cia" viewBox="0 0 400 290"><polygon points="200,52 78,232 322,232" fill="color-mix(in srgb,var(--q1) 10%,transparent)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+<text x="200" y="22" text-anchor="middle" font-weight="800" font-size="17">機密性（見せない）</text><text x="60" y="270" text-anchor="middle" font-weight="800" font-size="17">完全性（変えない）</text><text x="340" y="270" text-anchor="middle" font-weight="800" font-size="17">可用性（止めない）</text>
+${[['予備の機器','R'],['二要素認証','top'],['電子署名','L']].map((c,i)=>`<g id="cia${i}" data-to="${c[1]}" style="transform:translate(200px,${150+i*0}px)"><rect x="-56" y="-17" width="112" height="34" rx="17" fill="${['var(--q4)','var(--q3)','var(--q2)'][i]}" stroke="var(--ink)" stroke-width="2.5"/><text text-anchor="middle" y="6" font-weight="800" font-size="15" style="fill:#fff">${c[0]}</text></g>`).join('')}</svg>
+<div class="ctl"><button class="main" id="cb">それぞれの頂点へ</button><button id="cr">もどす</button></div>`;
+const ciaGo=async go=>{for(let i=0;i<3;i++){const g=$(F('cia'),'#cia'+i),p=go?V3[g.dataset.to]:[200,150];g.style.transform=`translate(${p[0]}px,${p[1]+(go&&g.dataset.to!=='top'?-28:go?36:(i-1)*40)}px)`;if(go)await wait(500)}};
+ciaGo(false);$(F('cia'),'#cb').onclick=()=>ciaGo(true);$(F('cia'),'#cr').onclick=()=>ciaGo(false);
+
+/* ---- 1-2a 標本化3種 ---- */
+const sampDraw=()=>{let s=`<svg viewBox="0 0 400 210">`;
+ s+=`<text x="66" y="18" text-anchor="middle" font-weight="800" font-size="15">あ 画像</text><text x="200" y="18" text-anchor="middle" font-weight="800" font-size="15">い 動画</text><text x="334" y="18" text-anchor="middle" font-weight="800" font-size="15">う 音</text>`;
+ s+=`<rect x="10" y="30" width="112" height="112" rx="8" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ for(let r=0;r<6;r++)for(let c=0;c<6;c++)s+=`<circle class="pop" style="animation-delay:${(r*6+c)*35}ms" cx="${22+c*18}" cy="${42+r*18}" r="5" fill="var(--q1)"/>`;
+ for(let i=0;i<4;i++)s+=`<g class="pop" style="animation-delay:${1300+i*300}ms"><rect x="${146+i*28}" y="${40}" width="24" height="70" rx="4" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/><rect x="${150+i*28}" y="${62+i*6}" width="16" height="14" rx="3" fill="var(--q3)"/></g>`;
+ s+=`<line x1="146" y1="128" x2="256" y2="128" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/>`;
+ let d='M282,86';for(let x=0;x<=104;x+=2)d+=` L${282+x},${86-30*Math.sin(x/16)*Math.cos(x/40)}`;s+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ for(let i=0;i<7;i++){const x=i*16,y=86-30*Math.sin(x/16)*Math.cos(x/40);s+=`<g class="pop" style="animation-delay:${2500+i*180}ms"><line x1="${282+x}" y1="86" x2="${282+x}" y2="${y}" stroke="var(--q4)" stroke-width="3"/><circle cx="${282+x}" cy="${y}" r="5" fill="var(--q4)"/></g>`}
+ s+=`<line x1="280" y1="128" x2="392" y2="128" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>`;
+ s+=`<text x="66" y="166" text-anchor="middle" font-size="14" font-weight="800">一定の距離（位置）</text><text x="200" y="150" text-anchor="middle" font-size="13">時間</text><text x="200" y="174" text-anchor="middle" font-size="14" font-weight="800" style="fill:var(--q1)">一定の時間ごと ×位置</text><text x="334" y="150" text-anchor="middle" font-size="13">時間</text><text x="334" y="174" text-anchor="middle" font-size="14" font-weight="800">一定の時間ごと</text>`;
+ return s+`<text x="200" y="202" text-anchor="middle" font-size="13" style="fill:var(--sub)">動画＝静止画（フレーム）を一定時間ごとに並べたもの</text></svg>`};
+F('samp').innerHTML=`<div id="sp"></div><div class="ctl"><button class="main" id="sb">もう一度再生</button></div>`;
+const spl=()=>{$(F('samp'),'#sp').innerHTML=sampDraw()};spl();$(F('samp'),'#sb').onclick=spl;
+
+/* ---- 1-2b 量子化 ---- */
+const CP=[[0,1.2],[.6,2.0],[1,1.3],[1.25,.75],[2,2.0],[2.65,3.2],[3,2.7],[3.45,1.55],[3.85,2.4],[4,2.0]];
+const SV=[1.2,1.3,2.0,2.7,2.05],qx=t=>60+t*80,qy=v=>230-v*54;
+const crPath=P=>{let d=`M${qx(P[0][0])},${qy(P[0][1])}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=` C${qx(c1[0])},${qy(c1[1])} ${qx(c2[0])},${qy(c2[1])} ${qx(p2[0])},${qy(p2[1])}`}return d};
+let qb=2;
+F('quant').innerHTML=`<div class="seg"><button data-b="2" class="on">図1：4段階（2ビット）</button><button data-b="3">図2：8段階（3ビット）</button></div><svg viewBox="0 0 400 290" id="qs"></svg><p class="cap mono" id="qc"></p><div class="ctl"><button class="main" id="qp">標本化 → 量子化を再生</button></div><p class="note">波の形は図1・図2から読み取ったイメージです</p>`;
+const qDraw=()=>{const L=qb===2?[0,1,2,3]:[0,.5,1,1.5,2,2.5,3,3.5];let s='';
+ L.forEach((v,i)=>{s+=`<line x1="60" x2="380" y1="${qy(v)}" y2="${qy(v)}" stroke="var(--sub)" stroke-dasharray="4 4" opacity=".6"/><text x="52" y="${qy(v)+5}" text-anchor="end" font-size="13" class="mono">${i.toString(2).padStart(qb,'0')}</text>`});
+ for(let t=0;t<=4;t++)s+=`<line x1="${qx(t)}" x2="${qx(t)}" y1="30" y2="230" stroke="var(--sub)" opacity=".35"/><text x="${qx(t)}" y="252" text-anchor="middle" font-size="13">時刻${t}</text>`;
+ s+=`<path d="${crPath(CP)}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+ SV.forEach((v,t)=>s+=`<line id="qs${t}" x1="${qx(t)}" x2="${qx(t)}" y1="230" y2="230" stroke="var(--q1)" stroke-width="3"/><circle id="qd${t}" cx="${qx(t)}" cy="${qy(v)}" r="7" fill="var(--q1)" stroke="var(--card)" stroke-width="2" opacity="0"/>`);
+ $(F('quant'),'#qs').innerHTML=s+`<text x="200" y="282" text-anchor="middle" font-size="13" style="fill:var(--sub)">左の数字＝各段階の符号（2進数）</text>`;$(F('quant'),'#qc').textContent='ボタンで再生'};
+const qPlay=async()=>{qDraw();const r=$(F('quant'),'#qs'),cap=$(F('quant'),'#qc'),step=qb===2?1:.5;cap.textContent='標本化：各時刻の電圧を測る';
+ for(let t=0;t<5;t++){const ln=r.querySelector('#qs'+t),dt=r.querySelector('#qd'+t);tween(400,p=>ln.setAttribute('y2',230-(230-qy(SV[t]))*p));dt.setAttribute('opacity',1);await wait(250)}
+ await wait(500);cap.textContent='量子化：いちばん近い段階へ丸める';
+ SV.forEach((v,t)=>{const q=Math.round(v/step)*step,dt=r.querySelector('#qd'+t),ln=r.querySelector('#qs'+t);tween(700,p=>{const y=qy(v+(q-v)*p);dt.setAttribute('cy',y);ln.setAttribute('y2',y)})});
+ await wait(900);cap.textContent='符号化：'+SV.map(v=>Math.round(v/step).toString(2).padStart(qb,'0')).join(' ')};
+F('quant').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){qb=+b.dataset.b;F('quant').querySelectorAll('[data-b]').forEach(x=>x.classList.toggle('on',x===b));qPlay()}if(e.target.id==='qp')qPlay()});qDraw();
+
+/* ---- 1-3 シーザー ---- */
+const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ',cw=14.6;
+const shf=(t,n)=>t.replace(/[A-Z]/g,c=>AB[((AB.indexOf(c)+n)%26+26)%26]);
+const OPS=[['e',12],['d',5],['e',7],['d',14]];let cs=0;
+F('caesar').innerHTML=`<svg viewBox="0 0 400 120"><defs><clipPath id="cl"><rect x="10" y="0" width="380" height="120"/></clipPath></defs>
+<text x="10" y="16" font-size="12" style="fill:var(--sub)">もとの文字</text>${[...AB].map((c,i)=>`<text x="${11+i*cw+cw/2}" y="38" text-anchor="middle" font-size="14" font-weight="800" class="mono">${c}</text>`).join('')}
+<g clip-path="url(#cl)"><g id="strip">${[...AB+AB+AB].map((c,i)=>`<rect x="${11+i*cw}" y="52" width="${cw-1.5}" height="26" rx="4" fill="${c==='A'?'var(--q1)':'var(--soft)'}"/><text x="${11+i*cw+cw/2}" y="70" text-anchor="middle" font-size="14" font-weight="800" class="mono" ${c==='A'?'style="fill:#fff"':''}>${c}</text>`).join('')}</g></g>
+<text x="10" y="100" font-size="12" style="fill:var(--sub)">変換後の文字（帯が左右にずれる）</text></svg>
+<p class="big mono" id="ct">HELLO</p><p class="cap" id="cc">いまのずれ：0</p>
+<div class="ctl"><button id="cb">前へ</button><button class="main" id="cn">次の処理：e12</button><button id="cr">最初から</button></div>
+<div class="row slrow"><label for="cs">自由にずらす n</label><div class="slw"><input type="range" id="cs" min="-70" max="70" value="0"><div class="sl"><span style="--f:0">−70</span><span style="--f:.5">0</span><span style="--f:1">+70</span></div><div class="sld"><span>← 戻す（d）</span><span>進める（e）→</span></div></div></div><p class="note" id="cm"></p>`;
+let cur=0;const strip=$(F('caesar'),'#strip');
+const cMove=to=>{const from=cur;cur=to;tween(600,p=>{const v=from+(to-from)*p;strip.setAttribute('transform',`translate(${-(((v%26)+26)%26+26)*cw+26*cw*0},0)`)})};
+strip.setAttribute('transform',`translate(${-26*cw},0)`);
+const cTxt=()=>{$(F('caesar'),'#ct').textContent=shf('HELLO',cur);$(F('caesar'),'#cc').textContent=`いまのずれ：${cur>=0?'+':''}${cur}（${(((cur%26)+26)%26)}文字進めたのと同じ）`};
+$(F('caesar'),'#cb').onclick=()=>{if(cs<=0)return;cs--;const o=OPS[cs];cMove(cur-(o[0]==='e'?o[1]:-o[1]));setTimeout(cTxt,RM?0:600);$(F('caesar'),'#cn').textContent=`次の処理：${OPS[cs][0]}${OPS[cs][1]}`};
+$(F('caesar'),'#cn').onclick=()=>{if(cs>=4){return}const o=OPS[cs];cMove(cur+(o[0]==='e'?o[1]:-o[1]));cs++;setTimeout(cTxt,RM?0:600);$(F('caesar'),'#cn').textContent=cs<4?`次の処理：${OPS[cs][0]}${OPS[cs][1]}`:'HELLOにもどった！'};
+$(F('caesar'),'#cr').onclick=()=>{cs=0;cMove(0);setTimeout(cTxt,RM?0:600);$(F('caesar'),'#cn').textContent='次の処理：e12'};
+$(F('caesar'),'#cs').oninput=e=>{const n=+e.target.value;cMove(n);cTxt();$(F('caesar'),'#cm').textContent=n>=0?`e${n}（${n}文字進める）は ${n%26}文字進めるのと同じ（26で一周）`:`d${-n}（${-n}文字戻す）は ${((n%26)+26)%26}文字進めるのと同じ（26で一周）`;};
+
+/* ---- 1-4a UIマップ ---- */
+F('uimap').innerHTML=`<svg viewBox="0 0 400 270" id="um"></svg><div class="ctl"><button class="main" id="umb">再生</button></div><p class="note">位置は説明用のイメージです</p>`;
+const umDraw=()=>{$(F('uimap'),'#um').innerHTML=`<defs><marker id="ahu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs><line x1="50" y1="230" x2="385" y2="230" stroke="var(--ink)" stroke-width="2" marker-end="url(#ahu)"/><line x1="50" y1="230" x2="50" y2="20" stroke="var(--ink)" stroke-width="2" marker-end="url(#ahu)"/>
+<text x="385" y="246" text-anchor="end" font-size="13" font-weight="800">学習コスト 高い →</text><text x="20" y="130" font-size="14" font-weight="800" transform="rotate(-90 20 130)" text-anchor="middle">操作精度 高い →</text>
+${[['NUI',95,170,'var(--q4)','話しかけるだけ'],['GUI',190,100,'var(--q2)','見て選ぶ'],['CUI',320,55,'var(--q3)','コマンドを覚える']].map((b,i)=>`<g class="pop" style="animation-delay:${i*400}ms"><circle cx="${b[1]}" cy="${b[2]}" r="34" fill="${b[3]}" stroke="var(--ink)" stroke-width="2.5"/><text x="${b[1]}" y="${b[2]+6}" text-anchor="middle" font-weight="800" font-size="17" style="fill:#fff">${b[0]}</text><text x="${b[1]}" y="${b[2]+52}" text-anchor="middle" font-size="12">${b[4]}</text></g>`).join('')}
+<g class="pop" style="animation-delay:1500ms"><path d="M290,70 Q200,40 128,160" fill="none" stroke="var(--q1)" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ah2)"/><text x="385" y="262" text-anchor="end" font-size="13" font-weight="800" style="fill:var(--q1)">③ CUIはNUIより学習コストが高い</text></g>
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--q1)"/></marker></defs>`};
+umDraw();$(F('uimap'),'#umb').onclick=umDraw;
+
+/* ---- 1-4b 画面デモ ---- */
+F('ui').innerHTML=`<div class="scr"><div class="tt">アプリを起動してください</div><div class="bt"><span id="b0">数学</span><span id="b1">英語</span><span id="b2">情報</span></div><div class="bx fc" id="bx">｜</div><div class="cur" id="cu"></div></div>
+<p class="cap" id="uc">③の画面：最初は入力欄が太枠（操作対象）</p><div class="ctl"><button class="main" id="ug">3人の使い方を再生</button></div>`;
+$(F('ui'),'#ug').onclick=async()=>{const f=F('ui'),bx=$(f,'#bx'),b=[0,1,2].map(i=>$(f,'#b'+i)),cap=$(f,'#uc'),cu=$(f,'#cu');
+ const clr=()=>{[bx,...b].forEach(x=>x.classList.remove('fc','hit'))};clr();bx.classList.add('fc');bx.textContent='｜';cu.style.left='85%';cu.style.top='85%';
+ cap.textContent='キーボード派：そのまま打てる';for(const t of ['じ','じょ','じょう','情報']){await wait(400);bx.textContent=t+'｜'}await wait(500);bx.classList.add('hit');cap.textContent='Enterで「情報」起動！';await wait(1200);
+ clr();bx.textContent='｜';bx.classList.add('fc');cap.textContent='方向キー派：太枠が移動する';for(const i of [0,1,2]){await wait(600);clr();b[i].classList.add('fc')}await wait(500);b[2].classList.add('hit');await wait(1200);
+ clr();bx.classList.add('fc');cap.textContent='マウス派：ボタンをクリック';cu.style.left='46%';cu.style.top='34%';await wait(900);b[1].classList.add('hit');cap.textContent='「英語」起動！どの人も困らない';};
+
+/* ---- 汎用：通信の流れ ---- */
+{const flow=(id,N,ST,park)=>{const f=F(id);let k=-1,auto=null;
+ let s=`<svg viewBox="0 0 400 285"><defs><marker id="a-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--c)"/></marker></defs><g id="ls"></g>`;
+ for(const n in N){const [x,y,l,w,ty]=N[n];s+=ty==='bike'?`<g id="n-${id}-${n}"><rect x="${x-38}" y="${y-28}" width="76" height="56" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><g transform="translate(${x},${y-7})" style="color:var(--ink)">${BIKE('var(--c)')}</g><text x="${x}" y="${y+22}" text-anchor="middle" font-size="12" font-weight="800">${l}</text></g>`
+  :`<g id="n-${id}-${n}"><rect x="${x-(w||34)}" y="${y-17}" width="${(w||34)*2}" height="34" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="800">${l}</text></g>`}
+ if(park)s+=`<g id="pk" style="color:var(--ink)">${BIKE('var(--c)')}</g>`;
+ s+=`<g id="tok" opacity="0"><circle id="dot" r="8" fill="var(--q1)" stroke="var(--card)" stroke-width="2"/><g id="tb" style="color:var(--ink)" transform="scale(1.15)">${BIKE('var(--q1)')}</g></g></svg><p class="cap" id="fc">「次へ」で通信を1つずつ見る</p><div class="ctl"><button id="fp">前へ</button><button class="main" id="fn">次へ</button><button id="fa">自動再生</button></div>`;
+ f.innerHTML=s;const svg=$(f,'svg'),ls=$(f,'#ls'),tok=$(f,'#tok'),dot=$(f,'#dot'),tb=$(f,'#tb'),cap=$(f,'#fc');
+ const show=()=>{ls.innerHTML=ST.slice(0,k+1).map((st,i)=>{const a=N[st[0]],b=N[st[1]];if(st[0]===st[1])return '';const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ox=-dy/L*(st[3]||0),oy=dx/L*(st[3]||0),off=b[4]==='bike'?34:22;return `<line x1="${a[0]+ox}" y1="${a[1]+oy}" x2="${b[0]-dx/L*off+ox}" y2="${b[1]-dy/L*off+oy}" stroke="${i===k?'var(--c)':'var(--sub)'}" stroke-width="${i===k?4:2}" opacity="${i===k?1:.45}" marker-end="url(#a-${id})"/>`}).join('');
+  svg.querySelectorAll('[id^=n-] rect').forEach(r=>r.setAttribute('fill','var(--card)'));
+  if(park){const pk=$(f,'#pk'),p=k>=park[2]?park[1]:park[0];pk.setAttribute('transform',`translate(${p[0]},${p[1]})`);pk.setAttribute('opacity',k===park[2]?0:1)}
+  if(k<0){tok.setAttribute('opacity',0);cap.textContent='「次へ」で通信を1つずつ見る';return}
+  const st=ST[k],a=N[st[0]],b=N[st[1]],bk=st[4]==='bike';$(f,`#n-${id}-${st[1]} rect`).setAttribute('fill','color-mix(in srgb,var(--c) 30%,var(--card))');
+  cap.innerHTML=`<b style="color:var(--c)">${k+1}.</b> ${st[2]}`;tok.setAttribute('opacity',1);dot.setAttribute('opacity',bk?0:1);tb.setAttribute('opacity',bk?1:0);
+  const fy=bk&&park?park[0][1]-a[1]:0,ty=bk&&park?park[1][1]-b[1]:0;
+  tween(bk?1500:700,p=>{tok.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*p},${a[1]+fy+(b[1]+ty-a[1]-fy)*p-(bk?6*Math.abs(Math.sin(p*Math.PI*6)):0)})`);dot.setAttribute('r',st[0]===st[1]?8+10*Math.sin(p*Math.PI):8)},()=>{if(bk&&!park)tok.setAttribute('opacity',0)})};
+ $(f,'#fn').onclick=()=>{if(k<ST.length-1){k++;show()}};$(f,'#fp').onclick=()=>{if(k>-1){k--;show()}};
+ $(f,'#fa').onclick=e=>{if(auto){clearInterval(auto);auto=null;e.target.textContent='自動再生';return}k=-1;show();e.target.textContent='停止';auto=setInterval(()=>{if(PAUSED)return;if(k<ST.length-1){k++;show()}else{clearInterval(auto);auto=null;e.target.textContent='自動再生'}},2000)};
+ show();};
+flow('flow1',{uA:[30,110,'利用者',26],kA:[108,110,'精算機A'],rA:[108,205,'ラックA'],sv:[200,40,'サーバ',42],kB:[292,110,'精算機B'],rB:[292,205,'ラックB'],uB:[370,110,'利用者',26]},[
+ ['uA','kA','利用者が精算機に会員IDを入力して申し込む'],['kA','sv','会員IDの照会（解錠の日時もサーバへ ← イ）'],['sv','kA','会員登録の有無を返答',14],['kA','rA','登録OKのときだけ解錠を指示（ア ③）'],['rA','rB','自転車で移動',0,'bike'],['rB','rB','ラックに置くと自動で施錠'],['rB','kB','施錠の信号'],['kB','sv','返却の通知（施錠の日時）'],['sv','kB','利用料金の通知（解錠〜施錠の時間で計算）',14],['kB','uB','利用料金の表示']],[[108,250],[292,250],4]);
+flow('flow2',{pA:[45,45,'スマホ',30],sv:[200,40,'サーバ',42],cA:[110,170,'自転車',0,'bike'],bA:[45,250,'ビーコン',32],cB:[290,170,'自転車',0,'bike'],bB:[355,250,'ビーコン',32],pB:[355,45,'スマホ',30]},[
+ ['pA','sv','アプリで利用の予約'],['sv','pA','パスコードを送信',14],['pA','cA','利用者が操作パネルにパスコードを入力'],['cA','sv','自転車がサーバに解錠の可否を問い合わせ（ウ：自転車が通信する）'],['sv','cA','解錠の許可',14],['cA','cB','自転車で移動',0,'bike'],['bB','cB','駐輪場Bのビーコンの信号を受信 → 利用終了の入力OK'],['cB','sv','返却の通知＋受信したビーコンの情報（エ ②）'],['sv','pB','利用料金をスマホに表示']]);}
+/* ---- 2A問3 駐輪場 ---- */
+const LOTS=[['W市の駐輪場L（最大7台）',['W','W','W','E','E','Z','Z']],['Z市の駐輪場M（最大5台）',['W','E','E','Z','Z']]];
+F('lots').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<div class="lot"><b>${l[0]}</b><div class="slots">${l[1].map((t,j)=>`<div class="slot ${t}" data-l="${i}" data-t="${t}">${t==='W'?'W市':t==='Z'?'Z市':'空き'}</div>`).join('')}</div><span class="maxl" data-l="${i}">最大駐輪台数 ${l[1].length}台</span></div>`).join('')}</div>
+<p class="cap" id="lc">ボタンで、数えるものを光らせる</p><div class="ctl"><button class="main" data-m="lend">貸出可能台数</button><button data-m="ret">返却可能台数</button><button data-m="o">オ</button><button data-m="k">カ（Ⅰ・Ⅱ）</button></div><p class="note">台数は図3にならった例です</p>`;
+F('lots').addEventListener('click',async e=>{const m=e.target.dataset.m;if(!m)return;const sl=[...F('lots').querySelectorAll('.slot')],mx=[...F('lots').querySelectorAll('.maxl')],cap=$(F('lots'),'#lc');sl.forEach(s=>s.classList.remove('on'));mx.forEach(s=>s.classList.remove('on'));
+ const hi=async f=>{for(const s of sl)if(f(s)){await wait(150);s.classList.add('on')}};
+ if(m==='lend'){cap.textContent='W市の利用者が借りられるのはW市の自転車だけ：L 3台、M 1台';await hi(s=>s.dataset.t==='W')}
+ if(m==='ret'){cap.textContent='最大台数 − 置かれている台数（W市・Z市どちらも）＝ 空き：L 2台、M 2台';await hi(s=>s.dataset.t==='E')}
+ if(m==='o'){cap.textContent='W市がもともと知らない「Z市の駐輪場にあるW市の自転車」';await hi(s=>s.dataset.l==='1'&&s.dataset.t==='W')}
+ if(m==='k'){cap.textContent='Ⅰ：Z市の駐輪場の最大台数／Ⅱ：両市の駐輪場にあるZ市の自転車';mx[1].classList.add('on');await hi(s=>s.dataset.t==='Z')}});
+
+/* ---- 2B問1 タイムライン ---- */
+const tm=s=>{const [h,m]=s.split(':').map(Number);return h*60+m},tX=s=>40+(tm(s)-480)*350/330;
+const TR=[['8:02',['8:40','9:25'],['9:40','10:05'],['8:30','10:04']],['9:30',['10:00','10:45'],['11:20','11:45'],['9:30','11:07']],['10:59',['11:20','12:05'],['12:10','12:35'],['11:30','13:07']]];
+F('time').innerHTML=`<svg viewBox="0 0 400 300" id="ts"></svg><div class="ctl"><button class="main" id="tb">再生</button></div>`;
+const tDraw=()=>{let s='';for(let h=8;h<=13;h++){const x=tX(h+':00');s+=`<line x1="${x}" x2="${x}" y1="20" y2="262" stroke="var(--sub)" opacity=".35"/><text x="${x}" y="280" text-anchor="middle" font-size="13">${h}:00</text>`}
+ TR.forEach((t,i)=>{const y=34+i*82;s+=`<text x="4" y="${y+20}" font-size="13" font-weight="800">${i+1}回目</text>`;
+  const bar=(a,b,yy,c,lab,d)=>`<rect class="tb" x="${tX(a)}" y="${yy}" width="${tX(b)-tX(a)}" height="20" rx="5" fill="${c}" stroke="var(--ink)" stroke-width="1.5" style="transform-origin:${tX(a)}px 0;animation:gr .6s ${d}ms backwards"/>${lab?`<text x="${(tX(a)+tX(b))/2}" y="${yy+15}" text-anchor="middle" font-size="13" font-weight="800" style="fill:#fff">${lab}</text>`:''}`;
+  const d=i*900;s+=`<circle cx="${tX(t[0])}" cy="${y+22}" r="5" fill="var(--q1)"/><text x="${tX(t[0])}" y="${y-2}" text-anchor="middle" font-size="13" style="fill:var(--q1)">${t[0]}着</text>`;
+  s+=bar(t[1][0],t[1][1],y+2,'var(--q2)','A→B',d)+`<rect x="${tX(t[1][1])}" y="${y+2}" width="${tX(t[2][0])-tX(t[1][1])}" height="20" fill="var(--sun)" opacity=".8" style="animation:fd .4s ${d+600}ms backwards"/>`+bar(t[2][0],t[2][1],y+2,'var(--q2)','B→C',d+700);
+  s+=`<text x="${tX(t[2][1])+4}" y="${y+16}" font-size="13" font-weight="800">${t[2][1]}</text>`+bar(t[3][0],t[3][1],y+28,'var(--q4)','高速バス',d+300)+`<text x="${tX(t[3][1])+4}" y="${y+43}" font-size="13" font-weight="800">${t[3][1]}</text>`});
+ $(F('time'),'#ts').innerHTML=`<style>@keyframes gr{from{transform:scaleX(0)}}@keyframes fd{from{opacity:0}}</style>`+s+`<rect x="250" y="286" width="14" height="10" fill="var(--sun)"/><text x="268" y="295" font-size="13">B駅で乗り換え待ち</text>`};
+tDraw();$(F('time'),'#tb').onclick=tDraw;
+
+/* ---- 2B問2 ヒストグラム ---- */
+const HT=[1,3,8,18,28,15,14,10,3,0,0],HB=[0,0,2,4,20,16,11,14,16,15,2];
+F('hist').innerHTML=`<div class="hist">${[['列車',HT,'var(--q2)',4],['高速バス',HB,'var(--q4)',6]].map(h=>`<div><b>${h[0]}</b><div class="hb">${h[1].map((v,i)=>`<div data-v="${v}" data-i="${i}" style="background:${h[2]}"></div>`).join('')}<span class="ln" style="left:${6/11*100}%"><span>130分</span></span></div><div class="hx"><span>70</span><span>100</span><span>130</span><span>160</span><span>180</span></div><p class="cap" style="text-align:left" data-r="${h[0]}"></p></div>`).join('')}</div>
+<div class="ctl"><button class="main" id="hg">ヒストグラムを描く</button><button id="h1">130分未満を数える</button><button id="h2">中央値の階級</button></div><p class="note">度数は図5から読み取った値です</p>`;
+const hf=F('hist'),bars=[...hf.querySelectorAll('.hb div')];
+const hReset=()=>bars.forEach(b=>{b.style.height='0';b.style.opacity=1});
+$(hf,'#hg').onclick=()=>{hReset();hf.querySelectorAll('.ln').forEach(l=>l.style.opacity=0);hf.querySelectorAll('[data-r]').forEach(p=>p.textContent='');requestAnimationFrame(()=>bars.forEach((b,i)=>setTimeout(()=>b.style.height=b.dataset.v/30*100+'%',RM?0:(i%11)*60)))};
+$(hf,'#h1').onclick=()=>{bars.forEach(b=>{b.style.height=b.dataset.v/30*100+'%';b.style.opacity=b.dataset.i<6?1:.25});hf.querySelectorAll('.ln').forEach(l=>l.style.opacity=1);const r=hf.querySelectorAll('[data-r]');r[0].textContent='130分未満：73回（半数超え）';r[1].textContent='130分未満：42回（半数未満）'};
+$(hf,'#h2').onclick=()=>{const md=[4,6];hf.querySelectorAll('.hb').forEach((h,k)=>h.querySelectorAll('div').forEach(b=>{b.style.height=b.dataset.v/30*100+'%';b.style.opacity=+b.dataset.i===md[k]?1:.25}));hf.querySelectorAll('.ln').forEach(l=>l.style.opacity=0);const r=hf.querySelectorAll('[data-r]');r[0].textContent='50・51番目は110〜120分';r[1].textContent='50・51番目は130〜140分';};
+$(hf,'#hg').click();
+
+/* ---- 2B問3 ヒートマップ ---- */
+const RW=[5,15,25,35,45],CL=[-45,-30,-15,0,15,30,45,60,75],HM=[[0,0,0,0,1,7,9,0,0],[0,0,1,7,7,0,1,1,2],[0,0,0,5,6,2,0,0,0],[1,1,0,0,11,15,1,0,0],[1,11,4,0,0,2,4,0,0]];
+const HMODE={se:['セ 差が0以上',(r,c)=>c>=0],so:['ソ さらに乗換35分以上',(r,c)=>c>=0&&r>=35],ct:['チツ バスが確実によい',(r,c)=>c<0||c+15<=r]};
+F('heat').innerHTML=`<div class="seg">${Object.keys(HMODE).map(k=>`<button data-h="${k}">${HMODE[k][0]}</button>`).join('')}</div><div class="scroll" style="margin-top:10px"><table class="heat" id="ht"></table></div><p class="big" id="hs">マスを選んで数えよう</p><p class="note">所要時間差 ＝ バス − 列車。列が「差」、行が乗り換え時間</p>`;
+const hmDraw=f=>{let n=0,sum=0;$(F('heat'),'#ht').innerHTML=`<tr><th>乗換</th>${CL.map(c=>`<th>${c}〜</th>`).join('')}</tr>`+HM.map((row,i)=>`<tr><th>${RW[i]}分</th>${row.map((v,j)=>{const h=f&&f(RW[i],CL[j]);if(h)sum+=v;const a=Math.min(v/15,1);return `<td class="${h?'hi':''}" style="${h?`animation-delay:${(n++)*90}ms;`:''}background:color-mix(in srgb,var(--q2) ${a*85}%,transparent);color:${a>.5?'#fff':'inherit'}">${v}</td>`}).join('')}</tr>`).join('');
+ const el=$(F('heat'),'#hs');if(f)tween(n*90+300,p=>el.textContent=`合計 ${Math.round(sum*p)} 回`);};
+hmDraw(null);F('heat').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){F('heat').querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b));hmDraw(HMODE[b.dataset.h][1])}});
+
+/* ---- 3問1 Kaisu ---- */
+{const CH1=[1,1,1,3,4,2,4],KN=['','マグロ','サーモン','タイ','ハマチ','玉子'],f=F('kaisu');
+f.innerHTML=`<p class="note">Chumon（注文の並び）</p><div class="kai">${CH1.map(v=>`<span class="tk">${v}</span>`).join('')}</div>
+<div class="vars"><span>i = <b id="vi">–</b></span><span>neta = <b id="vn">–</b></span><span>j = <b id="vj">–</b></span><span>shuruisu = <b id="vs">–</b></span></div>
+<div class="arr"><span class="anm mono">Kaisu</span>${[1,2,3,4,5].map(j=>`<div class="cell" data-j="${j}"><small>[${j}]</small><b>0</b><em>${KN[j]}</em></div>`).join('')}</div>
+<div class="bars" id="kb">${[1,2,3,4,5].map(()=>`<div><span>0</span><i style="height:0"></i></div>`).join('')}</div><div class="bl"><span>1 マグロ</span><span>2 サーモン</span><span>3 タイ</span><span>4 ハマチ</span><span>5 玉子</span></div>
+<p class="cap mono" id="kc">「プログラムを実行」で動きます</p><div class="ctl"><button class="main" id="kp">プログラムを実行</button></div>`;
+let run=0;
+$(f,'#kp').onclick=async()=>{const my=++run,tk=[...f.querySelectorAll('.tk')],col=[...f.querySelectorAll('#kb>div')],cells=[...f.querySelectorAll('.cell')],cap=$(f,'#kc'),K=[0,0,0,0,0,0],v=(id,x)=>$(f,id).textContent=x;
+ const clr=()=>{tk.forEach(t=>t.classList.remove('on'));cells.forEach(c=>c.classList.remove('on','chk'))};
+ clr();col.forEach(c=>{c.querySelector('i').style.height=0;c.querySelector('span').textContent=0});cells.forEach(c=>c.querySelector('b').textContent=0);['#vi','#vn','#vj','#vs'].forEach(id=>v(id,'–'));
+ for(let i=0;i<CH1.length;i++){if(my!==run)return;clr();tk[i].classList.add('on');const n=CH1[i];v('#vi',i+1);v('#vn',n);cap.textContent=`(04) neta = Chumon[${i+1}] = ${n}`;await wait(700);if(my!==run)return;
+  K[n]++;cells[n-1].classList.add('on');cells[n-1].querySelector('b').textContent=K[n];const c=col[n-1];c.querySelector('i').style.height=K[n]*28+'px';c.querySelector('span').textContent=K[n];cap.textContent=`(05) Kaisu[${n}] = Kaisu[${n}] + 1 → ${K[n]}`;await wait(800)}
+ clr();let sh=0;v('#vi','–');v('#vn','–');v('#vs',0);
+ for(let j=1;j<=5;j++){if(my!==run)return;cells.forEach(c=>c.classList.remove('chk'));cells[j-1].classList.add('chk');v('#vj',j);const c=col[j-1];c.querySelector('i').classList.add('chk');if(K[j]>0){sh++;v('#vs',sh)}cap.textContent=`(08) Kaisu[${j}] = ${K[j]} ${K[j]>0?'> 0 → shuruisu = '+sh:'→ 数えない'}`;await wait(900);c.querySelector('i').classList.remove('chk')}
+ cells.forEach(c=>c.classList.remove('chk'));cap.textContent=`まな板にネタを載せる回数は ${sh} 回`};}
+/* ---- 3問2・3 まな板 ---- */
+{const NT=['','マグロ','サーモン','タイ','ハマチ','玉子'],NC=['','#ff8a8a','#ffb37a','#ffe1e6','#ffd98a','#fff09a'],NN=k=>`${NT[k]}(${k})`;
+const PRE={main:[1,1,1,3,4,2,4,2,5,2,1],t2:[1,3,2,2,4],s0:[4,4,2,4,2,3,5,3,5],s1:[1,4,2,5,3,4,5,1,2],s2:[2,1,1,2,2,1,2,1,2],s3:[3,3,2,5,3,4,1,3,2]};
+const PN={main:'図3・図4の注文',t2:'表2の注文',s0:'ソ ⓪',s1:'ソ ①',s2:'ソ ②',s3:'ソ ③'};
+const sim=(ch,B)=>{const K=[0,0,0,0,0,0];let h=ch[0],m=0,n=1,cz=ch[0];K[h]=1;const L=[{h,m,n,K:[...K],cz,msg:`${NN(ch[0])}を左に載せる`}];
+ for(let i=1;i<ch.length;i++){const t=ch[i];let msg=`${NN(t)}はまな板にある → 何もしない`;
+  if(t!==h&&t!==m){if(m===0){m=t;msg=`右が空いている → ${NN(t)}を右へ`}
+   else if(B?cz!==h:K[h]<=K[m]){msg=B?`直前の${NN(cz)}は右 → 左の${NN(h)}を載せかえ`:`Kaisu[${h}]=${K[h]} ≦ Kaisu[${m}]=${K[m]} → 左の${NN(h)}を載せかえ`;h=t}
+   else{msg=B?`直前の${NN(cz)}は左 → 右の${NN(m)}を載せかえ`:`Kaisu[${h}]=${K[h]} ＞ Kaisu[${m}]=${K[m]} → 右の${NN(m)}を載せかえ`;m=t}n++}
+  K[t]++;cz=t;L.push({h,m,n,K:[...K],cz,msg})}return L};
+let sp='main',sB=false,sk=-1,auto=null;const f=F('sushi');
+f.innerHTML=`<div class="row"><label for="ssel">注文</label><select id="ssel">${Object.keys(PRE).map(k=>`<option value="${k}">${PN[k]}</option>`).join('')}</select></div>
+<div class="seg"><button data-sb="0" class="on">手法A（回数の少ない方を交換）</button><button data-sb="1">手法B（直前のネタを残す）</button></div>
+<div class="ord" id="so"></div>
+<div class="sushi"><div class="case"></div><div class="board"></div>${[1,2,3,4,5].map(k=>`<div class="neta" id="nt${k}" style="background:${NC[k]}"></div>`).join('')}</div>
+<div id="sinfo"></div><p class="cap" id="sc"></p><p class="big" id="sn"></p>
+<div class="ctl"><button id="sbk">前へ</button><button class="main" id="snx">次へ</button><button id="sau">自動再生</button></div><p class="note" id="sv"></p>`;
+const show=()=>{const ch=PRE[sp],L=sim(ch,sB),s=sk>=0?L[sk]:{h:0,m:0,n:0,K:[0,0,0,0,0,0],cz:0};
+ $(f,'#so').innerHTML=ch.map((v,i)=>`<span class="${i===sk?'now':i<sk?'done':''}">${v}</span>`).join('');
+ for(let k=1;k<=5;k++){const e=$(f,'#nt'+k);let l=(k-1)*20+1.5,t=9;if(k===s.h){l=19;t=162}else if(k===s.m){l=64;t=162}e.style.left=l+'%';e.style.top=t+'px';e.classList.toggle('in',sk>=0&&k===ch[sk]);
+  e.innerHTML=`<span class="nb">${k}</span>${NT[k]}`+(sB?(k===s.cz?'<span class="tg">直前</span>':''):`<span class="kc">${s.K[k]}回</span>`)}
+ $(f,'#sinfo').innerHTML=sB?`<div class="vars"><span>chokuzen = <b>${s.cz||'–'}</b></span>${s.cz?`<span>直前のネタ ${NN(s.cz)} はまな板の<b>${s.cz===s.h?'左':'右'}</b></span>`:''}</div>`
+  :`<div class="arr"><span class="anm mono">Kaisu</span>${[1,2,3,4,5].map(j=>`<div class="cell ${sk>=0&&j===ch[sk]?'on':''}"><small>[${j}]</small><b>${s.K[j]}</b><em>${NT[j]}</em></div>`).join('')}</div><p class="note">Kaisu ＝ それぞれのネタの注文回数（いまの注文までを数えた値）</p>`;
+ $(f,'#sc').textContent=sk<0?'「次へ」で注文を1つずつ処理する':`${sk+1}番目：${s.msg}`;$(f,'#sn').textContent=`まな板に載せた回数：${s.n}回`;
+ $(f,'#sv').textContent=`この注文では 手法A ${sim(ch,false).at(-1).n}回 ／ 手法B ${sim(ch,true).at(-1).n}回`};
+f.addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(b){sB=b.dataset.sb==='1';f.querySelectorAll('[data-sb]').forEach(x=>x.classList.toggle('on',x===b));sk=-1;show()}});
+$(f,'#ssel').onchange=e=>{sp=e.target.value;sk=-1;show()};
+$(f,'#snx').onclick=()=>{if(sk<PRE[sp].length-1){sk++;show()}};$(f,'#sbk').onclick=()=>{if(sk>-1){sk--;show()}};
+$(f,'#sau').onclick=e=>{if(auto){clearInterval(auto);auto=null;e.target.textContent='自動再生';return}sk=-1;show();e.target.textContent='停止';auto=setInterval(()=>{if(PAUSED)return;if(sk<PRE[sp].length-1){sk++;show()}else{clearInterval(auto);auto=null;e.target.textContent='自動再生'}},1500)};
+show();}
+/* ---- 4問1 外れ値 ---- */
+const SG=[9085,762,1371,2948,2700,757,13400,1300,5300,1700,2000,2700,2000,5000,3200,2100,2000,1783,4717,5687];
+let oIn=true;
+F('outl').innerHTML=`<svg viewBox="0 0 400 190" id="os"></svg><div class="ctl"><button class="main" id="ob">2011年（外れ値）を外す</button></div><p class="note">スギ花粉20年分。表1にない年は図1から読み取った概数です</p>`;
+const ox=v=>20+v/14000*360;
+const oDraw=()=>{const d=SG.filter((v,i)=>oIn||i!==6).sort((a,b)=>a-b),n=d.length,mean=d.reduce((a,b)=>a+b,0)/n,med=n%2?d[(n-1)/2]:(d[n/2-1]+d[n/2])/2;
+ let s=`<line x1="20" x2="380" y1="120" y2="120" stroke="var(--ink)" stroke-width="2"/>`;for(let v=0;v<=14000;v+=2000)s+=`<text x="${ox(v)}" y="140" text-anchor="middle" font-size="11">${v}</text>`;
+ const cnt={};SG.forEach((v,i)=>{const b=Math.round(ox(v)/9);cnt[b]=(cnt[b]||0)+1;s+=`<circle cx="${ox(v)}" cy="${112-(cnt[b]-1)*11}" r="5" fill="${i===6?'var(--q1)':'var(--q4)'}" opacity="${i===6&&!oIn?.15:1}" stroke="var(--ink)" stroke-width="1"/>`});
+ s+=`<g id="om"><line x1="0" x2="0" y1="30" y2="122" stroke="var(--q3)" stroke-width="3"/><text x="0" y="24" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--q3)">平均</text></g><g id="od"><line x1="0" x2="0" y1="150" y2="122" stroke="var(--q2)" stroke-width="3"/><text x="0" y="166" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--q2)">中央値</text></g>`;
+ s+=`<text x="380" y="186" text-anchor="end" font-size="13" font-weight="800">平均 ${Math.round(mean)} ／ 中央値 ${Math.round(med)}</text>`;
+ const prev=oDraw.p||[mean,med];$(F('outl'),'#os').innerHTML=s;const om=$(F('outl'),'#om'),od=$(F('outl'),'#od');
+ tween(800,p=>{om.setAttribute('transform',`translate(${ox(prev[0]+(mean-prev[0])*p)},0)`);od.setAttribute('transform',`translate(${ox(prev[1]+(med-prev[1])*p)},0)`)});oDraw.p=[mean,med]};
+oDraw();$(F('outl'),'#ob').onclick=e=>{oIn=!oIn;e.target.textContent=oIn?'2011年（外れ値）を外す':'2011年をもどす';oDraw()};
+
+/* ---- 4問2 尺度と相関 ---- */
+const CR=[['⓪ スギ×ヒノキ',.76,1],['① 日照×スギ',.12,0],['② 日照×ヒノキ',.19,0],['③ 降水×スギ',-.41,0],['④ 降水×ヒノキ',-.41,1],['⑤ 気温×スギ',.04,0]];
+F('corr').innerHTML=`<div class="scale"><div><b>間隔尺度：西暦・気温</b>0℃でも「温度がない」わけではない。20℃は10℃の「2倍暑い」とは言えない</div><div><b>比例尺度：降水量・日照・飛散量</b>0mm＝降らない。200mmは100mmの2倍と言える</div></div><svg viewBox="0 0 400 230" id="cs2"></svg><div class="ctl"><button class="main" id="cb2">相関係数を並べる</button></div>`;
+const cx2=r=>200+r*180;
+const cDraw=()=>{let s='';[[-1,-.7,'強い'],[-.7,-.4,'やや強い'],[-.4,-.2,'弱い'],[-.2,.2,'なし'],[.2,.4,'弱い'],[.4,.7,'やや強い'],[.7,1,'強い']].forEach((z,i)=>{s+=`<rect x="${cx2(z[0])}" y="150" width="${cx2(z[1])-cx2(z[0])}" height="26" fill="color-mix(in srgb,${z[0]<0?'var(--q3)':'var(--q1)'} ${Math.abs(z[0]+z[1])/2*90+5}%,var(--card))" stroke="var(--ink)" stroke-width="1.5"/><text x="${(cx2(z[0])+cx2(z[1]))/2}" y="168" text-anchor="middle" font-size="12" font-weight="800">${z[2]}</text>`});
+ [-1,-.7,-.4,-.2,0,.2,.4,.7,1].forEach(v=>s+=`<text x="${cx2(v)}" y="194" text-anchor="middle" font-size="12">${v}</text>`);
+ s+=`<text x="40" y="218" font-size="13" font-weight="800" style="fill:var(--q3)">← 負の相関</text><text x="360" y="218" text-anchor="end" font-size="13" font-weight="800" style="fill:var(--q1)">正の相関 →</text>`;
+ CR.forEach((c,i)=>{const y=14+i*22,x=cx2(c[1]);s+=`<g class="pop" style="animation-delay:${i*300}ms"><line x1="${x}" x2="${x}" y1="${y+6}" y2="150" stroke="${c[2]?'var(--q1)':'var(--sub)'}" stroke-width="${c[2]?3:1.5}" stroke-dasharray="${c[2]?'':'3 3'}"/><circle cx="${x}" cy="${y+6}" r="5" fill="${c[2]?'var(--q1)':'var(--sub)'}"/><text x="${x+(c[1]<0||c[1]>.5?-9:9)}" y="${y+10}" text-anchor="${c[1]<0||c[1]>.5?'end':'start'}" font-size="13" font-weight="${c[2]?800:500}">${c[0]} ${c[1]}</text></g>`});
+ $(F('corr'),'#cs2').innerHTML=s};
+cDraw();$(F('corr'),'#cb2').onclick=cDraw;
+
+/* ---- 4問3 回帰 ---- */
+const rx=x=>50+(x-200)/500*330,ry=y=>230-(y+2000)/16000*210;
+F('reg').innerHTML=`<svg viewBox="0 0 400 270" id="rs"></svg><div class="row"><label for="rxi">日照時間 x</label><input type="range" id="rxi" min="200" max="700" value="540"></div><div class="row"><label for="ryi">実測値</label><input type="number" id="ryi" value="3103" inputmode="decimal"></div><p class="big" id="ro"></p>`;
+const rDraw=()=>{const x=+$(F('reg'),'#rxi').value,a=+$(F('reg'),'#ryi').value||0,p=20.1*x-5690,r=a-p;let s='';
+ for(let y=-2000;y<=14000;y+=4000)s+=`<line x1="50" x2="380" y1="${ry(y)}" y2="${ry(y)}" stroke="var(--sub)" opacity=".3"/><text x="44" y="${ry(y)+4}" text-anchor="end" font-size="11">${y}</text>`;
+ for(let v=200;v<=700;v+=100)s+=`<text x="${rx(v)}" y="248" text-anchor="middle" font-size="11">${v}</text>`;
+ s+=`<text x="215" y="266" text-anchor="middle" font-size="12">前年6〜8月の日照時間</text><line x1="${rx(250)}" y1="${ry(20.1*250-5690)}" x2="${rx(700)}" y2="${ry(20.1*700-5690)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="${rx(700)}" y="${ry(8380)-8}" text-anchor="end" font-size="13" font-weight="800">y = 20.1x − 5690</text>`;
+ s+=`<line id="rr" x1="${rx(x)}" x2="${rx(x)}" y1="${ry(p)}" y2="${ry(p)}" stroke="${r<0?'var(--q3)':'var(--q1)'}" stroke-width="4"/><circle cx="${rx(x)}" cy="${ry(p)}" r="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><circle id="ra" cx="${rx(x)}" cy="${ry(Math.max(-2000,Math.min(14000,a)))}" r="7" fill="var(--q4)" stroke="var(--ink)" stroke-width="2"/><text x="${rx(x)+12}" y="${(ry(p)+ry(a))/2}" font-size="13" font-weight="800" style="fill:${r<0?'var(--q3)':'var(--q1)'}">残差</text>`;
+ $(F('reg'),'#rs').innerHTML=s;const rr=$(F('reg'),'#rr');tween(500,t=>rr.setAttribute('y2',ry(p)+(ry(Math.max(-2000,Math.min(14000,a)))-ry(p))*t));
+ $(F('reg'),'#ro').textContent=`予測値 ${Math.round(p)} ／ 残差 ${r>=0?'+':''}${Math.round(r)}`};
+$(F('reg'),'#rxi').oninput=rDraw;$(F('reg'),'#ryi').oninput=rDraw;rDraw();
+
+/* ---- 4問4 d1 d2 ---- */
+const dx=x=>50+(x-200)/260*330,dy=y=>220-(y+2000)/6500*200,yo=x=>20.1*x-5690,yg=x=>8.4*x-1150;
+F('dd').innerHTML=`<svg viewBox="0 -6 400 266" id="ds"></svg><div class="seg"><button data-p="250,1400">データ☆</button><button data-p="420,2800">点①</button></div>
+<div class="row"><label for="dxi">x</label><input type="range" id="dxi" min="220" max="450" value="250"></div><div class="row"><label for="dyi">y</label><input type="range" id="dyi" min="-1500" max="4300" step="50" value="1400"></div><p class="big" id="do"></p><p class="note">グループPのイメージ図。実線はグループで引き直した回帰直線（説明用の式）</p>`;
+const dDraw=()=>{const x=+$(F('dd'),'#dxi').value,y=+$(F('dd'),'#dyi').value,d1=Math.abs(y-yo(x)),d2=Math.abs(y-yg(x));let s='';
+ for(let v=-2000;v<=4000;v+=2000)s+=`<line x1="50" x2="380" y1="${dy(v)}" y2="${dy(v)}" stroke="var(--sub)" opacity=".3"/><text x="44" y="${dy(v)+4}" text-anchor="end" font-size="11">${v}</text>`;
+ for(let v=250;v<=450;v+=100)s+=`<text x="${dx(v)}" y="240" text-anchor="middle" font-size="11">${v}</text>`;
+ s+=`<line x1="${dx(220)}" y1="${dy(yo(220))}" x2="${dx(460)}" y2="${dy(yo(460))}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="7 5"/><line x1="${dx(205)}" y1="${dy(yg(205))}" x2="${dx(460)}" y2="${dy(yg(460))}" stroke="var(--q4)" stroke-width="3.5"/>`;
+ s+=`<line x1="60" x2="84" y1="10" y2="10" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="90" y="14" font-size="12" font-weight="800">元の回帰直線</text><line x1="200" x2="224" y1="10" y2="10" stroke="var(--q4)" stroke-width="3.5"/><text x="230" y="14" font-size="12" font-weight="800">グループの回帰直線</text>`;
+ s+=`<line x1="${dx(x)-5}" x2="${dx(x)-5}" y1="${dy(y)}" y2="${dy(yo(x))}" stroke="var(--q3)" stroke-width="4"/><line x1="${dx(x)+5}" x2="${dx(x)+5}" y1="${dy(y)}" y2="${dy(yg(x))}" stroke="var(--q1)" stroke-width="4"/><text x="${dx(x)-10}" y="${(dy(y)+dy(yo(x)))/2}" text-anchor="end" font-size="14" font-weight="800" style="fill:var(--q3)">d₁</text><text x="${dx(x)+10}" y="${(dy(y)+dy(yg(x)))/2}" font-size="14" font-weight="800" style="fill:var(--q1)">d₂</text><circle cx="${dx(x)}" cy="${dy(y)}" r="8" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/>`;
+ $(F('dd'),'#ds').innerHTML=s;$(F('dd'),'#do').textContent=`d₁ ${Math.round(d1)} ／ d₂ ${Math.round(d2)} → ${d2<d1?'d₂ ＜ d₁':'d₂ ＞ d₁'}`};
+$(F('dd'),'#dxi').oninput=dDraw;$(F('dd'),'#dyi').oninput=dDraw;
+F('dd').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const [tx,ty]=b.dataset.p.split(',').map(Number),xi=$(F('dd'),'#dxi'),yi=$(F('dd'),'#dyi'),x0=+xi.value,y0=+yi.value;tween(700,p=>{xi.value=x0+(tx-x0)*p;yi.value=y0+(ty-y0)*p;dDraw()})});
+dDraw();
+
+/* ---- 授業スライド ---- */
+{const cards=[...document.querySelectorAll('.card')];let cur=-1;
+cards.forEach(c=>{const sec=c.closest('section'),sp=document.createElement('span');sp.className='secn';sp.textContent=((sec.querySelector('.no')||{}).textContent||'')+'　'+((sec.querySelector('h2')||{}).textContent||'');c.querySelector('.ch').prepend(sp);
+ const b=document.createElement('button');b.className='fsb';b.textContent='スライド表示';b.setAttribute('aria-label','この問題から授業スライドで表示');c.querySelector('.ch').append(b)});
+const nav=document.createElement('div');nav.className='snav';nav.innerHTML='<button id="sbp">← 前へ</button><span id="ssi"></span><button class="nx" id="sbn">次へ →</button><button id="sbx">閉じる</button>';document.body.append(nav);
+const bp=nav.querySelector('#sbp'),bn=nav.querySelector('#sbn'),si=nav.querySelector('#ssi');
+const req=()=>{try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+const ext=()=>{try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}};
+const fit=()=>{if(cur<0)return;const c=cards[cur];c.style.setProperty('--z',1);
+ const h=[...c.children].filter(e=>e.matches('.fig,.units,.ans')).reduce((a,e)=>a+e.offsetHeight,0)||1;
+ const avail=innerHeight-c.querySelector('.ch').offsetHeight-100,z=Math.max(1,Math.min(1.9,innerWidth/760,avail/h));c.style.setProperty('--z',z.toFixed(2))};
+const unset=c=>{c.classList.remove('fs');c.style.removeProperty('--z');c.querySelector('.fsb').textContent='スライド表示'};
+const go=i=>{if(i<0||i>=cards.length)return;if(cur>=0)unset(cards[cur]);cur=i;const c=cards[i];c.classList.add('fs');c.scrollTop=0;c.querySelector('.fsb').textContent='閉じる';document.body.classList.add('has-fs');
+ si.textContent=`${i+1} / ${cards.length}`;bp.disabled=i===0;bn.disabled=i===cards.length-1;fit()};
+const close=keep=>{if(cur<0)return;const c=cards[cur];unset(c);cur=-1;document.body.classList.remove('has-fs');if(!keep)ext();c.scrollIntoView({block:'start'})};
+document.addEventListener('click',e=>{const b=e.target.closest('.fsb');if(!b)return;const i=cards.indexOf(b.closest('.card'));if(cur===i)close();else{go(i);req()}});
+bp.onclick=()=>go(cur-1);bn.onclick=()=>go(cur+1);nav.querySelector('#sbx').onclick=()=>close();
+document.addEventListener('keydown',e=>{if(cur<0)return;if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+ if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}else if(e.key==='Escape')close()});
+addEventListener('resize',fit);
+const pf=document.getElementById('pagefs');
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&cur>=0)close(true)});
+pf.onclick=()=>{const i=cards.findIndex(c=>c.getBoundingClientRect().bottom>90);go(i<0?0:i);req()};}
+}
+</script>
+</body>
+</html>

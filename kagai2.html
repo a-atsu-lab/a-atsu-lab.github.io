@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>課外 プログラミング解説</title>
+<meta name="claude:search" content="課外用のプログラミング問題の解説Webアプリ。全統プレ共通テストのシーザー暗号と寿司のまな板、情報関係基礎2023年のロープ渡りゲーム、2021年のスゴロクとオバケを扱う。答えをめくって解説を読み、自己採点し、キャラクターやコマが動くアニメーションで手続きの動きを確かめられる。マークシート風のポップなデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=M+PLUS+1+Code:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 元気で親しみやすい課外プリントの解説。中身は正確に
+   IDEA: マークシートと採点表＋動く図版。正解は塗りつぶしマーク、自己採点は○
+   PICTURE: 冒頭の自己採点ボード、各問題の大きなアニメーション（ロープ・スゴロク・まな板）
+   COLOUR and TYPE: 白地＋ひまわり黄の帯、問題ごとに赤・青・緑・橙。M PLUS Rounded 1c
+   LAYOUT: 帯→問題チップ→カード1列。700px以下は採点ボードを下に */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#16151c);--ink:light-dark(#1d1b24,#f3f0f7);--sub:light-dark(#5d5967,#b9b4c4);--card:light-dark(#fff,#211f2a);--line:light-dark(#1d1b24,#4a4658);--soft:light-dark(#f4f1e8,#2a2834);--sun:#ffd23f;--q1:#ff5d73;--q2:#3d7bff;--q3:#10ad9c;--q4:#ff9f1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.2;text-wrap:balance;margin:0}
+code,.mono{font-family:"M PLUS 1 Code",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--q2);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+svg text{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;fill:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sun);color:#1d1b24;background-image:radial-gradient(#1d1b2414 2px,transparent 2.5px);background-size:22px 22px;padding:28px 0 34px;border-bottom:3px solid #1d1b24}
+.top .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:center}
+.kick{display:inline-block;background:#1d1b24;color:var(--sun);border-radius:99px;padding:2px 14px;font-weight:800;font-size:14px}
+.top h1{font-size:clamp(34px,6vw,52px);margin:12px 0 10px}
+.top p{margin:0;max-width:30em}
+.board{background:#fff;color:#1d1b24;border:3px solid #1d1b24;border-radius:22px;padding:18px 18px 14px;box-shadow:6px 6px 0 #1d1b24}
+.board .tot{display:flex;align-items:baseline;gap:8px;justify-content:space-between;border-bottom:2px dashed #1d1b2440;padding-bottom:8px;margin-bottom:10px}
+.board .tot b{font-size:clamp(44px,9vw,60px);line-height:1;font-weight:800}
+.board .tot span{font-weight:800}
+.bar{display:grid;grid-template-columns:6.6em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:13px;font-weight:800;margin:6px 0}
+.bar .tr{height:16px;border-radius:99px;background:#eee8d8;overflow:hidden;border:2px solid #1d1b24}
+.bar .tr i{display:block;height:100%;width:0;transition:width .5s cubic-bezier(.3,1.4,.5,1)}
+.bar .v{text-align:right;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{border:2px solid #1d1b24;background:#fff;color:#1d1b24;border-radius:99px;padding:8px 16px;min-height:44px;font-weight:800;font-size:14px}
+.pill.on{background:#1d1b24;color:var(--sun)}
+@media(max-width:700px){.top .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+ <div class="wrap grid">
+  <div>
+   <span class="kick">課外用 プログラミング演習</span>
+   <h1>プログラムを動かして解く解説</h1>
+   <p>4つの問題の解説です。各設問の正解と解説を読み、正解できたら ○ をタップ。図の再生ボタンで、手続きの動きをアニメーションで確かめられます。動いている図をタップすると一時停止できます。</p>
+  </div>
+  <div class="board" aria-live="polite">
+   <div class="tot"><span>自己採点</span><b id="total">0</b><span id="max">/ 101点</span></div>
+   <div id="bars"></div>
+   <div class="btns"><button class="pill" id="reset">採点をリセット</button><button class="pagefs" id="pagefs">授業スライドで表示</button></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.nav{background:var(--bg);border-bottom:2px solid var(--line)}
+.nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+.nav a{flex:none;text-decoration:none;color:#fff;font-weight:800;border-radius:99px;padding:8px 16px;font-size:15px;border:2px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="nav"><div class="wrap">
+ <a href="#s0" style="background:var(--q1)">シーザー暗号</a><a href="#s1" style="background:var(--q2)">寿司とまな板</a><a href="#s2" style="background:var(--q3)">2023 ロープ</a><a href="#s3" style="background:#d97c00">2021 スゴロク</a>
+</div></nav>
+
+<style>
+.sec{padding:34px 0 10px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.sh .no{background:var(--c);color:#fff;border:3px solid var(--line);border-radius:16px;padding:4px 14px;font-size:20px;font-weight:800;box-shadow:4px 4px 0 var(--line)}
+.sh h2{font-size:clamp(22px,4vw,30px)}
+.lead{margin:6px 0 16px;color:var(--sub)}
+.card{background:var(--card);border:3px solid var(--line);border-radius:20px;margin:0 0 18px;overflow:hidden}
+.ch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:3px solid var(--line);background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.ch .tag{background:var(--c);color:#fff;border-radius:10px;padding:2px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+.ch h3{font-size:18px;flex:1 1 12em}
+.ch .rev{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 16px;min-height:44px;font-weight:800;font-size:14px}
+.units{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px 4px}
+.unit{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:6px 8px 6px 10px;background:var(--soft)}
+.unit .k{font-weight:800;white-space:nowrap}
+.unit .a{display:inline-flex;gap:4px}
+.card.open .unit .a{filter:none}
+.mk{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:800;font-size:16px}
+.unit .p{font-size:13px;color:var(--sub);white-space:nowrap}
+.ok{width:40px;height:40px;border-radius:50%;border:2px dashed var(--sub);background:transparent;font-size:20px;font-weight:800;color:transparent;flex:none}
+.ok.on{border:3px solid var(--q1);color:var(--q1);background:color-mix(in srgb,var(--q1) 12%,transparent)}
+.ex{display:block;padding:6px 18px 16px}
+.card.open .ex{display:block}
+.ex p{margin:.6em 0}.ex ul{margin:.4em 0;padding-left:1.3em}.ex li{margin:.25em 0}
+.pt{display:inline-block;background:var(--sun);color:#1d1b24;font-weight:800;border-radius:8px;padding:0 8px;margin-right:4px}
+.ng{color:var(--sub)}
+table.t{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+table.t th,table.t td{border:2px solid var(--line);padding:5px 8px;text-align:center}
+table.t th{background:var(--soft)}
+.scroll{overflow-x:auto}
+pre.code{background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;overflow-x:auto;margin:8px 0}
+.fig{padding:14px 16px 6px;border-bottom:2px dashed color-mix(in srgb,var(--c) 45%,transparent)}
+.fig svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;overflow:visible}
+.cap{margin:8px 0 0;font-weight:800;min-height:1.7em;text-align:center}
+.ctl,.seg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.ctl button,.seg button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 16px;min-height:44px;font-weight:800;font-size:14px}
+.ctl button.main{background:var(--c);color:#fff}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--sub);text-align:center;margin:4px 0}
+.big{font-size:clamp(22px,5vw,30px);font-weight:800;text-align:center;word-break:break-all;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:8px 0}
+.row label{font-weight:800}
+input[type=range]{width:min(300px,100%);accent-color:var(--c)}
+select{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink);min-height:44px;max-width:100%}
+@media(max-width:600px){table.t{font-size:13px}.ex{padding:6px 14px 14px}pre.code{font-size:13px}}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+/* まな板 */
+.kai{display:flex;gap:6px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.kai .tk{width:34px;height:34px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:800;transition:background .2s,transform .2s}
+.kai .tk.on{background:var(--q2);color:#fff;transform:translateY(-5px)}
+.bars{display:flex;gap:10px;justify-content:center;align-items:flex-end;height:130px;border-bottom:2px solid var(--line);max-width:360px;margin:0 auto}
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bars i{display:block;width:100%;background:var(--q2);border:2px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;transition:height .3s,background .3s}
+.bars i.chk{background:var(--q1)}.bars span{font-weight:800}
+.bl{display:flex;gap:10px;justify-content:center;max-width:360px;margin:2px auto 0;font-size:12px;color:var(--sub)}.bl span{flex:1;text-align:center}
+.sushi{position:relative;height:280px;max-width:560px;margin:0 auto}
+.case{position:absolute;left:0;right:0;top:0;height:80px;border:3px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--q2) 10%,transparent)}
+.case::after{content:"ケース";position:absolute;right:8px;bottom:-22px;font-size:12px;color:var(--sub);font-weight:800}
+.mboard{position:absolute;left:12%;right:12%;top:150px;height:86px;border:3px solid var(--line);border-radius:10px;background:light-dark(#f1dcb4,#5a4a33)}
+.mboard::before{content:"";position:absolute;left:50%;top:6px;bottom:6px;border-left:2px dashed var(--line)}
+.mboard::after{content:"まな板（左｜右）";position:absolute;left:0;bottom:-24px;font-size:12px;color:var(--sub);font-weight:800}
+.neta{position:absolute;width:17%;height:62px;border:2px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:2px;font-weight:800;font-size:clamp(11px,2.6vw,14px);white-space:nowrap;letter-spacing:-.04em;color:#1d1b24;transition:left .7s cubic-bezier(.4,1.3,.5,1),top .7s cubic-bezier(.4,1.3,.5,1);z-index:2}
+.neta .nb{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#1d1b24;color:#fff;font-size:12px;letter-spacing:0}
+.neta.in{box-shadow:0 0 0 4px var(--sun)}
+.ord{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0 4px}
+.ord span{width:30px;height:30px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.ord span.now{background:var(--sun);color:#1d1b24}.ord span.done{opacity:.45}
+/* ロープ・DP */
+.log td.f{background:color-mix(in srgb,var(--q3) 22%,transparent);font-weight:800}
+.log td.hit{background:var(--sun);color:#1d1b24}
+.dp td.cand{background:color-mix(in srgb,var(--q3) 30%,transparent)}
+.dp td.best{background:var(--q3);color:#fff;font-weight:800}
+.dp td.cur{outline:4px solid var(--q1);outline-offset:-4px}
+.dp td.path{background:var(--sun);color:#1d1b24;font-weight:800}
+/* スゴロク */
+.sg{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;max-width:700px;margin:0 auto}
+.sq{border:2px solid var(--line);border-radius:8px;min-height:78px;display:flex;flex-direction:column;align-items:center;padding:2px 0;position:relative;font-weight:800}
+.sq .n{font-size:12px}.sq .ic{display:block;width:min(30px,94%);height:auto;margin:1px 0 2px}
+.pc.pg{background:transparent;border:0;width:min(26px,100%)}.pc .gh{width:100%;height:auto;display:block}
+.leg .ic{width:22px;height:22px;display:inline-block;vertical-align:middle}.leg .pc.pg{width:22px;margin:0}
+.sq.road{background:var(--card)}.sq.cliff{background:light-dark(#ffd5dc,#5a2a33)}.sq.marsh{background:light-dark(#d9ecd1,#2c4a2a)}.sq.hole{background:light-dark(#e3dcf5,#3a3258)}.sq.end{background:var(--sun);color:#1d1b24}.sq.end .ty{color:#1d1b24}
+.pc{width:min(22px,90%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;border:2px solid var(--line);margin-top:2px;animation:hop .25s}
+@keyframes hop{from{transform:translateY(-8px)}}
+.leg{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-size:13px;margin:8px 0}
+.leg span{display:inline-flex;align-items:center;gap:4px}.leg i{width:14px;height:14px;border-radius:4px;border:2px solid var(--line);display:inline-block}
+@media(max-width:600px){.sg{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.sq{min-height:74px;border-radius:6px}.sq .ty{font-size:10px}.sq .n{font-size:11px}}
+
+.stp{max-width:640px;margin:12px auto 4px;border:3px solid var(--line);border-radius:16px;background:var(--soft);padding:10px 16px;min-height:180px}
+.stp .who{font-weight:800;font-size:18px;margin-bottom:4px}
+.stp ol{margin:0;padding-left:1.5em}
+.stp li{margin:7px 0}.stp li.nw{animation:stpin .4s backwards}
+.stp li::marker{font-weight:800;color:var(--c)}
+.stp li>b:first-child{display:inline-block;background:var(--c);color:#fff;border-radius:8px;padding:0 8px;margin-right:6px;font-size:14px}
+.stp .bn{font-size:20px}.stp small{color:var(--sub);margin-left:4px}
+.stp .ic{width:26px;height:26px;display:inline-block;vertical-align:middle;margin:0 2px}
+.stp .die{width:34px;height:34px;display:inline-block;margin:0 6px 0 0;vertical-align:middle}.stp li.nw .die{animation:roll .6s backwards}
+@keyframes stpin{from{opacity:0;transform:translateX(-12px)}}
+@keyframes roll{from{transform:rotate(-260deg) scale(.3)}}
+.pc.now{box-shadow:0 0 0 3px var(--sun),0 0 0 5px var(--line)}.pc.pg.now{border-radius:50%}
+
+.pls{display:grid;gap:12px;margin-top:8px}
+.pl{margin:0}.pl caption{caption-side:top;text-align:left;font-weight:800;padding:2px 0 4px}
+.pl caption i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--pc);vertical-align:-2px;margin-right:6px}
+.pl th:first-child{border-left:8px solid var(--pc);white-space:nowrap}
+.foot{padding:30px 0 50px;color:var(--sub);font-size:14px}
+.pz{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;border:3px solid var(--line);background:var(--sun);color:#1d1b24;border-radius:99px;padding:10px 20px;font-weight:800;box-shadow:4px 4px 0 var(--line);min-height:44px;white-space:nowrap}
+body.paused .fig *{animation-play-state:paused!important}
+.fig{cursor:pointer}
+.vars{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-weight:800;margin:6px 0}
+.vars b{display:inline-block;min-width:2em;text-align:center;background:var(--soft);border:2px solid var(--line);border-radius:8px;padding:0 6px}
+.arr{display:flex;gap:4px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap}
+.arr .anm{font-weight:800;flex-basis:100%;text-align:center;line-height:1.2}
+.cell{width:min(56px,18%);border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--card);transition:background .25s,transform .25s}
+.cell small{display:block;font-size:11px;color:var(--sub);border-bottom:1.5px solid var(--line)}
+.cell b{display:block;font-size:20px;line-height:1.4}
+.cell em{display:block;font-style:normal;font-size:10px;color:var(--sub);white-space:nowrap}
+.cell.on{background:var(--sun);color:#1d1b24;transform:translateY(-4px)}.cell.on small,.cell.on em{color:#1d1b24}
+.cell.chk{background:color-mix(in srgb,var(--q1) 30%,var(--card))}
+.neta .kc{font-size:11px;background:#fff;color:#1d1b24;border-radius:99px;padding:0 6px;border:1.5px solid #1d1b24;letter-spacing:0}
+.neta .tg{position:absolute;top:-13px;right:-10px;background:var(--q1);color:#fff;font-size:11px;padding:0 7px;border-radius:99px;border:2px solid var(--line);letter-spacing:0}
+
+.fsb{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:44px;font-weight:800;font-size:14px;margin-left:auto;white-space:nowrap}
+.card.fs{position:fixed;inset:0;z-index:30;margin:0;border-radius:0;border:0;overflow:auto;overscroll-behavior:contain}
+.card.fs .ch{position:sticky;top:0;z-index:3}
+body.has-fs{overflow:hidden}
+.card.fs{padding-bottom:84px}
+.card.fs .fig,.card.fs .units,.card.fs .ex,.card.fs .ans{zoom:var(--z,1)}
+@media(min-width:900px){.card.fs .ch h3{font-size:26px}.card.fs .ch .tag{font-size:17px}}
+.secn{display:none}.card.fs .secn{display:block;flex-basis:100%;font-weight:800;font-size:14px;color:var(--sub);line-height:1.2}
+.snav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;gap:10px;justify-content:center;align-items:center;padding:10px;background:var(--bg);border-top:3px solid var(--line)}
+body.has-fs .snav{display:flex}
+.snav button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 18px;min-height:44px;font-weight:800}
+.snav button:disabled{opacity:.35}
+.snav .nx{background:var(--sun);color:#1d1b24}
+.snav span{font-weight:800;min-width:5em;text-align:center;white-space:nowrap}
+body.has-fs .pz{bottom:84px}
+.pagefs{border:2px solid #1d1b24;background:#1d1b24;color:var(--sun);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:800;font-size:14px}
+.slrow{flex-direction:column;gap:0}
+.slw{width:min(320px,100%)}
+.slw input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:10px;margin:14px 0 0;border:0;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--line);cursor:pointer}
+.slw input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:var(--c);border:3px solid var(--line)}
+.slw input::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:var(--c);border:3px solid var(--line)}
+.sl{position:relative;height:30px;font-size:13px;font-weight:800}
+.sl span{position:absolute;top:8px;left:calc(12px + (100% - 24px) * var(--f));transform:translateX(-50%);white-space:nowrap}
+.sl span::before{content:"";position:absolute;left:50%;top:-8px;height:7px;border-left:2px solid var(--line)}
+.sld{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+</style>
+<footer class="wrap foot">出典：河合塾「2026年度 全統プレ共通テスト 情報Ⅰ」第1問問3・第3問、大学入学共通テスト「情報関係基礎」2023年度・2021年度 第3問。解説・図・アニメーションはこのページ独自のものです。</footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let PAUSED=false;
+const tween=(ms,f,done)=>{if(RM){f(1);done&&done();return}let el=0,last=performance.now();const s=t=>{const dt=t-last;last=t;if(!PAUSED)el+=dt;const p=Math.min(el/ms,1);f(p<.5?2*p*p:1-(-2*p+2)**2/2);p<1?requestAnimationFrame(s):done&&done()};requestAnimationFrame(s)};
+const tw=(ms,f)=>new Promise(r=>tween(ms,f,r));
+const wait=ms=>new Promise(r=>{if(RM)return r();let el=0,last=performance.now();const s=t=>{const dt=t-last;last=t;if(!PAUSED)el+=dt;el>=ms?r():requestAnimationFrame(s)};requestAnimationFrame(s)});
+const pz=document.createElement('button');pz.className='pz';pz.hidden=true;pz.textContent='一時停止中 ― タップで再開';document.body.append(pz);
+const setP=v=>{PAUSED=v;document.body.classList.toggle('paused',v);pz.hidden=!v};
+document.addEventListener('click',e=>{if(e.target===pz){setP(false);return}if(e.target.closest('.fig')&&!e.target.closest('button,input,select,label,a,option'))setP(!PAUSED)});
+const BIKE=c=>`<circle cx="-11" cy="5" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="11" cy="5" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M-11,5 L-4,-7 L8,-7 L11,5 M-4,-7 L0,5 L-11,5 M0,5 L8,-7 M8,-7 L6,-13 L12,-13 M-4,-7 L-5,-11 M-8,-11 L-2,-11" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const $=(r,s)=>r.querySelector(s);
+const M=s=>s.split(' ').map(x=>`<span class="mk">${x}</span>`).join('');
+
+const S=[
+ {n:'全統プレ 第1問 問3',c:'var(--q1)',name:'シーザー暗号',pt:6,lead:'ずらす処理を組み合わせると、どれだけずれる？'},
+ {n:'全統プレ 第3問',c:'var(--q2)',name:'寿司とまな板のプログラム',pt:25,lead:'配列 Kaisu と、hidari・migi の変化を追う問題。'},
+ {n:'情報関係基礎 2023 第3問',c:'var(--q3)',name:'ロープを降りてリボンを集める',pt:35,lead:'11本のロープを順に飛び移り、リボンに触れた数が得点。最後は「ここまでの最高得点」を順に求める考え方（動的計画法）。'},
+ {n:'情報関係基礎 2021 第3問',c:'var(--q4)',name:'スゴロクとオバケ',pt:35,lead:'マスの効果を「出た目 × 効果値」で計算し、2次元配列 Koma[i,r] で位置を記録する問題。'}];
+const RB=[55,53,31,37,37,22,13,19,25,16,0];
+const C=[
+/* ===== シーザー ===== */
+{s:0,t:'a',h:'ずらす処理の組合せ',u:[['ク・ケ・コ','d e e',2]],w:'caesar',x:`
+<p>e<sub>n</sub> は n 文字<b>進める</b>、d<sub>n</sub> は n 文字<b>戻す</b>。組み合わせたら、進む数と戻る数を足し引きするだけです。</p>
+<ul><li>林さん：<b>d</b><sub>5</sub>(<b>e</b><sub>12</sub>(HELLO)) → +12−5 ＝ <b>7文字進める</b></li>
+<li>森さん：d<sub>14</sub>(<b>e</b><sub>7</sub>(文字列3)) → +7−14 ＝ <b>7文字戻す</b> → HELLOにもどる</li></ul>`},
+{s:0,t:'b',h:'林さんと森さんの通信',u:[['サ','②',2]],x:`
+<p>e<sub>12</sub>してd<sub>5</sub>するのは e<sub>7</sub> 1回と同じ。<b>何回組み合わせても、1回の暗号化で同じ結果になるずらす数がある</b>ので <b>②</b>。</p>
+<ul class="ng"><li>⓪ 回数だけでは復号できない。ずらす数がわからないとダメ</li>
+<li>① ずらす数は2人だけの秘密＝<b>共通鍵</b>に相当。第三者に教えたら解読される</li>
+<li>③ ずらしてもどすだけなので、どんな文字列でももとにもどせる</li></ul>`},
+{s:0,t:'c',h:'26文字で一周する',u:[['シ','②',2]],x:`
+<p>アルファベットは26文字なので、26ずらすと元にもどります。d<sub>14</sub>（14戻す）は 26−14 ＝ <b>12進める</b>のと同じ。</p>
+<table class="t"><tr><th>選択肢</th><th>12進めると同じ？</th></tr>
+<tr><td>⓪ e<sub>12</sub></td><td>同じ</td></tr><tr><td>① e<sub>38</sub>（38−26＝12）</td><td>同じ</td></tr>
+<tr><td>② e<sub>63</sub>（63−52＝11）</td><td><b>11進める → 異なる</b></td></tr><tr><td>③ d<sub>40</sub>（40−26＝14戻す）</td><td>同じ</td></tr></table>`},
+/* ===== 寿司 ===== */
+{s:1,t:'問1',h:'同じネタをまとめて作る',u:[['ア','③',2],['イ','5',1],['ウ','①',2],['エ','4',1]],w:'kaisu',x:`
+<ul><li><b>ア ③ Kaisu[neta] + 1</b>：注文されたネタの回数を1増やす</li>
+<li><b>イ 5</b>：ネタは5種類なので j を1〜5まで調べる</li>
+<li><b>ウ ① Kaisu[j] > 0</b>：1回でも注文されたネタなら種類数を数える</li>
+<li><b>エ 4</b>：Chumon = [1,1,1,3,4,2,4] のネタは 1・2・3・4 の4種類</li></ul>`},
+{s:1,t:'問2',h:'手法A（回数の少ない方を載せかえ）',u:[['オ・カ','2 3',1],['キ・ク','2 3',1],['ケ・コ','2 4',1],['サ','②',2],['シ','③',2],['ス','①',3]],w:'sushi',x:`
+<table class="t"><tr><th>注文</th><th>動き</th><th>左</th><th>右</th></tr>
+<tr><td>三番目 2</td><td>Kaisu[1]=1、Kaisu[3]=1 で同数 → 左を載せかえ</td><td>2</td><td>3</td></tr>
+<tr><td>四番目 2</td><td>まな板にある → 何もしない</td><td>2</td><td>3</td></tr>
+<tr><td>五番目 4</td><td>Kaisu[2]=2 ＞ Kaisu[3]=1 → 右を載せかえ</td><td>2</td><td>4</td></tr></table>
+<ul><li><b>サ ②</b>：「左にも右にもない」ときだけ載せかえるので and</li>
+<li><b>シ ③ neta</b>：空いている方・載せかえる方に注文されたネタを置く</li>
+<li><b>ス ① Kaisu[hidari] &lt;= Kaisu[migi]</b>：左の方が少ない（同数も含む）とき左を載せかえる</li></ul>`},
+{s:1,t:'問3',h:'手法B（直前のネタを残す）',u:[['セ','6',3],['ソ','⓪',2],['タ','⓪',2],['チ','③',2]],x:`
+<ul><li><b>タ ⓪ chokuzen != hidari</b>：直前のネタが左にないなら左を載せかえる（直前のネタは右にある）</li>
+<li><b>チ ③ neta</b>：処理の最後に、今のネタを「直前」として覚える</li>
+<li><b>セ 6</b>：問2のアニメーションで「手法B」を選ぶと6回（手法Aは8回）</li>
+<li><b>ソ ⓪</b>：前半は4と2、後半は3と5ばかり注文される。こういう「時間帯で人気が変わる」注文で手法Bが強い（A 6回 → B 4回）。アニメーションの「注文」で選んで比べられます</li></ul>`},
+/* ===== 2023 ロープ ===== */
+{s:2,t:'問1',h:'毎回5mずつ降りる',u:[['アイ・ウエ','3 0 2 5',2],['オ','②',2],['カ','③',2],['キ','4',3]],w:'rope1',x:`
+<p><b>アイ 30・ウエ 25</b>：k本目のロープは 55−5(k−1) m から5m降ります。6本目は <b>30m → 25m</b>。リボンは22mなので触れません。</p>
+<p><b>オ ②</b>：今の高さ takasa から takasa−5 まで降りる間にリボンがあれば触れる。だから<br><code>Ribon[i] ≧ takasa − 5 かつ Ribon[i] ≦ takasa</code></p>
+<p><b>カ ③ takasa − 5</b>：1本ごとに5m下がる。</p>
+<p><b>キ 4</b>：触れるのは 1本目（55）・4本目（37）・8本目（19）・11本目（0）。</p>
+<p class="ng">①や③の「または」だと、範囲の外でも条件が成り立ってしまう。</p>`},
+{s:2,t:'問2',h:'リボンまで降りる・降りすぎない',u:[['ク','②',2],['ケ','⓪',2],['コ','3',1],['サシ','3 1',1],['ス','6',3],['セ','①',2],['ソ','7',3]],w:'rope2',x:`
+<p><b>ク ② Ribon[i] ≦ takasa</b>：リボンが今の高さ以下なら、降りれば触れられる（同じ高さなら降りずに触れる）。登れないので、上にあるリボンには触れない。</p>
+<p><b>ケ ⓪ Ribon[i]</b>：リボンの高さまで降りる。</p>
+<table class="t"><tr><th>i</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><th>リボン</th><td>55</td><td>53</td><td>31</td><td>37</td><td>37</td></tr><tr><th>tokuten</th><td>1</td><td>2</td><td>3</td><td>3</td><td><b>3</b></td></tr><tr><th>takasa</th><td>55</td><td>53</td><td>31</td><td>31</td><td><b>31</b></td></tr></table>
+<p><b>コ 3・サシ 31</b>（i＝5）。続けて 6本目22・7本目13・11本目0 に触れて <b>ス 6点</b>。3本目で31mまで降りたせいで、4・5本目の37mに触れ損ねています。</p>
+<p><b>セ ①</b>：<code>(ク かつ takasa − Ribon[i] ＜ GENDO) または i ＝ 11</code>。「降りられて、しかも降りる量がGENDO未満」のときに降りる。ただし最後のロープは必ず降りるので「または i＝11」。</p>
+<ul class="ng"><li>⓪ 「かつ i≠11」だと最後のロープで降りられない</li><li>②③ 「ク または …」だと、上にあるリボンでも条件が成り立ってしまう</li></ul>
+<p><b>ソ 7</b>：55・53・（31は22m降りるので見送り）37・37・22・13・0 の7つ。</p>`},
+{s:2,t:'問3',h:'獲得可能な最高得点（動的計画法）',u:[['タ','③',3],['チ','①',3],['ツ','3',1],['テ','3',1],['ト','4',1],['ナ','8',3]],w:'dp',x:`
+<p><b>タ ③ Ribon[t] ≧ Ribon[i]</b>：ロープは登れないので、前に触れたリボン（t本目）が今のリボン（i本目）と同じ高さか上にあれば、両方に触れられる。</p>
+<p><b>チ ① saikou + 1</b>：前に触れるべきリボンまでの最高得点に、i本目のリボンの1点を足す。</p>
+<table class="t"><tr><th>i</th><th>3</th><th>4</th><th>5</th></tr><tr><th>リボン</th><td>31</td><td>37</td><td>37</td></tr><tr><th>候補の t</th><td>1,2</td><td>1,2</td><td>1,2,4</td></tr><tr><th>Kokomade[i]</th><td><b>3</b></td><td><b>3</b></td><td><b>4</b></td></tr></table>
+<p><b>ナ 8</b>：たとえば 55→53→37→37→22→19→16→0 と触れると8点（13と25は見送り）。下のボタンで、表を1列ずつ埋めていけます。</p>
+<p><span class="pt">ポイント</span>「i本目で終わるときの最高点」を、それより前の結果から順に求めて表に残すのが<b>動的計画法</b>。全部の降り方を試さなくても最高点がわかります。</p>`},
+/* ===== 2021 スゴロク ===== */
+{s:3,t:'問1',h:'表2の記録を読む',u:[['ア','7',1],['イ','6',1],['ウ','5',4],['エ','④',3]],w:'game',x:`
+<ul><li><b>ア 7</b>：コマNはマス4（沼）で6 → 半分の3進んで <b>7</b></li>
+<li><b>イ 6</b>：コマSはマス2（道）で4 → <b>6</b>（穴マス）</li>
+<li><b>ウ 5</b>：Sはラウンド3で穴マスに3が出てマス6にとどまる。ラウンド5で3が出て8に「移動」したので、ラウンド4の後は崖マス11（11−3＝8）。6＋ウ＝11 より <b>5</b></li>
+<li><b>エ ④ 6</b>：Nはマス12（沼）。ゴールまで3マスなので、半分が3以上になる6の目だけ（5の半分は切り捨てて2）</li></ul>`},
+{s:3,t:'問2',h:'コマの位置を求める手続き',u:[['オ','⑦',3],['カ','①',3],['キ','⑧',3],['ク','⑨',3]],x:`
+<pre class="code mono">(09) k ← Koma[i, <b>r − 1</b>]        … 前のラウンドの位置
+(11) もし bairitu = 0 かつ Saikoro[i,r] ≧ 4 ならば
+(12)   bairitu ← <b>1</b>                … 穴で4以上なら普通に進む
+(14) idou ← 切り捨て(Saikoro[i,r] × <b>bairitu</b>)
+(15) Koma[i,r] ← k + <b>idou</b></pre>
+<ul><li><b>オ ⑦ r − 1</b>：今いるマスは、1つ前のラウンドの更新後の位置</li>
+<li><b>カ ① 1</b>：穴マスの効果値は0。4以上なら道と同じ1にする</li>
+<li><b>キ ⑧ bairitu・ク ⑨ idou</b>：移動量＝出た目×効果値（沼は0.5なので切り捨て）</li></ul>
+<p>問1のアニメーションの計算式が、この手続きそのものです。</p>`},
+{s:3,t:'問3',h:'オバケが登場するスゴロク',u:[['ケ','8',2],['コ','7',2],['サ','①',3],['シ','6',3],['ス','7',4]],w:'obake',x:`
+<p><b>オバケの動き</b>：a ＝ (r−1) % 4 は 0,1,2,3,0,1,… とくり返す。a＜2（0か1）なら＋1、そうでなければ−1。</p>
+<table class="t"><tr><th>r</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th>a</th><td>—</td><td>0</td><td>1</td><td>2</td><td>3</td><td>0</td><td>1</td></tr><tr><th>オバケ</th><td>6</td><td>7</td><td><b>8</b></td><td><b>7</b></td><td>6</td><td>7</td><td>8</td></tr></table>
+<p><b>ケ 8・コ 7</b>、オバケは <b>サ ① 6から8</b> を行ったり来たり。</p>
+<p><b>(22)行目</b>：前のラウンドでオバケより後ろ（Koma[i,r−1] ＜ obake）にいたのに、今回オバケより先（Koma[i,r] ＞ obake）に進んだら、オバケのマスに捕まる。</p>
+<ul><li><b>シ 6</b>：ラウンド4、オバケは6。Nはマス5から3進んで8 → 追い抜いたので <b>6</b> に戻される</li>
+<li><b>ス 7</b>：ラウンド5はマス12まで進むがオバケ（7）に捕まって7。ラウンド6は1でマス8（オバケも8なので追い抜きではない）。ラウンド7で2が出て<b>マス10</b></li></ul>`}
+];
+
+/* ---- 採点 ---- */
+let st={};try{st=JSON.parse(localStorage.getItem('kagai-prog-2026-12')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('kagai-prog-2026-12',JSON.stringify(st))}catch(e){}};
+const main=document.getElementById('main');
+main.innerHTML=S.map((s,si)=>`<section class="sec" id="s${si}" style="--c:${s.c}">
+<div class="sh"><span class="no">${s.n}</span><h2>${s.name}</h2></div><p class="lead">${s.lead}（配点 ${s.pt}）</p>
+${C.map((q,ci)=>q.s!==si?'':`<article class="card" id="c${ci}">
+<div class="ch"><span class="tag">${q.t}</span><h3>${q.h}</h3></div>
+${q.w?`<div class="fig" id="w-${q.w}"></div>`:''}
+<div class="units">${q.u.map((u,ui)=>`<div class="unit"><span class="k">${u[0]}</span><span class="a">${M(u[1])}</span><span class="p">${u[2]}点</span><button class="ok" data-k="${ci}-${ui}" aria-label="${s.name} ${q.t} ${u[0]} 正解した">○</button></div>`).join('')}</div>
+<div class="ex">${q.x}</div></article>`).join('')}</section>`).join('');
+const score=()=>{let tot=0;const per=S.map(()=>0);C.forEach((q,ci)=>q.u.forEach((u,ui)=>{if(st[ci+'-'+ui]){per[q.s]+=u[2];tot+=u[2]}}));
+ document.getElementById('total').textContent=tot;
+ document.getElementById('bars').innerHTML=S.map((s,i)=>`<div class="bar"><span>${s.name.slice(0,6)}</span><span class="tr"><i style="width:${per[i]/s.pt*100}%;background:${s.c}"></i></span><span class="v">${per[i]} / ${s.pt}</span></div>`).join('');
+ document.querySelectorAll('.ok').forEach(b=>{const on=!!st[b.dataset.k];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});};
+main.addEventListener('click',e=>{const r=e.target.closest('.rev');if(r){const c=document.getElementById('c'+r.dataset.c);c.classList.toggle('open');r.textContent=c.classList.contains('open')?'とじる':'答えを見る'}
+ const o=e.target.closest('.ok');if(o){st[o.dataset.k]=!st[o.dataset.k];save();score()}});
+document.getElementById('reset').onclick=()=>{st={};save();score()};
+score();
+const W=id=>document.getElementById('w-'+id);
+
+/* ---- シーザー ---- */
+{const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ',cw=14.6,f=W('caesar');
+const shf=(t,n)=>t.replace(/[A-Z]/g,c=>AB[((AB.indexOf(c)+n)%26+26)%26]);
+const OPS=[['e',12],['d',5],['e',7],['d',14]];let cs=0,cur=0;
+f.innerHTML=`<svg viewBox="0 0 400 110"><defs><clipPath id="ccl"><rect x="10" y="0" width="380" height="110"/></clipPath></defs>
+<text x="10" y="14" font-size="12" style="fill:var(--sub)">もとの文字</text>${[...AB].map((c,i)=>`<text x="${11+i*cw+cw/2}" y="36" text-anchor="middle" font-size="14" font-weight="800" class="mono">${c}</text>`).join('')}
+<g clip-path="url(#ccl)"><g id="strip">${[...AB+AB+AB].map((c,i)=>`<rect x="${11+i*cw}" y="48" width="${cw-1.5}" height="26" rx="4" fill="${c==='A'?'var(--q1)':'var(--soft)'}"/><text x="${11+i*cw+cw/2}" y="66" text-anchor="middle" font-size="14" font-weight="800" class="mono" ${c==='A'?'style="fill:#fff"':''}>${c}</text>`).join('')}</g></g>
+<text x="10" y="96" font-size="12" style="fill:var(--sub)">変換後の文字（帯が左右にずれる）</text></svg>
+<p class="big mono" id="ct">HELLO</p><p class="cap" id="cc">いまのずれ：0</p>
+<div class="ctl"><button id="cb">前へ</button><button class="main" id="cn">次の処理：e12</button><button id="cr">最初から</button></div>
+<div class="row slrow"><label for="cs">自由にずらす n</label><div class="slw"><input type="range" id="cs" min="-70" max="70" value="0"><div class="sl"><span style="--f:0">−70</span><span style="--f:.5">0</span><span style="--f:1">+70</span></div><div class="sld"><span>← 戻す（d）</span><span>進める（e）→</span></div></div></div><p class="note" id="cm"></p>`;
+const strip=$(f,'#strip');
+const mv=to=>{const from=cur;cur=to;tween(600,p=>{const v=from+(to-from)*p;strip.setAttribute('transform',`translate(${-(((v%26)+26)%26+26)*cw},0)`)})};
+strip.setAttribute('transform',`translate(${-26*cw},0)`);
+const txt=()=>{$(f,'#ct').textContent=shf('HELLO',cur);$(f,'#cc').textContent=`いまのずれ：${cur>=0?'+':''}${cur}（${(((cur%26)+26)%26)}文字進めたのと同じ）`};
+$(f,'#cb').onclick=()=>{if(cs<=0)return;cs--;const o=OPS[cs];mv(cur-(o[0]==='e'?o[1]:-o[1]));setTimeout(txt,RM?0:600);$(f,'#cn').textContent=`次の処理：${OPS[cs][0]}${OPS[cs][1]}`};
+$(f,'#cn').onclick=()=>{if(cs>=4)return;const o=OPS[cs];mv(cur+(o[0]==='e'?o[1]:-o[1]));cs++;setTimeout(txt,RM?0:600);$(f,'#cn').textContent=cs<4?`次の処理：${OPS[cs][0]}${OPS[cs][1]}`:'HELLOにもどった！'};
+$(f,'#cr').onclick=()=>{cs=0;mv(0);setTimeout(txt,RM?0:600);$(f,'#cn').textContent='次の処理：e12';$(f,'#cs').value=0;$(f,'#cm').textContent=''};
+$(f,'#cs').oninput=e=>{const n=+e.target.value;mv(n);txt();$(f,'#cm').textContent=n>=0?`e${n}（${n}文字進める）は ${n%26}文字進めるのと同じ（26で一周）`:`d${-n}（${-n}文字戻す）は ${((n%26)+26)%26}文字進めるのと同じ（26で一周）`};}
+
+/* ---- Kaisu ---- */
+{const CH1=[1,1,1,3,4,2,4],KN=['','マグロ','サーモン','タイ','ハマチ','玉子'],f=W('kaisu');
+f.innerHTML=`<p class="note">Chumon（注文の並び）</p><div class="kai">${CH1.map(v=>`<span class="tk">${v}</span>`).join('')}</div>
+<div class="vars"><span>i = <b id="vi">–</b></span><span>neta = <b id="vn">–</b></span><span>j = <b id="vj">–</b></span><span>shuruisu = <b id="vs">–</b></span></div>
+<div class="arr"><span class="anm mono">Kaisu</span>${[1,2,3,4,5].map(j=>`<div class="cell" data-j="${j}"><small>[${j}]</small><b>0</b><em>${KN[j]}</em></div>`).join('')}</div>
+<div class="bars" id="kb">${[1,2,3,4,5].map(()=>`<div><span>0</span><i style="height:0"></i></div>`).join('')}</div><div class="bl"><span>1 マグロ</span><span>2 サーモン</span><span>3 タイ</span><span>4 ハマチ</span><span>5 玉子</span></div>
+<p class="cap mono" id="kc">「プログラムを実行」で動きます</p><div class="ctl"><button class="main" id="kp">プログラムを実行</button></div>`;
+let run=0;
+$(f,'#kp').onclick=async()=>{const my=++run,tk=[...f.querySelectorAll('.tk')],col=[...f.querySelectorAll('#kb>div')],cells=[...f.querySelectorAll('.cell')],cap=$(f,'#kc'),K=[0,0,0,0,0,0],v=(id,x)=>$(f,id).textContent=x;
+ const clr=()=>{tk.forEach(t=>t.classList.remove('on'));cells.forEach(c=>c.classList.remove('on','chk'))};
+ clr();col.forEach(c=>{c.querySelector('i').style.height=0;c.querySelector('span').textContent=0});cells.forEach(c=>c.querySelector('b').textContent=0);['#vi','#vn','#vj','#vs'].forEach(id=>v(id,'–'));
+ for(let i=0;i<CH1.length;i++){if(my!==run)return;clr();tk[i].classList.add('on');const n=CH1[i];v('#vi',i+1);v('#vn',n);cap.textContent=`(04) neta = Chumon[${i+1}] = ${n}`;await wait(700);if(my!==run)return;
+  K[n]++;cells[n-1].classList.add('on');cells[n-1].querySelector('b').textContent=K[n];const c=col[n-1];c.querySelector('i').style.height=K[n]*28+'px';c.querySelector('span').textContent=K[n];cap.textContent=`(05) Kaisu[${n}] = Kaisu[${n}] + 1 → ${K[n]}`;await wait(800)}
+ clr();let sh=0;v('#vi','–');v('#vn','–');v('#vs',0);
+ for(let j=1;j<=5;j++){if(my!==run)return;cells.forEach(c=>c.classList.remove('chk'));cells[j-1].classList.add('chk');v('#vj',j);const c=col[j-1];c.querySelector('i').classList.add('chk');if(K[j]>0){sh++;v('#vs',sh)}cap.textContent=`(08) Kaisu[${j}] = ${K[j]} ${K[j]>0?'> 0 → shuruisu = '+sh:'→ 数えない'}`;await wait(900);c.querySelector('i').classList.remove('chk')}
+ cells.forEach(c=>c.classList.remove('chk'));cap.textContent=`まな板にネタを載せる回数は ${sh} 回`};}
+/* ---- まな板 ---- */
+{const NT=['','マグロ','サーモン','タイ','ハマチ','玉子'],NC=['','#ff8a8a','#ffb37a','#ffe1e6','#ffd98a','#fff09a'],NN=k=>`${NT[k]}(${k})`;
+const PRE={main:[1,1,1,3,4,2,4,2,5,2,1],t2:[1,3,2,2,4],s0:[4,4,2,4,2,3,5,3,5],s1:[1,4,2,5,3,4,5,1,2],s2:[2,1,1,2,2,1,2,1,2],s3:[3,3,2,5,3,4,1,3,2]};
+const PN={main:'図3・図4の注文',t2:'表2の注文',s0:'ソ ⓪',s1:'ソ ①',s2:'ソ ②',s3:'ソ ③'};
+const sim=(ch,B)=>{const K=[0,0,0,0,0,0];let h=ch[0],m=0,n=1,cz=ch[0];K[h]=1;const L=[{h,m,n,K:[...K],cz,msg:`${NN(ch[0])}を左に載せる`}];
+ for(let i=1;i<ch.length;i++){const t=ch[i];let msg=`${NN(t)}はまな板にある → 何もしない`;
+  if(t!==h&&t!==m){if(m===0){m=t;msg=`右が空いている → ${NN(t)}を右へ`}
+   else if(B?cz!==h:K[h]<=K[m]){msg=B?`直前の${NN(cz)}は右 → 左の${NN(h)}を載せかえ`:`Kaisu[${h}]=${K[h]} ≦ Kaisu[${m}]=${K[m]} → 左の${NN(h)}を載せかえ`;h=t}
+   else{msg=B?`直前の${NN(cz)}は左 → 右の${NN(m)}を載せかえ`:`Kaisu[${h}]=${K[h]} ＞ Kaisu[${m}]=${K[m]} → 右の${NN(m)}を載せかえ`;m=t}n++}
+  K[t]++;cz=t;L.push({h,m,n,K:[...K],cz,msg})}return L};
+let sp='main',sB=false,sk=-1,auto=null;const f=W('sushi');
+f.innerHTML=`<div class="row"><label for="ssel">注文</label><select id="ssel">${Object.keys(PRE).map(k=>`<option value="${k}">${PN[k]}</option>`).join('')}</select></div>
+<div class="seg"><button data-sb="0" class="on">手法A（回数の少ない方を交換）</button><button data-sb="1">手法B（直前のネタを残す）</button></div>
+<div class="ord" id="so"></div>
+<div class="sushi"><div class="case"></div><div class="mboard"></div>${[1,2,3,4,5].map(k=>`<div class="neta" id="nt${k}" style="background:${NC[k]}"></div>`).join('')}</div>
+<div id="sinfo"></div><p class="cap" id="sc"></p><p class="big" id="sn"></p>
+<div class="ctl"><button id="sbk">前へ</button><button class="main" id="snx">次へ</button><button id="sau">自動再生</button></div><p class="note" id="sv"></p>`;
+const show=()=>{const ch=PRE[sp],L=sim(ch,sB),s=sk>=0?L[sk]:{h:0,m:0,n:0,K:[0,0,0,0,0,0],cz:0};
+ $(f,'#so').innerHTML=ch.map((v,i)=>`<span class="${i===sk?'now':i<sk?'done':''}">${v}</span>`).join('');
+ for(let k=1;k<=5;k++){const e=$(f,'#nt'+k);let l=(k-1)*20+1.5,t=9;if(k===s.h){l=19;t=162}else if(k===s.m){l=64;t=162}e.style.left=l+'%';e.style.top=t+'px';e.classList.toggle('in',sk>=0&&k===ch[sk]);
+  e.innerHTML=`<span class="nb">${k}</span>${NT[k]}`+(sB?(k===s.cz?'<span class="tg">直前</span>':''):`<span class="kc">${s.K[k]}回</span>`)}
+ $(f,'#sinfo').innerHTML=sB?`<div class="vars"><span>chokuzen = <b>${s.cz||'–'}</b></span>${s.cz?`<span>直前のネタ ${NN(s.cz)} はまな板の<b>${s.cz===s.h?'左':'右'}</b></span>`:''}</div>`
+  :`<div class="arr"><span class="anm mono">Kaisu</span>${[1,2,3,4,5].map(j=>`<div class="cell ${sk>=0&&j===ch[sk]?'on':''}"><small>[${j}]</small><b>${s.K[j]}</b><em>${NT[j]}</em></div>`).join('')}</div><p class="note">Kaisu ＝ それぞれのネタの注文回数（いまの注文までを数えた値）</p>`;
+ $(f,'#sc').textContent=sk<0?'「次へ」で注文を1つずつ処理する':`${sk+1}番目：${s.msg}`;$(f,'#sn').textContent=`まな板に載せた回数：${s.n}回`;
+ $(f,'#sv').textContent=`この注文では 手法A ${sim(ch,false).at(-1).n}回 ／ 手法B ${sim(ch,true).at(-1).n}回`};
+f.addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(b){sB=b.dataset.sb==='1';f.querySelectorAll('[data-sb]').forEach(x=>x.classList.toggle('on',x===b));sk=-1;show()}});
+$(f,'#ssel').onchange=e=>{sp=e.target.value;sk=-1;show()};
+$(f,'#snx').onclick=()=>{if(sk<PRE[sp].length-1){sk++;show()}};$(f,'#sbk').onclick=()=>{if(sk>-1){sk--;show()}};
+$(f,'#sau').onclick=e=>{if(auto){clearInterval(auto);auto=null;e.target.textContent='自動再生';return}sk=-1;show();e.target.textContent='停止';auto=setInterval(()=>{if(PAUSED)return;if(sk<PRE[sp].length-1){sk++;show()}else{clearInterval(auto);auto=null;e.target.textContent='自動再生'}},1500)};
+show();}
+/* ---- ロープ ---- */
+const dpCalc=()=>{const K=[0,1],P=[0,0];for(let i=2;i<=11;i++){let s=0,b=0;for(let t=1;t<i;t++)if(RB[t-1]>=RB[i-1]&&s<K[t]){s=K[t];b=t}K[i]=s+1;P[i]=b}return {K,P}};
+const bestSet=(()=>{const {P}=dpCalc(),s=new Set();let i=11;while(i){s.add(i);i=P[i]}return s})();
+const RULES={
+ m5:['5mずつ（問1）',(i,h)=>{const t=RB[i-1]>=h-5&&RB[i-1]<=h;return [t,h-5]}],
+ nw:['新しい動かし方（問2）',(i,h)=>RB[i-1]<=h?[true,RB[i-1]]:[false,h]],
+ gd:['GENDO＝20（問2）',(i,h)=>(RB[i-1]<=h&&h-RB[i-1]<20)||i===11?[true,RB[i-1]]:[false,h]],
+ bs:['最高得点（問3）',(i,h)=>bestSet.has(i)?[true,RB[i-1]]:[false,h]]};
+const rope=(id,modes)=>{const f=W(id);let mode=modes[0],run=0;
+ const X=i=>62+(i-1)*32,Y=h=>34+(55-h)*4.2;
+ f.innerHTML=`<div class="seg">${modes.map(m=>`<button data-r="${m}">${RULES[m][0]}</button>`).join('')}</div>
+<svg viewBox="0 0 400 310"><line x1="10" x2="390" y1="26" y2="26" stroke="var(--ink)" stroke-width="4"/><line x1="10" x2="390" y1="${Y(0)+8}" y2="${Y(0)+8}" stroke="var(--ink)" stroke-width="3"/>
+${RB.map((r,k)=>`<line x1="${X(k+1)}" x2="${X(k+1)}" y1="26" y2="${Y(0)}" stroke="light-dark(#b98a4c,#c9a06a)" stroke-width="4"/><rect class="rb" data-i="${k+1}" x="${X(k+1)-9}" y="${Y(r)-4}" width="18" height="8" rx="3" fill="var(--q1)" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(k+1)}" y="${Y(r)-8}" text-anchor="middle" font-size="11" font-weight="800">${r}</text><text x="${X(k+1)}" y="${Y(0)+26}" text-anchor="middle" font-size="12">${k+1}</text>`).join('')}
+${[0,10,20,30,40,50].map(v=>`<line x1="44" x2="48" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--sub)" stroke-width="1.5"/><text x="41" y="${Y(v)+4}" text-anchor="end" font-size="10" style="fill:var(--sub)">${v}</text>`).join('')}<line x1="47" x2="47" y1="${Y(55)}" y2="${Y(0)}" stroke="var(--sub)" stroke-width="1.5"/><text x="4" y="16" font-size="11" font-weight="800" style="fill:var(--sub)">高さ(m)</text><text x="200" y="${Y(0)+42}" text-anchor="middle" font-size="12" style="fill:var(--sub)">ロープ番号（赤いリボンの上の数字が高さ m）</text>
+<g id="hm"><line id="hml" x1="48" x2="62" y1="0" y2="0" stroke="var(--q2)" stroke-width="2" stroke-dasharray="4 3"/><rect x="2" y="-12" width="44" height="24" rx="8" fill="var(--q2)" stroke="var(--ink)" stroke-width="2"/><text id="hmt" x="24" y="5" text-anchor="middle" font-size="13" font-weight="800" style="fill:#fff">55m</text></g><polyline id="tr" points="" fill="none" stroke="var(--q2)" stroke-width="3" stroke-linejoin="round" opacity=".8"/><g id="ch"><circle r="9" fill="var(--q2)" stroke="var(--ink)" stroke-width="2"/><circle cx="-3" cy="-2" r="1.8" fill="#fff"/><circle cx="3" cy="-2" r="1.8" fill="#fff"/></g></svg>
+<p class="big" id="rs">得点 0点</p><p class="cap" id="rc">「再生」でキャラクターが動きます</p>
+<div class="ctl"><button class="main" id="rp">再生</button></div>
+<div class="scroll"><table class="t log"><tr><th>i</th>${RB.map((_,k)=>`<th>${k+1}</th>`).join('')}</tr><tr><th>tokuten</th>${RB.map((_,k)=>`<td data-a="${k}"></td>`).join('')}</tr><tr><th>takasa</th>${RB.map((_,k)=>`<td data-b="${k}"></td>`).join('')}</tr></table></div>`;
+ const svg=$(f,'svg'),ch=$(f,'#ch'),tr=$(f,'#tr'),pts=[];
+ const hm=$(f,'#hm'),hml=$(f,'#hml'),hmt=$(f,'#hmt');
+ const put=(x,y)=>{ch.setAttribute('transform',`translate(${x},${y})`);hm.setAttribute('transform',`translate(0,${y})`);hml.setAttribute('x2',x-10);hmt.textContent=Math.round(55-(y-34)/4.2)+'m'};
+ const reset=()=>{run++;pts.length=0;tr.setAttribute('points','');put(X(1),Y(55));f.querySelectorAll('.rb').forEach(r=>{r.setAttribute('fill','var(--q1)');r.removeAttribute('transform')});f.querySelectorAll('.log td').forEach(t=>{t.textContent='';t.className=''});$(f,'#rs').textContent='得点 0点';$(f,'#rc').textContent=RULES[mode][0]+'：「再生」でキャラクターが動きます';f.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===mode))};
+ const play=async()=>{reset();const my=run;let h=55,sc=0;pts.push([X(1),Y(55)]);
+  for(let i=1;i<=11;i++){if(my!==run)return;const [hit,nh]=RULES[mode][1](i,h),x=X(i),h0=h;
+   $(f,'#rc').textContent=hit?`${i}本目：${h0}m → ${nh}m、${RB[i-1]}mのリボンに触れる！`:`${i}本目：${h0===nh?'降りずに次へ':`${h0}m → ${nh}m（リボンに届かない）`}`;
+   if(nh!==h0){await tw(Math.max(250,(h0-nh)*40),p=>{const y=Y(h0+(nh-h0)*p);put(x,y);tr.setAttribute('points',[...pts,[x,y]].map(q=>q.join(',')).join(' '))});pts.push([x,Y(nh)])}
+   if(my!==run)return;
+   if(hit){sc++;const r=f.querySelector(`.rb[data-i="${i}"]`);r.setAttribute('fill','var(--sun)');$(f,'#rs').textContent=`得点 ${sc}点`;f.querySelector(`[data-a="${i-1}"]`).classList.add('hit')}
+   f.querySelector(`[data-a="${i-1}"]`).textContent=sc;const tb=f.querySelector(`[data-b="${i-1}"]`);tb.textContent=nh;tb.classList.add('f');
+   h=nh;await wait(350);
+   if(i<11){const x2=X(i+1),y=Y(h);await tw(300,p=>{put(x+(x2-x)*p,y-14*Math.sin(p*Math.PI));tr.setAttribute('points',[...pts,[x+(x2-x)*p,y]].map(q=>q.join(',')).join(' '))});pts.push([x2,y])}}
+  $(f,'#rc').textContent=`ゴール！ ${RULES[mode][0]}の得点は ${sc}点`};
+ f.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){mode=b.dataset.r;reset()}if(e.target.id==='rp')play()});reset();};
+rope('rope1',['m5']);rope('rope2',['nw','gd']);
+
+/* ---- DP ---- */
+{const f=W('dp'),{K,P}=dpCalc();let k=1;
+f.innerHTML=`<div id="rp3"></div><div class="scroll"><table class="t dp"><tr><th>i（t）</th>${RB.map((_,j)=>`<th>${j+1}</th>`).join('')}</tr><tr><th>リボン</th>${RB.map((r,j)=>`<td data-r="${j+1}">${r}</td>`).join('')}</tr><tr><th>Kokomade</th>${RB.map((_,j)=>`<td data-k="${j+1}"></td>`).join('')}</tr></table></div>
+<p class="cap" id="dc"></p><div class="ctl"><button id="d0">最初から</button><button id="dp">前の i へ</button><button class="main" id="dn">次の i へ</button><button id="dall">最後まで</button></div>`;
+W('dp').querySelector('#rp3').id='w-rope3';rope('rope3',['bs']);
+const show=()=>{f.querySelectorAll('.dp td').forEach(t=>t.classList.remove('cand','best','cur','path'));
+ for(let j=1;j<=11;j++)f.querySelector(`[data-k="${j}"]`).textContent=j<=k?K[j]:'';
+ const cap=$(f,'#dc');
+ if(k===1){cap.textContent='i＝1：スタート地点のリボン（55m）に触れるので Kokomade[1]＝1';f.querySelector('[data-k="1"]').classList.add('cur');return}
+ const c=[];for(let t=1;t<k;t++)if(RB[t-1]>=RB[k-1]){c.push(t);f.querySelector(`[data-r="${t}"]`).classList.add('cand')}
+ f.querySelector(`[data-k="${P[k]}"]`).classList.add('best');f.querySelector(`[data-r="${k}"]`).classList.add('cur');f.querySelector(`[data-k="${k}"]`).classList.add('cur');
+ cap.textContent=`i＝${k}（${RB[k-1]}m）：${RB[k-1]}m以上のリボンは t＝${c.join(',')}。最大は Kokomade[${P[k]}]＝${K[P[k]]} → ${K[P[k]]}＋1＝${K[k]}`;
+ if(k===11){let i=11;while(i){f.querySelector(`[data-r="${i}"]`).classList.add('path');i=P[i]}cap.textContent+='。黄色が最高得点の道すじ'}};
+$(f,'#dn').onclick=()=>{if(k<11){k++;show()}};$(f,'#dp').onclick=()=>{if(k>1){k--;show()}};$(f,'#d0').onclick=()=>{k=1;show()};$(f,'#dall').onclick=()=>{k=11;show()};show();}
+
+/* ---- スゴロク ---- */
+const TY={S:['スタート','end',1],R:['道','road',1],C:['崖','cliff',-1],M:['沼','marsh',.5],H:['穴','hole',0],G:['ゴール','end',0]};
+const B1='SRCMRHRHRRCMRCG',B2='SRMCRRRRRRMRCHG';
+const step=(bd,k,d)=>{let b=TY[bd[k-1]][2],why='';const nm=TY[bd[k-1]][0];
+ if(bd[k-1]==='H'){if(d>=4){b=1;why='穴で4以上 → 効果値1'}else why='穴で3以下 → 効果値0'}else why=`${nm}（効果値${b}）`;
+ const idou=Math.floor(d*b);let to=k+idou,note='';if(to<1){to=1;note='（スタートでとまる）'}if(to>=15){to=15;note='（ゴール！）'}
+ return {to,txt:`${why}：切り捨て(${d}×${b})＝${idou} → ${k}${idou>=0?'+':''}${idou}＝${to}${note}`}};
+const IC={
+ S:'<path d="M7 21V3" stroke="#1d1b24" stroke-width="2" stroke-linecap="round"/><path d="M8 4h11l-3 4 3 4H8z" fill="#3d7bff" stroke="#1d1b24" stroke-width="1.2" stroke-linejoin="round"/>',
+ R:'<rect x="1.5" y="13" width="21" height="7" rx="2" fill="#d9c49a" stroke="#1d1b24" stroke-width="1.2"/><path d="M4 16.5h3.5M10.3 16.5h3.5M16.6 16.5h3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+ C:'<path d="M1.5 21V7.5h8.5l3.5 13.5z" fill="#a8744f" stroke="#1d1b24" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 11h3M3.5 15h4" stroke="#7a5236" stroke-width="1.2"/><path d="M22.5 6.5h-7m2.6-2.8-2.8 2.8 2.8 2.8" fill="none" stroke="#e2445c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ M:'<ellipse cx="12" cy="17.5" rx="10.5" ry="4" fill="#7f9a62" stroke="#1d1b24" stroke-width="1.2"/><path d="M5 17.5q1.8-1.4 3.6 0t3.6 0 3.6 0" fill="none" stroke="#45602f" stroke-width="1.3" stroke-linecap="round"/><path d="M17.5 15.5V6.5M19.8 15.5V9M15.4 15.5V9.5" stroke="#4a7a3a" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="17.5" cy="6.5" rx="1" ry="2.2" fill="#8a5a33"/>',
+ H:'<rect x="1.5" y="11" width="21" height="9" rx="2" fill="#d9c49a" stroke="#1d1b24" stroke-width="1.2"/><ellipse cx="12" cy="15.3" rx="7.5" ry="3.2" fill="#1d1b24"/><path d="M6.5 14.5q5.5-2.6 11 0" fill="none" stroke="#5d5967" stroke-width="1"/>',
+ G:'<path d="M6 21V3" stroke="#1d1b24" stroke-width="2" stroke-linecap="round"/><rect x="7" y="4" width="13" height="9" fill="#fff" stroke="#1d1b24" stroke-width="1.2"/><path d="M7 4h3.25v3H7zM13.5 4h3.25v3H13.5zM10.25 7h3.25v3h-3.25zM16.75 7H20v3h-3.25zM7 10h3.25v3H7zM13.5 10h3.25v3H13.5z" fill="#1d1b24"/>'};
+const GHOST='<svg viewBox="0 0 24 24" class="gh"><path d="M5 21V11a7 7 0 0 1 14 0v10l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z" fill="#fff" stroke="#1d1b24" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.6" cy="11" r="1.3" fill="#1d1b24"/><circle cx="14.4" cy="11" r="1.3" fill="#1d1b24"/><path d="M10.5 14.5q1.5 1 3 0" fill="none" stroke="#1d1b24" stroke-width="1.2" stroke-linecap="round"/></svg>';
+const icon=c=>`<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="${TY[c][0]}">${IC[c]}</svg>`;
+const boardHTML=(bd,pcs)=>bd.split('').map((c,i)=>`<div class="sq ${TY[c][1]}"><span class="n">${i+1}</span>${icon(c)}${pcs.filter(p=>p.pos===i+1).map(p=>p.g?`<span class="pc pg${p.now?' now':''}">${GHOST}</span>`:`<span class="pc${p.now?' now':''}" style="background:${p.c}">${p.l}</span>`).join('')}</div>`).join('');
+const leg=`<div class="leg">${[['S','スタート・道：出た目だけ進む'],['R',''],['C','崖：出た目だけ戻る'],['M','沼：出た目の半分（切り捨て）進む'],['H','穴：4以上なら進む、3以下はとどまる'],['G','ゴール']].filter(x=>x[1]).map(x=>`<span>${x[0]==='S'?icon('S')+icon('R'):icon(x[0])}${x[1]}</span>`).join('')}<span><span class="pc pg" style="display:inline-grid">${GHOST}</span>オバケ</span></div>`;
+const hopTo=async(pc,to,render)=>{const dir=to>pc.pos?1:-1;while(pc.pos!==to){pc.pos+=dir;render();await wait(170)}};
+
+const die=n=>{const P={1:[[12,12]],2:[[7,7],[17,17]],3:[[7,7],[12,12],[17,17]],4:[[7,7],[17,7],[7,17],[17,17]],5:[[7,7],[17,7],[12,12],[7,17],[17,17]],6:[[7,6],[17,6],[7,12],[17,12],[7,18],[17,18]]};return `<svg class="die" viewBox="0 0 24 24" role="img" aria-label="${n}の目"><rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#fff" stroke="#1d1b24" stroke-width="1.6"/>${P[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${n===1?'#e2445c':'#1d1b24'}"/>`).join('')}</svg>`};
+const eff=(bd,k,d)=>{const c=bd[k-1];let b=TY[c][2],why;
+ if(c==='H'){b=d>=4?1:0;why=`穴マス：出た目が${d>=4?'4以上なので 効果値 1（進める）':'3以下なので 効果値 0（とどまる）'}`}
+ else why=`${c==='S'?'スタート':TY[c][0]+'マス'}：効果値 ${b}${c==='C'?'（戻る）':c==='M'?'（半分）':''}`;
+ const idou=Math.floor(d*b);let to=k+idou,note='';if(to<1){to=1;note='（スタートより後ろへは戻れない）'}if(to>=15){to=15;note='（ゴール！）'}return {c,b,why,idou,to,note}};
+const turnLines=(bd,k,d)=>{const e=eff(bd,k,d);return [e,
+ `<b>出た目</b> ${die(d)} <b class="bn">${d}</b>`,
+ `<b>いるマス</b> マス${k} ${icon(e.c)} ${e.why}`,
+ `<b>計算</b> idou ＝ 切り捨て(${d} × ${e.b}) ＝ <b class="bn">${e.idou}</b>`,
+ e.idou===0?`<b>移動</b> 動かない → <b class="bn">マス${k}</b> のまま`:`<b>移動</b> マス${k} ${e.idou>0?'＋':'−'} ${Math.abs(e.idou)} → <b class="bn">マス${e.to}</b>${e.note}`]};
+const framePlayer=(f,frames,drawBoard,drawTbl)=>{let k=0,auto=false,busy=false;
+ const panel=$(f,'.stp'),bp=$(f,'[data-fp=prev]'),bn=$(f,'[data-fp=next]'),ba=$(f,'[data-fp=auto]'),b0=$(f,'[data-fp=first]'),cnt=$(f,'.fpc');
+ const panelHTML=(fr,anim)=>fr.msg?`<div class="who">${fr.msg}</div>`:`<div class="who">${fr.head}</div><ol>${fr.lines.map((l,i)=>`<li class="${anim&&i===fr.lines.length-1?'nw':''}">${l}</li>`).join('')}</ol>`;
+ const upd=()=>{bp.disabled=k===0;bn.disabled=k===frames.length-1;cnt.textContent=`${k} / ${frames.length-1}`};
+ const go=async nk=>{if(busy||nk<0||nk>=frames.length)return;busy=true;const a=frames[k],b=frames[nk],fwd=nk===k+1;k=nk;
+  panel.innerHTML=panelHTML(b,fwd);upd();
+  if(fwd&&!RM){const tmp={...a.pos};for(const id of Object.keys(b.pos)){while(tmp[id]!==b.pos[id]){tmp[id]+=tmp[id]<b.pos[id]?1:-1;drawBoard(tmp,b.now);await wait(170)}}}
+  drawBoard(b.pos,b.now);drawTbl(b);busy=false};
+ bn.onclick=()=>go(k+1);bp.onclick=()=>go(k-1);b0.onclick=()=>{auto=false;ba.textContent='自動再生';go(0)};
+ ba.onclick=async()=>{auto=!auto;ba.textContent=auto?'自動を止める':'自動再生';while(auto&&k<frames.length-1){await go(k+1);await wait(1400)}auto=false;ba.textContent='自動再生'};
+ drawBoard(frames[0].pos,null);drawTbl(frames[0]);panel.innerHTML=panelHTML(frames[0],false);upd()};
+const fpCtl=`<div class="ctl"><button data-fp="first">最初から</button><button data-fp="prev">前へ</button><button class="main" data-fp="next">次へ</button><button data-fp="auto">自動再生</button></div><p class="note fpc"></p>`;
+
+{const f=W('game'),D={N:[3,6,2,1,2,4,3],S:[1,4,3,5,3,5,3]},PC={N:'var(--q2)',S:'var(--q1)'};
+const pos={N:1,S:1},h={N:[1],S:[1]},cl=()=>({N:[...h.N],S:[...h.S]}),FR=[{pos:{...pos},msg:'「次へ」を押すと、ラウンド1のNさんの番から1段階ずつ進みます',h:cl()}];
+for(let r=1;r<=7;r++)for(const l of ['N','S']){const d=D[l][r-1],L=turnLines(B1,pos[l],d),ln=L.slice(1);if(r===3&&l==='N')ln[0]+='<small>（表2では「?」）</small>';
+ for(let j=1;j<=4;j++){if(j===4){pos[l]=L[0].to;h[l].push(pos[l])}FR.push({pos:{...pos},now:l,head:`ラウンド${r}　${l}さんの番`,lines:ln.slice(0,j),h:cl()})}}
+FR.push({pos:{...pos},msg:'ラウンド7でSさんがゴール！ Sさんの勝ち',h:cl()});
+f.innerHTML=`<div class="sg" id="gb"></div>${leg}<div class="stp"></div>${fpCtl}<div class="pls" id="gt"></div><p class="note">ラウンド3のNの目は表2では「?」。マス7から9へ動いたことから2として計算しています</p>`;
+const drawBoard=(ps,now)=>{$(f,'#gb').innerHTML=boardHTML(B1,['N','S'].map(l=>({l,c:PC[l],pos:ps[l],now:now===l})))};
+const drawTbl=fr=>{$(f,'#gt').innerHTML=['N','S'].map(l=>`<div class="scroll"><table class="t pl" style="--pc:${PC[l]}"><caption><i></i>${l}さんの記録</caption><tr><th>ラウンド</th>${[...Array(8)].map((_,i)=>`<th>${i||'開始'}</th>`).join('')}</tr><tr><th>出た目</th>${[...Array(8)].map((_,i)=>`<td>${i===0?'—':i<fr.h[l].length?D[l][i-1]:''}</td>`).join('')}</tr><tr><th>コマの位置</th>${[...Array(8)].map((_,i)=>`<td><b>${i<fr.h[l].length?fr.h[l][i]:''}</b></td>`).join('')}</tr></table></div>`).join('')};
+framePlayer(f,FR,drawBoard,drawTbl);}
+
+{const f=W('obake'),DN=[3,1,4,3,6,1,2,3,2];
+const pos={O:6,N:1},H=[{a:'—',o:6,d:'—',n:1}],FR=[{pos:{...pos},msg:'「次へ」を押すと、ラウンド1のオバケの動きから1段階ずつ進みます',H:H.slice()}];
+const add=(now,head,lines)=>FR.push({pos:{...pos},now,head,lines:lines.slice(),H:H.slice()});
+for(let r=1;r<=9;r++){const a=(r-1)%4,d=DN[r-1],hd=`ラウンド${r}　`,o2=pos.O+(a<2?1:-1);
+ const l1=`<b>a の計算</b> a ＝ (r − 1) % 4 ＝ (${r} − 1) % 4 ＝ <b class="bn">${a}</b>`,l2=`<b>移動</b> a ${a<2?'＜ 2 なので obake ＋ 1':'≧ 2 なので obake − 1'} → <b class="bn">マス${o2}</b>`;
+ add('O',hd+'オバケの番',[l1]);pos.O=o2;add('O',hd+'オバケの番',[l1,l2]);
+ const prev=pos.N,L=turnLines(B2,pos.N,d);
+ for(let j=1;j<=4;j++){if(j===4)pos.N=L[0].to;add('N',hd+'コマNの番',L.slice(1,j+1))}
+ const cap=prev<pos.O&&pos.N>pos.O,c1=`<b>前の位置</b> マス${prev} ${prev<pos.O?'＜':'≧'} オバケ（マス${pos.O}）`,c2=`<b>今の位置</b> マス${pos.N} ${pos.N>pos.O?'＞':'≦'} オバケ（マス${pos.O}）`,
+  c3=cap?`<b>判定</b> 後ろから追い抜こうとした → <b class="bn">捕まってマス${pos.O}へ！</b>`:`<b>判定</b> 追い抜いていない → <b class="bn">マス${pos.N}のまま</b>`;
+ add('N',hd+'オバケに捕まる？（(22)行目）',[c1]);add('N',hd+'オバケに捕まる？（(22)行目）',[c1,c2]);
+ if(cap)pos.N=pos.O;H.push({a,o:pos.O,d,n:pos.N});add('N',hd+'オバケに捕まる？（(22)行目）',[c1,c2,c3])}
+FR.push({pos:{...pos},msg:'ラウンド9まで終了',H:H.slice()});
+f.innerHTML=`<div class="sg" id="ob"></div>${leg}<div class="stp"></div>${fpCtl}<div class="scroll"><table class="t" id="ot"></table></div>`;
+const drawBoard=(ps,now)=>{$(f,'#ob').innerHTML=boardHTML(B2,[{l:'オ',pos:ps.O,g:true,now:now==='O'},{l:'N',c:'var(--q2)',pos:ps.N,now:now==='N'}])};
+const drawTbl=fr=>{const c=i=>fr.H[i]||{};$(f,'#ot').innerHTML=`<tr><th>r</th>${[...Array(10)].map((_,i)=>`<th>${i}</th>`).join('')}</tr>`+[['a','a'],['オバケ','o'],['出た目','d'],['コマN','n']].map(([nm,k])=>`<tr><th>${nm}</th>${[...Array(10)].map((_,i)=>`<td>${k==='o'||k==='n'?'<b>':''}${c(i)[k]??''}${k==='o'||k==='n'?'</b>':''}</td>`).join('')}</tr>`).join('')};
+framePlayer(f,FR,drawBoard,drawTbl);}
+
+/* ---- 授業スライド ---- */
+{const cards=[...document.querySelectorAll('.card')];let cur=-1;
+cards.forEach(c=>{const sec=c.closest('section'),sp=document.createElement('span');sp.className='secn';sp.textContent=((sec.querySelector('.no')||{}).textContent||'')+'　'+((sec.querySelector('h2')||{}).textContent||'');c.querySelector('.ch').prepend(sp);
+ const b=document.createElement('button');b.className='fsb';b.textContent='スライド表示';b.setAttribute('aria-label','この問題から授業スライドで表示');c.querySelector('.ch').append(b)});
+const nav=document.createElement('div');nav.className='snav';nav.innerHTML='<button id="sbp">← 前へ</button><span id="ssi"></span><button class="nx" id="sbn">次へ →</button><button id="sbx">閉じる</button>';document.body.append(nav);
+const bp=nav.querySelector('#sbp'),bn=nav.querySelector('#sbn'),si=nav.querySelector('#ssi');
+const req=()=>{try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+const ext=()=>{try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}};
+const fit=()=>{if(cur<0)return;const c=cards[cur];c.style.setProperty('--z',1);
+ const h=[...c.children].filter(e=>e.matches('.fig,.units,.ans')).reduce((a,e)=>a+e.offsetHeight,0)||1;
+ const avail=innerHeight-c.querySelector('.ch').offsetHeight-100,z=Math.max(1,Math.min(1.9,innerWidth/760,avail/h));c.style.setProperty('--z',z.toFixed(2))};
+const unset=c=>{c.classList.remove('fs');c.style.removeProperty('--z');c.querySelector('.fsb').textContent='スライド表示'};
+const go=i=>{if(i<0||i>=cards.length)return;if(cur>=0)unset(cards[cur]);cur=i;const c=cards[i];c.classList.add('fs');c.scrollTop=0;c.querySelector('.fsb').textContent='閉じる';document.body.classList.add('has-fs');
+ si.textContent=`${i+1} / ${cards.length}`;bp.disabled=i===0;bn.disabled=i===cards.length-1;fit()};
+const close=keep=>{if(cur<0)return;const c=cards[cur];unset(c);cur=-1;document.body.classList.remove('has-fs');if(!keep)ext();c.scrollIntoView({block:'start'})};
+document.addEventListener('click',e=>{const b=e.target.closest('.fsb');if(!b)return;const i=cards.indexOf(b.closest('.card'));if(cur===i)close();else{go(i);req()}});
+bp.onclick=()=>go(cur-1);bn.onclick=()=>go(cur+1);nav.querySelector('#sbx').onclick=()=>close();
+document.addEventListener('keydown',e=>{if(cur<0)return;if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+ if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}else if(e.key==='Escape')close()});
+addEventListener('resize',fit);
+const pf=document.getElementById('pagefs');
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&cur>=0)close(true)});
+pf.onclick=()=>{const i=cards.findIndex(c=>c.getBoundingClientRect().bottom>90);go(i<0?0:i);req()};}
+}
+</script>
+</body>
+</html>
